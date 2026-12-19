@@ -12,7 +12,8 @@ import { loadTrainerSession } from "./trainerSession";
  */
 export type TrainerSettings = {
   mode: "street";
-  difficulty: "standard";
+  /** 際どい問題。ONだと、最良の行動と次点の行動の期待値が近い(判断の難しい)手だけを配る。 */
+  closeOnly: boolean;
   /** 相手の行動の選び方。frequency=解の頻度どおり / top=いちばん多い行動。 */
   villain: "frequency" | "top";
   pause: "never" | "mistake" | "always";
@@ -25,7 +26,7 @@ export type TrainerSettings = {
 
 export const DEFAULT_TRAINER_SETTINGS: TrainerSettings = {
   mode: "street",
-  difficulty: "standard",
+  closeOnly: false,
   villain: "frequency",
   pause: "mistake",
   speed: "turbo",
@@ -161,7 +162,31 @@ export function TrainerTab() {
 
       <div className="mb-4 overflow-hidden rounded-2xl bg-surface shadow-e1 [&>*+*]:border-t [&>*+*]:border-white/[0.07]">
         <Segment label="ゲームモード" value={s.mode} options={[{ v: "street", label: "ストリート" }]} onChange={(v) => update({ mode: v })} />
-        <Segment label="難易度" value={s.difficulty} options={[{ v: "standard", label: "スタンダード" }]} onChange={(v) => update({ difficulty: v })} />
+        <div className="px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="shrink-0 text-[13px] font-bold text-fg-2">際どい問題</span>
+            <div className="flex gap-1 rounded-xl bg-white/[0.05] p-0.5">
+              {([
+                { v: false, label: "OFF" },
+                { v: true, label: "ON" },
+              ] as const).map((o) => (
+                <button
+                  key={String(o.v)}
+                  type="button"
+                  onClick={() => update({ closeOnly: o.v })}
+                  className={`pressable rounded-[10px] px-2.5 py-1.5 text-[12px] font-bold ${
+                    s.closeOnly === o.v ? "bg-accent text-on-accent" : "text-fg-2"
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-fg-3">
+            最良と次点の行動の期待値が近い、判断の難しい手だけを配る。
+          </p>
+        </div>
         <Segment
           label="相手の行動"
           value={s.villain}

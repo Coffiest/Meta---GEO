@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAction, dealHand, gradeDecision, handIndex, handName, rngAction, type TrainerNode } from "../src/lib/trainer";
+import { applyAction, dealHand, gradeDecision, handIndex, handName, isCloseHand, rngAction, type TrainerNode } from "../src/lib/trainer";
 
 describe("特訓", () => {
   it("手の表の位置", () => {
@@ -44,5 +44,25 @@ describe("特訓", () => {
     expect(gradeDecision(node, 0, "F").grade).toBe("correct");
     expect(rngAction(node, 0, 95)).toBe("R2.1");
     expect(rngAction(node, 0, 10)).toBe("F");
+  });
+
+  it("際どい問題の判定(最良と次点の期待値の差)", () => {
+    const s = Array(169).fill(0);
+    const closeNode: TrainerNode = {
+      actor: "UTG",
+      a: [
+        { c: "F", s: s.map(() => 0.4), e: [0, 0.4, ...s.slice(2)] },
+        { c: "R2.1", s: s.map(() => 0.6), e: [0, 0.45, ...s.slice(2)] },
+      ],
+    };
+    const clearNode: TrainerNode = {
+      actor: "UTG",
+      a: [
+        { c: "F", s: s.map(() => 0.1), e: [0, 0, ...s.slice(2)] },
+        { c: "R2.1", s: s.map(() => 0.9), e: [2, 2, ...s.slice(2)] },
+      ],
+    };
+    expect(isCloseHand(closeNode, 1)).toBe(true);
+    expect(isCloseHand(clearNode, 1)).toBe(false);
   });
 });

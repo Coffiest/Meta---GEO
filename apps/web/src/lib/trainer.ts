@@ -52,6 +52,22 @@ export function aggression(code: string): number {
   return 2 + Number(code.slice(1));
 }
 
+/**
+ * 際どい問題(設定「際どい問題」)の判定基準。最良の行動と次点の行動の期待値の差(bb)が
+ * これ以下なら「際どい」とする(GTO Wizardの「Only Close Decisions」と同じ考え方。
+ * 向こうは閾値を公開していないため、実データ(public/trainer/*.json)で該当率を確認した
+ * 上でオーナーと決めた固定値)。3択以上の場面でも「最良と次点」の差だけを見るので、
+ * そのまま対応できる。
+ */
+export const CLOSE_EV_GAP_BB = 0.1;
+
+/** このノードで、この手(169種類のindex)が際どい決断かどうか。 */
+export function isCloseHand(node: TrainerNode, hand: number): boolean {
+  if (node.a.length < 2) return false;
+  const evs = node.a.map((x) => x.e[hand] ?? 0).sort((a, b) => b - a);
+  return evs[0]! - evs[1]! <= CLOSE_EV_GAP_BB;
+}
+
 export const nextPa = (pa: string, code: string) => (pa ? `${pa}-${code}` : code);
 
 /** 判定(棋譜解析の分類に合わせた5段階)。 */

@@ -22,6 +22,7 @@ import {
   gradeDecision,
   handIndex,
   handName,
+  isCloseHand,
   potOf,
   sampleAction,
   type DecisionResult,
@@ -43,6 +44,8 @@ const GRADE_TO_CLASS: Record<TrainerGrade, Classification> = {
   blunder: "blunder",
 };
 const DELAY = { normal: { act: 700, end: 1400 }, fast: { act: 350, end: 800 }, turbo: { act: 120, end: 450 } };
+/** 際どい問題ON時、際どくない手を配り直す上限回数(超えたら諦めてそのまま出す)。 */
+const CLOSE_RETRY_LIMIT = 200;
 const NAMES = ["ミナト", "ソラ", "ハル", "リク", "ユイ", "カイ", "ナギ"];
 const AVATARS = ["animal:cat", "animal:shark", "animal:penguin", "animal:lion", "animal:parrot", "animal:cat", "animal:shark"];
 
@@ -116,6 +119,8 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
   const [paused, setPaused] = useState<Decision | null>(null);
   const [rng, setRng] = useState<number | null>(null);
   const heroDecidedRef = useRef(false);
+  /** 際どい問題ON時、際どくない手を配り直した回数(ハンドごとにリセット)。 */
+  const closeRetryRef = useRef(0);
   const delay = DELAY[settings.speed];
 
   useEffect(() => {
@@ -168,6 +173,15 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
         const t = setTimeout(newHand, heroDecidedRef.current ? delay.end : 0);
         return () => clearTimeout(t);
       }
+      const heroSeatNow = hand.seats[heroIdx]!;
+      const heroHandNow = handIndex(heroSeatNow.cards[0], heroSeatNow.cards[1]);
+      if (settings.closeOnly && closeRetryRef.current < CLOSE_RETRY_LIMIT && !isCloseHand(node, heroHandNow)) {
+        // 際どい問題ON: 際どくない手は数えずに配り直す(上限回数を超えたら諦めてそのまま出す)。
+        closeRetryRef.current += 1;
+        const t = setTimeout(newHand, heroDecidedRef.current ? delay.end : 0);
+        return () => clearTimeout(t);
+      }
+      closeRetryRef.current = 0;
       setRng(settings.rng === "off" ? null : 1 + Math.floor(Math.random() * 100));
       return;
     }
@@ -181,7 +195,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
     } else if (seat.bet >= Math.max(...hand.seats.map((s) => s.bet))) code = "C";
     const t = setTimeout(() => setHand(applyAction(hand, code)), heroDecidedRef.current ? delay.act : 0);
     return () => clearTimeout(t);
-  }, [hand, paused, heroIdx, nodeOf, newHand, delay, settings.villain, settings.rng]);
+  }, [hand, paused, heroIdx, nodeOf, newHand, delay, settings.villain, settings.rng, settings.closeOnly]);
 
   const finished = handsPlayed >= settings.hands;
   const heroTurn = !!hand && !hand.done && hand.toAct === heroIdx && !paused && !finished;
