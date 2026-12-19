@@ -44,8 +44,6 @@ const GRADE_TO_CLASS: Record<TrainerGrade, Classification> = {
   blunder: "blunder",
 };
 const DELAY = { normal: { act: 700, end: 1400 }, fast: { act: 350, end: 800 }, turbo: { act: 120, end: 450 } };
-/** 際どい問題ON時、際どくない手を配り直す上限回数(超えたら諦めてそのまま出す)。 */
-const CLOSE_RETRY_LIMIT = 200;
 const NAMES = ["ミナト", "ソラ", "ハル", "リク", "ユイ", "カイ", "ナギ"];
 const AVATARS = ["animal:cat", "animal:shark", "animal:penguin", "animal:lion", "animal:parrot", "animal:cat", "animal:shark"];
 
@@ -106,6 +104,40 @@ function pick<T>(list: readonly T[]): T {
   return list[Math.floor(Math.random() * list.length)]!;
 }
 
+/**
+ * 相手の手番を、ヒーローの番(または終局)まで画面を更新せずに進める。配り直し(際どい問題・
+ * データの無い場面のスキップ)を、見えないところで何度やり直しても画面がちらつかないようにする
+ * ための計算専用の関数(setHand を一切呼ばない)。ヒーローに最初の判断が回ってくるまでは
+ * 元から遅延無しで進んでいた(heroDecidedRef が false の間はdelay 0)ため、見た目は変わらない。
+ */
+function autoAdvanceToHero(
+  start: TrainerHand,
+  heroIdx: number,
+  data: Record<number, TrainerData | null>,
+  villain: TrainerSettings["villain"],
+): TrainerHand {
+  let h = start;
+  while (!h.done && h.toAct !== heroIdx) {
+    const node = data[h.stack]?.nodes[h.pa] ?? null;
+    const seat = h.seats[h.toAct!]!;
+    const idx = handIndex(seat.cards[0], seat.cards[1]);
+    let code = "F";
+    if (node) {
+      code =
+        villain === "top"
+          ? node.a.reduce((b, x) => ((x.s[idx] ?? 0) > (b.s[idx] ?? 0) ? x : b)).c
+          : sampleAction(node, idx);
+    } else if (seat.bet >= Math.max(...h.seats.map((s) => s.bet))) code = "C";
+    h = applyAction(h, code);
+  }
+  return h;
+}
+
+/** 際どい問題ON時、際どくない手を試す上限回数(超えたら諦めてそのまま出す)。 */
+const CLOSE_RETRY_LIMIT = 200;
+/** 配り直し全体の上限(データの無い場面のスキップも含む。見えないところで回すので多めでよい)。 */
+const MAX_DEAL_TRIES = 500;
+
 export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings; onClose: () => void }) {
   const [data, setData] = useState<Record<number, TrainerData | null> | null>(null);
   // アプリを閉じて戻っても続きから(iOS は裏に回ると画面を作り直すことがあり、特訓が終わっていた。オーナー指摘)。
@@ -119,8 +151,6 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
   const [paused, setPaused] = useState<Decision | null>(null);
   const [rng, setRng] = useState<number | null>(null);
   const heroDecidedRef = useRef(false);
-  /** 際どい問題ON時、際どくない手を配り直した回数(ハンドごとにリセット)。 */
-  const closeRetryRef = useRef(0);
   const delay = DELAY[settings.speed];
 
   useEffect(() => {
@@ -137,18 +167,27 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
   const nodeOf = useCallback((h: TrainerHand): TrainerNode | null => data?.[h.stack]?.nodes[h.pa] ?? null, [data]);
 
   const newHand = useCallback(() => {
-    if (!usableStacks.length) return;
-    // 自分に判断が回ってくるハンドになるまで配り直す(データの無い場面は飛ばす)。
-    for (let tries = 0; tries < 50; tries++) {
+    if (!usableStacks.length || !data) return;
+    // ヒーローに判断が回ってくる(かつデータがあり、際どい問題ONなら際どい)ハンドになるまで、
+    // 画面を一切更新せずに配り直す(配り直し自体をユーザーに見せない)。
+    for (let tries = 0; tries < MAX_DEAL_TRIES; tries++) {
       const stack = pick(usableStacks) as TrainerStack;
       const heroPos = pick(settings.positions);
-      const h = dealHand(stack, heroPos);
+      const idx = TRAINER_POSITIONS.indexOf(heroPos);
+      const h = autoAdvanceToHero(dealHand(stack, heroPos), idx, data, settings.villain);
+      if (h.done) continue; // ヒーローの番が来ないまま終わった。数えずに配り直す
+      const node = data[h.stack]?.nodes[h.pa] ?? null;
+      if (!node) continue; // この場面のデータはまだ無い。数えずに配り直す
+      if (settings.closeOnly && tries < CLOSE_RETRY_LIMIT) {
+        const seat = h.seats[idx]!;
+        if (!isCloseHand(node, handIndex(seat.cards[0], seat.cards[1]))) continue; // 際どくない。数えずに配り直す
+      }
       heroDecidedRef.current = false;
       setPaused(null);
       setHand(h);
       return;
     }
-  }, [usableStacks, settings.positions]);
+  }, [usableStacks, settings, data]);
 
   useEffect(() => {
     if (usableStacks.length && !hand) newHand();
@@ -168,20 +207,9 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
     }
     const node = nodeOf(hand);
     if (hand.toAct === heroIdx) {
-      if (!node) {
-        // この場面のデータはまだ無い。数えずに次のハンドへ。
-        const t = setTimeout(newHand, heroDecidedRef.current ? delay.end : 0);
-        return () => clearTimeout(t);
-      }
-      const heroSeatNow = hand.seats[heroIdx]!;
-      const heroHandNow = handIndex(heroSeatNow.cards[0], heroSeatNow.cards[1]);
-      if (settings.closeOnly && closeRetryRef.current < CLOSE_RETRY_LIMIT && !isCloseHand(node, heroHandNow)) {
-        // 際どい問題ON: 際どくない手は数えずに配り直す(上限回数を超えたら諦めてそのまま出す)。
-        closeRetryRef.current += 1;
-        const t = setTimeout(newHand, heroDecidedRef.current ? delay.end : 0);
-        return () => clearTimeout(t);
-      }
-      closeRetryRef.current = 0;
+      // newHand側ですでに「データがある」「際どい問題ONなら際どい」ハンドだけを選んで渡している
+      // ので、ここでは配り直しは不要(配り直しの様子を見せないため、見える状態に反映する前に
+      // すべて済ませてある)。
       setRng(settings.rng === "off" ? null : 1 + Math.floor(Math.random() * 100));
       return;
     }
@@ -195,7 +223,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
     } else if (seat.bet >= Math.max(...hand.seats.map((s) => s.bet))) code = "C";
     const t = setTimeout(() => setHand(applyAction(hand, code)), heroDecidedRef.current ? delay.act : 0);
     return () => clearTimeout(t);
-  }, [hand, paused, heroIdx, nodeOf, newHand, delay, settings.villain, settings.rng, settings.closeOnly]);
+  }, [hand, paused, heroIdx, nodeOf, newHand, delay, settings.villain, settings.rng]);
 
   const finished = handsPlayed >= settings.hands;
   const heroTurn = !!hand && !hand.done && hand.toAct === heroIdx && !paused && !finished;
@@ -449,9 +477,9 @@ function PausePanel({ d, onNext, onRetry }: { d: Decision; onNext: () => void; o
               );
             })}
           </div>
-          {/* 頻度の帯 */}
+          {/* 頻度の帯(左が激しい行動・右が消極的な行動になるよう、rowsの強い順をそのまま使う)。 */}
           <div className="mt-1 flex h-3 overflow-hidden rounded-md bg-[#2a2a2d]">
-            {[...rows].reverse().map((x) => (
+            {rows.map((x) => (
               <span key={x.c} style={{ width: `${freq(x.c) * 100}%`, background: trainerActionColor(x.c) }} />
             ))}
           </div>
@@ -469,7 +497,7 @@ function PausePanel({ d, onNext, onRetry }: { d: Decision; onNext: () => void; o
                   className={`relative aspect-square overflow-hidden rounded-[2px] bg-[#2a2a2d] ${h === d.hand ? "ring-2 ring-white" : ""}`}
                 >
                   <span className="absolute inset-0 flex">
-                    {[...rows].reverse().map((x) => (
+                    {rows.map((x) => (
                       <span key={x.c} style={{ width: `${(x.s[h] ?? 0) * 100}%`, background: trainerActionColor(x.c) }} />
                     ))}
                   </span>
