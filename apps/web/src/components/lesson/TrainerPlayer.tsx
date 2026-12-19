@@ -445,7 +445,10 @@ function PausePanel({ d, onNext, onRetry }: { d: Decision; onNext: () => void; o
       >
         <div className="flex shrink-0 items-center gap-2 bg-[#252528] px-3 py-2.5">
           <ClassificationBadge classification={GRADE_TO_CLASS[d.grade]} size={22} showLabel />
-          <span className="ml-auto text-[13px] font-bold text-[#9a9a9a]">{d.stack}bb</span>
+          <span className="ml-auto rounded-full bg-accent/15 px-2.5 py-1 text-[13px] font-black tracking-wide text-accent ring-1 ring-inset ring-accent">
+            {d.node.actor}
+          </span>
+          <span className="text-[13px] font-bold text-[#9a9a9a]">{d.stack}bb</span>
           <span className="text-[17px] font-black tabular-nums text-[#e6e6e6]">{handName(d.hand)}</span>
         </div>
 
