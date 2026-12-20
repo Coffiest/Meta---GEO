@@ -145,7 +145,14 @@ export function PlayingCard({
 
   return (
     <motion.div
-      className={`${size === "board" ? "w-full" : "shrink-0"} ${highlight && !faceDown && card ? "rounded-md outline outline-[1.5px] outline-[#FF9F0A]" : ""}`}
+      // inline-block: ハンドショウ/ショウダウンの「ペラッ」めくり(Seat.tsx の FlipRevealCard)は
+      // この要素を position:absolute な面の中に入れる。その文脈では、flex の並び(.flex gap-1)の
+      // 外に出るため、無指定の block 要素は「中身(画像)の幅」ではなく「親の幅いっぱい」に広がって
+      // しまい、枠(highlight の outline)だけがカードよりずっと大きく描かれてズレて見えていた。
+      // inline-block にしておけば、flex の並びの中ではこれまでどおり(flexアイテムは inline-block
+      // 指定でも強制的に block 扱いになるため無害)、flex の外では常に中身の画像の実寸に合わせて
+      // 縮むので、枠が常にカードちょうどを囲む。
+      className={`inline-block ${size === "board" ? "w-full" : "shrink-0"} ${highlight && !faceDown && card ? "rounded-md outline outline-[1.5px] outline-[#FF9F0A]" : ""}`}
       initial={{ opacity: 0, y: -8, scale: 0.85 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay: dealDelay, duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
