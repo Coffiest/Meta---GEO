@@ -462,13 +462,13 @@ export function ActionBar({
               <span className="text-[11px] font-semibold text-fg-3">{t("action.waiting")}</span>
             </div>
             <div className="flex gap-2">
-              <WaitToggle active={away} onClick={() => onToggleAway(!away)} label={t("action.sitOut")} />
               <WaitToggle
                 active={checkFoldArmed}
                 onClick={() => onToggleCheckFold(!checkFoldArmed)}
                 label={t("action.checkFoldShort")}
                 ariaLabel={t("action.armCheckFold")}
               />
+              <WaitToggle active={away} onClick={() => onToggleAway(!away)} label={t("action.sitOut")} />
             </div>
           </>
         )}

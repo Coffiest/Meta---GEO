@@ -872,17 +872,6 @@ function GameScreen({
                     <span className="text-[10px] font-bold">{t("action.timeBankRemaining", { count: timeBank.cards })}</span>
                   </SeatAsideToggle>
                 )}
-                {/* チェック/フォールド予約。アクションバー下部にも同じ予約トグルがあるが
-                    (待機中の左下隅)、自席の横にも置くことで手番が回ってくる前に
-                    気づきやすくする。 */}
-                <SeatAsideToggle
-                  active={checkFoldArmed}
-                  onClick={() => setCheckFoldArmed(!checkFoldArmed)}
-                  ariaLabel={t("action.armCheckFold")}
-                >
-                  <SeatCheckMark on={checkFoldArmed} />
-                  <span className="text-[10px] font-bold">{t("action.checkFoldShort")}</span>
-                </SeatAsideToggle>
               </>
             )}
           />
