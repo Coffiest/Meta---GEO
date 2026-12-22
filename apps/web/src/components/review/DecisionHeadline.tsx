@@ -108,7 +108,13 @@ export function DecisionHeadline({
       }
     : undefined;
   // 解説の優先順(どの決定にも必ず何か出す。「解析の対象外だよ」だけで終わらせない):
-  //  バレル/スポットの表 → 記事のルール → プリフロップの GTO の一般論 → Notion の知識 → 局面の既定の解説(spots.md)
+  //  バレル/スポットの表 → バッジを決めた理由そのものの知識 → 記事のルール → プリフロップの GTO の一般論 → Notion の知識 → 局面の既定の解説(spots.md)
+  //
+  // 注意: バッジ(classification)と解説(note)は別々のロジックで選ばれており、「バッジを決めた
+  // システムと無関係な解説」が出ると、バッジと解説が食い違う(例: バッジは絶妙手なのに解説は
+  // 「打ちすぎ」)。これを防ぐため、Notionの9段階表(strategy.grade)がバレル/スポットの表無しで
+  // バッジを決めている場合は、その判定理由(strategyTag/strategyReason)に当たる知識を記事より
+  // 先に見る(オーナー指摘で発覚した不具合の修正)。
   const note = ((): Note | undefined => {
     if (solving) return undefined;
     // コーチのルール(ポットコミット・オッズ・ポラライズ・ブロックベット・リバーの MDF など)。バッジの付く判定は
@@ -120,10 +126,23 @@ export function DecisionHeadline({
     if (c && barrel) return barrelComment(barrel, context?.board);
     if (c && spot) return spotComment(spot, context?.board);
     if (coach) return coach;
-    if (articleNote && !isFallbackRule(article)) return articleNote;
+    // strategy.grade がバレル/スポットの表を介さずバッジを決めた手(シンバリュー・オーバーペアジャム・
+    // Cベットなど)は、その判定理由ぴったりの知識があればそれを最優先する。
+    const strategyDecided = c !== null && decision.strategy?.grade === c;
+    const strategyKnowledge = strategyDecided && context ? matchKnowledge(decision, REVIEW_KNOWLEDGE, facts)[0] : undefined;
+    if (strategyKnowledge) return strategyKnowledge;
+    // 絶妙手・大悪手は言い切りが強く、無関係な解説だと特に食い違いが目立つ(オーナー指摘)。
+    // 判定理由ぴったりの知識が無いなら、無関係な記事に流れず格付けの一言にする。
+    if (strategyDecided && (c === "artistic" || c === "blunder")) return undefined;
+    // 記事のバッジが実際の表示バッジと食い違うなら、その記事は別の(上書きされた)判定の話をしている
+    // ということなので使わない。
+    if (articleNote && !isFallbackRule(article) && (article?.grade == null || article.grade === c)) return articleNote;
     // プリフロップは、その手とレンジを名指しする GTO の一般論を、Notion の一般的な一言より先に出す。
     const preflop = preflopComment(decision, vars);
     const knowledge = context ? matchKnowledge(decision, REVIEW_KNOWLEDGE, facts)[0] : undefined;
+    // 絶妙手なのにコーチ/strategy表のどちらの裏付けも無い(GTO/GEOの生の判定だけで付いた)場合も、
+    // 無関係な知識・記事がバッジと食い違う話をしないよう、具体的な解説より格付けの一言を優先する。
+    if (c === "artistic" && !strategyDecided) return undefined;
     return preflop ?? knowledge ?? articleNote;
   })();
   // GTO Wizard の解で判定したプリフロップは、そのレンジの 13×13 の表を「詳しく見る」に出す(オーナー指示)。
