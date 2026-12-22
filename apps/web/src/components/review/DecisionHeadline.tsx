@@ -213,6 +213,9 @@ export function DecisionHeadline({
           body={note?.body}
           sourceUrl={note && "sourceUrl" in note ? note.sourceUrl : undefined}
           extra={note?.extra ?? gtowTable}
+          // 開いて出るのがレンジ表だけ(要点・本文が無い)なら、初めて見る人にも何が開くか伝わるよう
+          // 「詳しく見る」ではなく「レンジを見る」にする(オーナー指摘)。
+          expandLabel={!points?.length && !(note?.title && note?.body) && !note?.extra && gtowTable ? "レンジを見る" : undefined}
         />
       </div>
       {gtoLabelOf ? (
@@ -335,6 +338,7 @@ function KnowledgeBody({
   body,
   sourceUrl,
   extra,
+  expandLabel,
 }: {
   summary: string;
   extra?: ReactNode;
@@ -343,6 +347,8 @@ function KnowledgeBody({
   title?: string | undefined;
   body?: string | undefined;
   sourceUrl?: string | undefined;
+  /** 開く操作の文言(既定「詳しく見る」)。開く中身がレンジ表だけのときは「レンジを見る」など。 */
+  expandLabel?: string | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const voice = useSpeaker();
@@ -377,9 +383,14 @@ function KnowledgeBody({
             <span className="min-w-0 flex-1">
               {speaker && <span className="mb-0.5 block text-[10px] font-black text-accent">{speaker.name}</span>}
               <span className="block text-[12px] font-semibold leading-[1.6] text-fg"><TermText text={summary} /></span>
-              {expandable && <span className="mt-1 block text-[10px] font-bold text-accent">詳しく見る</span>}
+              {/* 文字色だけより、タップできる小さなボタンに見えるよう背景付きのチップにする(初めて使う人にも分かるように。オーナー指摘)。 */}
+              {expandable && (
+                <span className="mt-1.5 inline-flex items-center gap-0.5 rounded-full bg-accent/15 py-0.5 pl-2 pr-1.5 text-[10px] font-bold text-accent">
+                  {expandLabel ?? "詳しく見る"}
+                  <Icon name="chevron-right" className="h-2.5 w-2.5 shrink-0" />
+                </span>
+              )}
             </span>
-            {expandable && <Icon name="chevron-right" className="mt-[2px] h-3 w-3 shrink-0 text-fg-3" />}
           </button>
         </div>
         {speaker && (
