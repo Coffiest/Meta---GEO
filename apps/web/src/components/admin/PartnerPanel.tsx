@@ -352,7 +352,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
 
           {partners && partners.length > 0 && (
             <div className="mt-3 rounded-lg bg-surface-2 px-3 py-2.5">
-              <p className="text-[10px] font-bold text-fg-3">今月末に振り込む合計(締めた月の未払い・¥3,000以上の人)</p>
+              <p className="text-[10px] font-bold text-fg-2">今月末に振り込む合計(締めた月の未払い・¥3,000以上の人)</p>
               <p className="text-[18px] font-black tabular-nums text-fg">{yen(dueTotal)}</p>
             </div>
           )}
@@ -443,7 +443,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
                       onClick={() => void remove(p)}
                       disabled={busy}
                       className={`pressable rounded-lg px-2.5 py-1.5 text-[11px] font-black disabled:opacity-40 ${
-                        confirmDelete === p.id ? "bg-surface-2 text-fg ring-1 ring-line-strong" : "bg-surface-2 text-fg-3"
+                        confirmDelete === p.id ? "bg-surface-2 text-fg ring-1 ring-line-strong" : "bg-surface-2 text-fg-2"
                       }`}
                     >
                       {confirmDelete === p.id ? "本当に削除" : "削除"}

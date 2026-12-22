@@ -500,7 +500,7 @@ function KnowledgeSheet({
                 <div className="mt-4 space-y-2 rounded-2xl bg-surface-2 p-3.5">
                   {points.map((p, i) => (
                     <div key={p.label} className="flex gap-3 text-[14px] leading-[1.7]">
-                      <span className="w-[5em] shrink-0 font-black text-fg-3">{p.label}</span>
+                      <span className="w-[5em] shrink-0 font-black text-fg-2">{p.label}</span>
                       <span className="min-w-0 flex-1 text-fg-2"><TermSegments segments={pointSegs[i] ?? []} /></span>
                     </div>
                   ))}

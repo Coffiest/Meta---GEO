@@ -89,7 +89,7 @@ export function ActiveUsersPanel({ passcode, accessToken }: { passcode: string; 
                 { label: "24時間以内", value: data.last24hCount },
               ].map((m) => (
                 <div key={m.label} className="rounded-lg bg-surface-2 px-2.5 py-2">
-                  <p className="text-[9.5px] font-bold text-fg-3">{m.label}</p>
+                  <p className="text-[9.5px] font-bold text-fg-2">{m.label}</p>
                   <p className="text-[18px] font-black tabular-nums text-fg">{m.value}</p>
                 </div>
               ))}

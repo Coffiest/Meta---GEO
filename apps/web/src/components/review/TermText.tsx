@@ -100,7 +100,7 @@ function TermSheet({ entry, onClose }: { entry: GlossaryEntry | null; onClose: (
                 <p className="text-[11px] font-black text-accent">用語</p>
                 <h2 className="mt-0.5 text-[18px] font-black leading-snug tracking-tight text-fg">{entry.term}</h2>
                 {entry.aliases && entry.aliases.length > 0 && (
-                  <p className="mt-0.5 text-[12px] font-semibold text-fg-3">{entry.aliases.join(" / ")}</p>
+                  <p className="mt-0.5 text-[12px] font-semibold text-fg-2">{entry.aliases.join(" / ")}</p>
                 )}
               </div>
               <button

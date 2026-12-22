@@ -1152,7 +1152,7 @@ export default function AdminPage() {
                               aria-label={`招待コード ${u.referralCode} をコピー`}
                               className="pressable mt-1 inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1"
                             >
-                              <span className="text-[9.5px] font-bold text-fg-3">招待コード</span>
+                              <span className="text-[9.5px] font-bold text-fg-2">招待コード</span>
                               <span className="font-mono text-[12px] font-black tracking-[0.12em] text-fg">{u.referralCode}</span>
                               <Icon
                                 name={copiedCode === u.referralCode ? "check" : "copy"}

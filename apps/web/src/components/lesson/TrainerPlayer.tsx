@@ -385,7 +385,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
               {rng !== null && (
                 <div className="flex items-center justify-center">
                   <span className="flex items-baseline gap-2 rounded-full bg-surface-2 px-4 py-0.5" style={{ border: `0.5px solid ${HAIRLINE}` }}>
-                    <span className="text-[11px] font-bold tracking-[0.12em] text-fg-3">乱数</span>
+                    <span className="text-[11px] font-bold tracking-[0.12em] text-fg-2">乱数</span>
                     <span className="w-[2.2ch] text-center text-[24px] font-black leading-tight tabular-nums text-accent">{rng}</span>
                   </span>
                 </div>

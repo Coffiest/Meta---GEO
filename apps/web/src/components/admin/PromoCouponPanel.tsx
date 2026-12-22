@@ -437,7 +437,7 @@ export function PromoCouponPanel({ passcode, accessToken }: { passcode: string; 
                     </button>
                     <span
                       className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-black ${
-                        usable ? "bg-accent/15 text-accent" : "bg-surface-2 text-fg-3"
+                        usable ? "bg-accent/15 text-accent" : "bg-surface-2 text-fg-2"
                       }`}
                     >
                       {status}
