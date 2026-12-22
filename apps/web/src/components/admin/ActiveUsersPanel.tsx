@@ -15,17 +15,29 @@ interface ActiveUser {
   playing: "sng" | "mtt" | "private" | null;
 }
 
+interface RecentlyPlayedUser {
+  userId: string;
+  displayName: string;
+  email: string | null;
+  playedAt: string;
+}
+
 interface Snapshot {
   activeCount: number;
   playingCount: number;
   last24hCount: number;
   users: ActiveUser[];
+  /** 24時間以内にトーナメント/SNGに参加した人(DB由来。サーバー再起動後も残る)。 */
+  recentlyPlayed: RecentlyPlayedUser[];
 }
 
 function ago(iso: string | null): string {
   if (!iso) return "-";
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  return s < 60 ? `${s}秒前` : `${Math.floor(s / 60)}分前`;
+  if (s < 60) return `${s}秒前`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}分前`;
+  return `${Math.floor(m / 60)}時間前`;
 }
 
 /**
@@ -99,6 +111,17 @@ export function ActiveUsersPanel({ passcode, accessToken }: { passcode: string; 
                   {u.playing ? (u.playing === "mtt" ? "MTT 対局中" : u.playing === "private" ? "フレンド対戦中" : "SNG 対局中") : "ロビー"}
                 </span>
                 <span className="w-14 shrink-0 text-right text-[10px] tabular-nums text-fg-3">{ago(u.lastSeenAt)}</span>
+              </li>
+            ))}
+          </ul>
+
+          <p className="mt-4 text-[11px] font-black text-fg-2">24時間以内にプレイした人({data?.recentlyPlayed.length ?? 0}人)</p>
+          {data && data.recentlyPlayed.length === 0 && <p className="py-3 text-center text-[11px] text-fg-3">24時間以内のプレイはありません。</p>}
+          <ul className="mt-1 list-rows">
+            {data?.recentlyPlayed.map((u) => (
+              <li key={u.userId} className="flex items-center gap-2 py-2">
+                <span className="min-w-0 flex-1 truncate text-[12px] font-bold text-fg">{u.displayName}</span>
+                <span className="w-16 shrink-0 text-right text-[10px] tabular-nums text-fg-3">{ago(u.playedAt)}</span>
               </li>
             ))}
           </ul>

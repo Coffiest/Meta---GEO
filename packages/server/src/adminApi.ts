@@ -19,6 +19,7 @@ import {
   upsertSocialAccount,
   recordAccountSnapshot,
   grantCompSubscription,
+  listRecentlyPlayedUsers,
   markShareCampaignGranted,
   restoreGeoData,
   revokeCompSubscription,
@@ -212,13 +213,17 @@ export async function handleAdminApiRequest(req: IncomingMessage, res: ServerRes
     }
 
     // いまアクティブなユーザー(最後に見えてから5分以内か、卓で遊んでいる人)と人数。
+    // 24時間以内にトーナメント/SNGに参加した人の一覧も合わせて返す(サーバー再起動後も残るDB由来)。
     if (url.pathname === "/api/admin/active-users" && req.method === "GET") {
       const { prisma } = await import("@meta-geo/db");
-      const snapshot = await presenceSnapshot(async (ids) => {
-        const rows = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, displayName: true } });
-        return new Map(rows.map((r) => [r.id, r.displayName]));
-      });
-      sendJson(res, 200, snapshot);
+      const [snapshot, recentlyPlayed] = await Promise.all([
+        presenceSnapshot(async (ids) => {
+          const rows = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, displayName: true } });
+          return new Map(rows.map((r) => [r.id, r.displayName]));
+        }),
+        listRecentlyPlayedUsers(24),
+      ]);
+      sendJson(res, 200, { ...snapshot, recentlyPlayed });
       return true;
     }
 

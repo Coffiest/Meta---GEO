@@ -19,6 +19,8 @@ interface AdminUser {
   displayName: string;
   email: string | null;
   createdAt: string;
+  /** 最後にログインした時刻。一度もログインしていない(作成直後)はnull。 */
+  lastLoginAt?: string | null;
   /** 友達招待のコード(本人が招待カードを開くまでは未発行)。 */
   referralCode?: string | null;
   /** 利用停止(BAN)した時刻と理由。null = 利用停止していない。 */
@@ -62,6 +64,12 @@ function fmtDate(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function fmtDateTime(iso: string | null | undefined): string {
+  if (!iso) return "ログイン記録なし";
+  const d = new Date(iso);
+  return `${fmtDate(iso)} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 type PlanKey = "silver" | "gold" | "platinum";
@@ -1155,6 +1163,7 @@ export default function AdminPage() {
                             <p className="mt-0.5 text-[9.5px] text-fg-3">招待コード: 未発行(本人がメニューの招待カードを開くと発行)</p>
                           )}
                           <p className="mt-0.5 text-[10px] text-fg-3">登録日 {fmtDate(u.createdAt)}</p>
+                          <p className="mt-0.5 text-[10px] text-fg-3">最終ログイン {fmtDateTime(u.lastLoginAt)}</p>
                         </div>
                         <span
                           className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black ${

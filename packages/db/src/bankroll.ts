@@ -14,6 +14,9 @@ import { RANKED_TOURNAMENT } from "./rankedGame.js";
  * 新規ユーザーは未オンボーディング状態(onboarded=false)で作られ、名前+アバターを
  * 設定するまでロビーには入れない。
  */
+/** lastLoginAt を書き込む間隔(毎リクエストでの書き込みを避ける。管理者画面の表示用なのでこの粒度で十分)。 */
+const LAST_LOGIN_TOUCH_THROTTLE_MS = 10 * 60 * 1000;
+
 export async function getOrCreateUserByAuthId(params: {
   authId: string;
   email: string | null;
@@ -21,6 +24,10 @@ export async function getOrCreateUserByAuthId(params: {
 }): Promise<{ id: string; displayName: string; avatarKey: string | null; onboarded: boolean; isNew: boolean }> {
   const existing = await prisma.user.findUnique({ where: { authId: params.authId } });
   if (existing) {
+    const now = new Date();
+    if (!existing.lastLoginAt || now.getTime() - existing.lastLoginAt.getTime() > LAST_LOGIN_TOUCH_THROTTLE_MS) {
+      await prisma.user.update({ where: { id: existing.id }, data: { lastLoginAt: now } });
+    }
     return {
       id: existing.id,
       displayName: existing.displayName,
@@ -31,7 +38,7 @@ export async function getOrCreateUserByAuthId(params: {
   }
 
   const user = await prisma.user.create({
-    data: { authId: params.authId, email: params.email, displayName: params.displayName, isBot: false },
+    data: { authId: params.authId, email: params.email, displayName: params.displayName, isBot: false, lastLoginAt: new Date() },
   });
   return { id: user.id, displayName: user.displayName, avatarKey: user.avatarKey, onboarded: user.onboarded, isNew: true };
 }
@@ -46,6 +53,18 @@ export async function completeOnboarding(params: {
     where: { id: params.userId },
     data: { displayName: params.displayName, avatarKey: params.avatarKey, onboarded: true },
   });
+}
+
+/** 管理者画面用: 24時間以内にトーナメント/SNGに参加(バイイン)した人の一覧(新しい順)。 */
+export async function listRecentlyPlayedUsers(hours = 24): Promise<{ userId: string; displayName: string; email: string | null; playedAt: Date }[]> {
+  const since = new Date(Date.now() - hours * 60 * 60 * 1000);
+  const rows = await prisma.bankrollTransaction.findMany({
+    where: { kind: "buyIn", createdAt: { gte: since } },
+    orderBy: { createdAt: "desc" },
+    distinct: ["userId"],
+    select: { userId: true, createdAt: true, user: { select: { displayName: true, email: true } } },
+  });
+  return rows.map((r) => ({ userId: r.userId, displayName: r.user.displayName, email: r.user.email, playedAt: r.createdAt }));
 }
 
 /** 累計収支(賞金合計 - バイイン合計)。±で表示するための値。 */

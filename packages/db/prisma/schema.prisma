@@ -49,6 +49,8 @@ model User {
   /// (支払い中の人にも上位プランを付与できるように。オーナー指示)。期限切れ・null は無し。
   adminPlan      String?
   adminPlanUntil DateTime?
+  /// 最後にログイン(認証チェックが通った)した時刻。管理者画面の表示用。10分おきに更新(毎リクエストでの書き込みを避ける)。
+  lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   /// アカウント削除(退会)した時刻。未削除はnull。
   ///
