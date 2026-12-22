@@ -230,6 +230,9 @@ export function useSubscriptionStatus(accessToken: string | undefined) {
       return;
     }
     void reload();
+    // 付与・契約の期限切れを、画面を開いたままにしていても自動で反映する(表示が古いまま残らないように)。
+    const timer = setInterval(() => void reload(), 5 * 60 * 1000);
+    return () => clearInterval(timer);
   }, [accessToken, reload]);
 
   // 決済から戻って加入が反映されたら、開いている画面の状態もすぐ取り直す。

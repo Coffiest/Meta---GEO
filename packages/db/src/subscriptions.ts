@@ -291,18 +291,32 @@ export type CompDurationUnit = "day" | "week" | "month";
 /** 単位ごとの上限(どれもおよそ10年)。 */
 const COMP_MAX: Record<CompDurationUnit, number> = { day: 3650, week: 520, month: 120 };
 
-function compPeriodEnd(unit: CompDurationUnit, amount: number, from = new Date()): Date {
+export function compPeriodEnd(unit: CompDurationUnit, amount: number, from = new Date()): Date {
+  if (unit === "day") {
+    const end = new Date(from);
+    end.setDate(end.getDate() + amount);
+    return end;
+  }
+  if (unit === "week") {
+    const end = new Date(from);
+    end.setDate(end.getDate() + amount * 7);
+    return end;
+  }
+  // 月末(31日など)からの加算は setMonth だけだと翌月が短いときに繰り上がり、
+  // 意図より長く有効になってしまう(例: 1/31 + 1ヶ月 → 3/3)。加算先の月の末日にクランプする。
+  const day = from.getDate();
   const end = new Date(from);
-  if (unit === "day") end.setDate(end.getDate() + amount);
-  else if (unit === "week") end.setDate(end.getDate() + amount * 7);
-  else end.setMonth(end.getMonth() + amount);
+  end.setDate(1);
+  end.setMonth(end.getMonth() + amount);
+  const lastDayOfMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
+  end.setDate(Math.min(day, lastDayOfMonth));
   return end;
 }
 
 /**
- * 管理者が任意ユーザーへ棋譜解析プランを無料付与する。status="comp" + currentPeriodEnd で
- * 期限管理し、期限が過ぎると getSubscriptionStatusForUser が自動的に非activeへ戻す。
- * Stripe未連携ユーザーには合成customerId(comp_userId)で行を作る(既存行があればstatusのみ更新)。
+ * 管理者が任意ユーザーへ棋譜解析プランを無料付与する。Stripeの契約(Subscription行)には触れず、
+ * User.adminPlan/adminPlanUntil で期限管理し、期限が過ぎると getSubscriptionStatusForUser(withAdminPlan)が
+ * 自動的に非activeへ戻す。
  */
 export async function grantCompSubscription(params: {
   userId: string;
@@ -343,6 +357,8 @@ export interface AdminUserSearchResult {
   displayName: string;
   email: string | null;
   createdAt: Date;
+  /** 最後にログインした時刻。一度もログインしていない(作成直後)はnull。 */
+  lastLoginAt: Date | null;
   /** 友達招待のコード(メニューの「あなたの招待コード」)。本人が招待カードを開くまでは未発行(null)。 */
   referralCode: string | null;
   /** 利用停止(BAN)した時刻と理由。null = 利用停止していない。 */

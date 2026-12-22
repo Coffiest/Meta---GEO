@@ -41,6 +41,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "access-control-allow-origin": process.env["WEB_ORIGIN"] ?? "*",
+    "cache-control": "no-store",
   });
   res.end(payload);
 }
