@@ -247,7 +247,7 @@ export function GtowExplorer({
                     setStackOpen(false);
                   }}
                   className={`glass-btn pressable h-11 rounded-xl text-[14px] font-black tabular-nums ${
-                    stack === s ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
+                    stack === s ? "bg-fg text-ink" : "bg-white/[0.12] text-fg"
                   }`}
                 >
                   {s}bb
@@ -260,19 +260,19 @@ export function GtowExplorer({
       </AnimatePresence>
       {/* 席の帯。席ごとの板に、席名・残りスタックと選べる行動を並べ、押して手順を進める(GTO Wizard と同じ使い方)。
           選んだ行動は白、手番の席は緑の枠。 */}
-      <div className="mb-3 flex items-stretch gap-1 overflow-x-auto rounded-xl bg-[#1b1b1d] p-1">
-        <div className="flex shrink-0 flex-col justify-between rounded-lg bg-[#252528] px-2 py-1.5">
+      <div className="mb-3 flex items-stretch gap-1 overflow-x-auto rounded-xl bg-ink p-1">
+        <div className="flex shrink-0 flex-col justify-between rounded-lg bg-surface px-2 py-1.5">
           {/* 押すとスタックを選ぶモーダル(上のスタックの列は廃止。オーナー指示)。 */}
           <button type="button" onClick={() => setStackOpen(true)} aria-label="スタックを変える" className="pressable flex flex-col rounded text-left">
-            <span className="flex items-center gap-1 text-[12px] font-bold text-[#cfcfcf]">
+            <span className="flex items-center gap-1 text-[12px] font-bold text-fg-2">
               {mode === "cash" ? "Cash" : "MTT"} {stack}bb
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 9l6 6 6-6" />
               </svg>
             </span>
-            <span className="text-[11px] text-[#9a9a9a]">{mode === "cash" ? "レーキ10%" : "ChipEV"}</span>
-            <span className="text-[11px] tabular-nums text-[#9a9a9a]">
-              ポット <b className="text-[#e6e6e6]">{fmt(pot)}</b>
+            <span className="text-[11px] text-fg-3">{mode === "cash" ? "レーキ10%" : "ChipEV"}</span>
+            <span className="text-[11px] tabular-nums text-fg-3">
+              ポット <b className="text-fg">{fmt(pot)}</b>
             </span>
           </button>
           <button
@@ -280,7 +280,7 @@ export function GtowExplorer({
             onClick={back}
             disabled={!pa}
             aria-label="1手もどる"
-            className="glass-btn pressable mt-1 flex h-7 items-center justify-center rounded-md bg-[#323236] text-fg disabled:opacity-30"
+            className="glass-btn pressable mt-1 flex h-7 items-center justify-center rounded-md bg-white/[0.12] text-fg disabled:opacity-30"
           >
             <Icon name="chevron-left" className="h-4 w-4" />
           </button>
@@ -288,11 +288,11 @@ export function GtowExplorer({
         {cards.map((c, i) => (
           <div
             key={`${c.prefix}|${i}`}
-            className={`flex min-w-[96px] shrink-0 flex-col rounded-lg px-2 py-1.5 ${c.current ? "bg-[#252528] ring-2 ring-[#8fe388]" : "bg-[#252528]"}`}
+            className={`flex min-w-[96px] shrink-0 flex-col rounded-lg px-2 py-1.5 ${c.current ? "bg-surface ring-2 ring-fg" : "bg-surface"}`}
           >
             <div className="mb-1 flex items-baseline justify-between gap-2">
-              <span className={`text-[13px] font-black ${c.current ? "text-[#8fe388]" : "text-[#cfcfcf]"}`}>{c.pos}</span>
-              <span className={`text-[12px] font-bold tabular-nums ${c.current ? "text-[#8fe388]" : "text-[#9a9a9a]"}`}>{fmt(c.stack)}</span>
+              <span className={`text-[13px] font-black ${c.current ? "text-fg" : "text-fg-2"}`}>{c.pos}</span>
+              <span className={`text-[12px] font-bold tabular-nums ${c.current ? "text-fg" : "text-fg-3"}`}>{fmt(c.stack)}</span>
             </div>
             {c.options.map((o) => (
               <button
@@ -300,7 +300,7 @@ export function GtowExplorer({
                 type="button"
                 onClick={() => pick(c.prefix, o)}
                 className={`pressable rounded px-0.5 text-left text-[13px] leading-[1.45] tabular-nums ${
-                  c.chosen === o ? "font-bold text-white" : c.current ? "text-[#e6e6e6]" : "text-[#8a8a8a]"
+                  c.chosen === o ? "font-bold text-white" : c.current ? "text-fg" : "text-fg-3"
                 }`}
               >
                 {name(o, stack)}
@@ -333,12 +333,12 @@ export function GtowExplorer({
               villainName={TRAINER_POSITIONS[villainIdx] ?? ""}
             />
           ) : (
-          <div className="mb-2 flex gap-1 overflow-x-auto rounded-b-xl rounded-tr-xl bg-[#1b1b1d] p-1">
+          <div className="mb-2 flex gap-1 overflow-x-auto rounded-b-xl rounded-tr-xl bg-ink p-1">
             {TRAINER_POSITIONS.map((p, i) => (
               <div
                 key={p}
-                className={`flex min-w-[44px] flex-1 flex-col items-center rounded-md bg-[#252528] px-1 py-1 text-[12px] font-bold leading-tight tabular-nums ${
-                  i === actorIdx ? "text-[#8fe388]" : r.folded[i] ? "text-[#6a6a6a]" : "text-[#e6e6e6]"
+                className={`flex min-w-[44px] flex-1 flex-col items-center rounded-md px-1 py-1 text-[12px] font-bold leading-tight tabular-nums ${
+                  i === actorIdx ? "bg-fg text-ink" : r.folded[i] ? "bg-surface text-fg-faint" : "bg-surface text-fg"
                 }`}
               >
                 <span>{p}</span>
@@ -346,13 +346,13 @@ export function GtowExplorer({
               </div>
             ))}
             <div className="flex shrink-0 flex-col justify-center px-1.5 text-[11px] leading-tight tabular-nums">
-              <span className="font-bold text-[#e6e6e6]">{fmt(pot)} BB</span>
-              <span className="text-[#9a9a9a]">Pot{toCall > 0 ? ` ${((toCall / (pot + toCall)) * 100).toFixed(0)}%` : ""}</span>
+              <span className="font-bold text-fg">{fmt(pot)} BB</span>
+              <span className="text-fg-3">Pot{toCall > 0 ? ` ${((toCall / (pot + toCall)) * 100).toFixed(0)}%` : ""}</span>
             </div>
           </div>
           )}
           <PanelTabs tabs={["Actions"]} active="Actions" />
-          <div className="rounded-b-xl rounded-tr-xl bg-[#1b1b1d] p-1">
+          <div className="rounded-b-xl rounded-tr-xl bg-ink p-1">
             <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
               {actions.map((a, i) => (
                 <div
@@ -382,7 +382,7 @@ export function GtowExplorer({
           </div>
 
           {/* 169 の手の表。マスの中を行動の頻度で塗り分ける。レンジに無い手は薄く。 */}
-          <div style={{ gridArea: "m" }} className="lg:rounded-xl lg:bg-[#1b1b1d] lg:p-2">
+          <div style={{ gridArea: "m" }} className="lg:rounded-xl lg:bg-ink lg:p-2">
           <div className="mx-auto grid w-full gap-[2px] lg:max-w-[calc(100dvh-300px)]" style={{ gridTemplateColumns: "repeat(13, minmax(0, 1fr))" }}>
             {Array.from({ length: 169 }, (_, h) => {
               const w = weight[h] ?? 0;
@@ -391,7 +391,7 @@ export function GtowExplorer({
                   key={h}
                   type="button"
                   onClick={() => setHand(h)}
-                  className={`relative aspect-square overflow-hidden rounded-[2px] bg-[#2a2a2d] ${hand === h ? "ring-2 ring-white" : ""}`}
+                  className={`relative aspect-square overflow-hidden rounded-[2px] bg-surface ${hand === h ? "ring-2 ring-fg" : ""}`}
                   style={{ opacity: w < 0.005 || !matchFilter(h, filter) ? 0.25 : 1 }}
                 >
                   <span className="absolute inset-0 flex">
@@ -490,7 +490,7 @@ function HandsPanel({
   return (
     <div>
       <PanelTabs tabs={["Hands", "Summary", "Filters", "Blockers"]} active={tab} onPick={setTab} />
-      <div className="rounded-b-xl rounded-tr-xl bg-[#1b1b1d] p-1">
+      <div className="rounded-b-xl rounded-tr-xl bg-ink p-1">
         {tab === "Filters" ? (
           <FiltersView filter={filter} setFilter={setFilter} />
         ) : tab === "Blockers" ? (
@@ -521,15 +521,15 @@ function HandsPanel({
           <div className="p-2">
             <p className="mb-1.5 text-[14px] font-black text-white">
               {label}
-              <span className="ml-2 text-[11px] font-bold text-[#9a9a9a]">レンジ {(weight * 100).toFixed(0)}%</span>
+              <span className="ml-2 text-[11px] font-bold text-fg-3">レンジ {(weight * 100).toFixed(0)}%</span>
             </p>
             <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 text-[13px] tabular-nums">
-              <span className="text-[11px] text-[#9a9a9a]">行動</span>
-              <span className="text-right text-[11px] text-[#9a9a9a]">頻度</span>
-              <span className="text-right text-[11px] text-[#9a9a9a]">EV</span>
+              <span className="text-[11px] text-fg-3">行動</span>
+              <span className="text-right text-[11px] text-fg-3">頻度</span>
+              <span className="text-right text-[11px] text-fg-3">EV</span>
               {actions.map((a) => (
                 <Fragment key={a.c}>
-                  <span className="flex items-center gap-2 text-[#cfcfcf]">
+                  <span className="flex items-center gap-2 text-fg-2">
                     <span className="h-2.5 w-2.5 rounded-sm" style={{ background: colorOf(a.c) }} />
                     {name(a.c, stack)}
                   </span>
@@ -586,12 +586,12 @@ export function FiltersView({ filter, setFilter }: { filter: HandFilter; setFilt
           key={f.k}
           type="button"
           onClick={() => setFilter(f.k)}
-          className={`glass-btn pressable rounded-md px-3 py-1.5 text-[13px] font-bold ${filter === f.k ? "bg-white text-[#1b1b1d]" : "bg-[#2a2a2d] text-[#cfcfcf]"}`}
+          className={`glass-btn pressable rounded-md px-3 py-1.5 text-[13px] font-bold ${filter === f.k ? "bg-white text-ink" : "bg-white/[0.12] text-fg-2"}`}
         >
           {f.label}
         </button>
       ))}
-      <p className="w-full pt-1 text-[11px] text-[#9a9a9a]">当てはまらない手は表で薄く出す。</p>
+      <p className="w-full pt-1 text-[11px] text-fg-3">当てはまらない手は表で薄く出す。</p>
     </div>
   );
 }
@@ -602,10 +602,10 @@ function TableView({ r, actorIdx, stack, pot }: { r: ReturnType<typeof replay>; 
   const W = 360;
   const H = 200;
   return (
-    <div className="mb-2 rounded-b-xl rounded-tr-xl bg-[#1b1b1d] p-2">
+    <div className="mb-2 rounded-b-xl rounded-tr-xl bg-ink p-2">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
-        <ellipse cx={W / 2} cy={H / 2} rx={W / 2 - 40} ry={H / 2 - 30} fill="#1f3b33" stroke="#3a3a3d" strokeWidth={6} />
-        <text x={W / 2} y={H / 2 + 4} textAnchor="middle" fill="#e6e6e6" fontSize={13} fontWeight={700}>
+        <ellipse cx={W / 2} cy={H / 2} rx={W / 2 - 40} ry={H / 2 - 30} fill="#065157" stroke="rgb(var(--line-strong))" strokeWidth={6} />
+        <text x={W / 2} y={H / 2 + 4} textAnchor="middle" fill="rgb(var(--n-11))" fontSize={13} fontWeight={700}>
           Pot {fmt(pot)} BB
         </text>
         {TRAINER_POSITIONS.map((p, i) => {
@@ -618,15 +618,15 @@ function TableView({ r, actorIdx, stack, pot }: { r: ReturnType<typeof replay>; 
           const active = i === actorIdx;
           return (
             <g key={p} opacity={r.folded[i] ? 0.35 : 1}>
-              <rect x={x - 30} y={y - 15} width={60} height={30} rx={6} fill="#252528" stroke={active ? "#8fe388" : "none"} strokeWidth={2} />
-              <text x={x} y={y - 2} textAnchor="middle" fontSize={11} fontWeight={800} fill={active ? "#8fe388" : "#e6e6e6"}>
+              <rect x={x - 30} y={y - 15} width={60} height={30} rx={6} fill="rgb(var(--n-3))" stroke={active ? "rgb(var(--n-11))" : "none"} strokeWidth={2} />
+              <text x={x} y={y - 2} textAnchor="middle" fontSize={11} fontWeight={800} fill={active ? "rgb(var(--n-11))" : "rgb(var(--n-11))"}>
                 {p}
               </text>
-              <text x={x} y={y + 11} textAnchor="middle" fontSize={10} fill="#cfcfcf">
+              <text x={x} y={y + 11} textAnchor="middle" fontSize={10} fill="rgb(var(--n-8))">
                 {fmt(r.stacks[i] ?? stack)}
               </text>
               {bet > 0 && (
-                <text x={bx} y={by + 4} textAnchor="middle" fontSize={10} fontWeight={700} fill="#f5d36b">
+                <text x={bx} y={by + 4} textAnchor="middle" fontSize={10} fontWeight={700} fill="rgb(var(--n-11))">
                   {fmt(bet)}
                 </text>
               )}
@@ -668,16 +668,16 @@ export function curve(eqs: number[], w: number[]) {
   return { pts, avg: tot > 0 ? avg / tot : 0, combos: tot };
 }
 function EquityChart({ eq, hero, villain, heroName, villainName }: { eq: number[][] | null; hero: number[]; villain: number[]; heroName: string; villainName: string }) {
-  if (!eq) return <div className="mb-2 h-[200px] rounded-b-xl rounded-tr-xl bg-[#1b1b1d]" />;
+  if (!eq) return <div className="mb-2 h-[200px] rounded-b-xl rounded-tr-xl bg-ink" />;
   const h = curve(rangeEquity(eq, hero, villain), hero);
   const v = curve(rangeEquity(eq, villain, hero), villain);
   const W = 360;
   const H = 180;
   const path = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? "L" : "M"}${(x * W).toFixed(1)},${((1 - y) * H).toFixed(1)}`).join(" ");
   return (
-    <div className="mb-2 rounded-b-xl rounded-tr-xl bg-[#1b1b1d] p-2">
+    <div className="mb-2 rounded-b-xl rounded-tr-xl bg-ink p-2">
       <div className="mb-1 flex gap-4 text-[12px] tabular-nums">
-        <span className="text-[#8fe388]">
+        <span className="text-accent">
           {heroName} 平均 {(h.avg * 100).toFixed(1)}%
         </span>
         <span className="text-[#e6a23c]">
@@ -686,12 +686,12 @@ function EquityChart({ eq, hero, villain, heroName, villainName }: { eq: number[
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
         {[0.25, 0.5, 0.75].map((y) => (
-          <line key={y} x1={0} x2={W} y1={(1 - y) * H} y2={(1 - y) * H} stroke="#2f2f33" strokeWidth={1} />
+          <line key={y} x1={0} x2={W} y1={(1 - y) * H} y2={(1 - y) * H} stroke="rgb(var(--line))" strokeWidth={1} />
         ))}
         <path d={path(v.pts)} fill="none" stroke="#e6a23c" strokeWidth={2} />
-        <path d={path(h.pts)} fill="none" stroke="#8fe388" strokeWidth={2} />
+        <path d={path(h.pts)} fill="none" stroke="rgb(var(--accent))" strokeWidth={2} />
       </svg>
-      <p className="mt-1 text-[10px] text-[#9a9a9a]">縦: 勝率 / 横: レンジの中の位置(強い順)。プリフロップのオールイン勝率で、カードの重なりは無視した近似。</p>
+      <p className="mt-1 text-[10px] text-fg-3">縦: 勝率 / 横: レンジの中の位置(強い順)。プリフロップのオールイン勝率で、カードの重なりは無視した近似。</p>
     </div>
   );
 }
@@ -746,20 +746,20 @@ function BlockersView({ hand, villainWeight, villainName, villainNode, stack }: 
     return { c: a.c, before: bd > 0 ? b / bd : 0, after: ad > 0 ? af / ad : 0 };
   });
   return (
-    <div className="p-2 text-[13px] tabular-nums text-[#cfcfcf]">
+    <div className="p-2 text-[13px] tabular-nums text-fg-2">
       <p className="mb-2 text-white">
         <b>{handName(hand)}</b> を持つと、{villainName} のレンジのコンボは {before.toFixed(1)} → {after.toFixed(1)}(
         {before > 0 ? (((before - after) / before) * 100).toFixed(1) : "0"}% 減る)
       </p>
       {rows.length > 0 && (
         <>
-          <p className="mb-1 text-[11px] text-[#9a9a9a]">{villainName} の行動の割合(この手を持っていない場合 → 持っている場合)</p>
+          <p className="mb-1 text-[11px] text-fg-3">{villainName} の行動の割合(この手を持っていない場合 → 持っている場合)</p>
           {rows.map((x) => (
             <div key={x.c} className="flex items-center gap-2 py-0.5">
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: colorOf(x.c) }} />
               <span className="flex-1">{name(x.c, stack)}</span>
               <span className="w-16 text-right">{(x.before * 100).toFixed(1)}%</span>
-              <span className="w-4 text-center text-[#6a6a6a]">→</span>
+              <span className="w-4 text-center text-fg-faint">→</span>
               <span className="w-16 text-right text-white">{(x.after * 100).toFixed(1)}%</span>
             </div>
           ))}

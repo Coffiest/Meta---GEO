@@ -48,12 +48,12 @@ export function GeoSeatCards({
     : [];
   const label = (b: string) => bucketLabels[b] ?? b;
   return (
-    <div className="flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto no-scrollbar rounded-xl bg-[#1b1b1d] p-1">
+    <div className="flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto no-scrollbar rounded-xl bg-ink p-1">
       {lead}
       {items.map((item, i) =>
         item.kind === "street" ? (
-          <div key={`s${i}`} className="flex shrink-0 items-center gap-1 rounded-lg bg-[#252528] px-2 py-1.5">
-            <span className="text-[11px] font-black text-[#cfcfcf]">{item.street.toUpperCase()}</span>
+          <div key={`s${i}`} className="flex shrink-0 items-center gap-1 rounded-lg bg-surface px-2 py-1.5">
+            <span className="text-[11px] font-black text-fg-2">{item.street.toUpperCase()}</span>
             {item.cards.map((c) => (
               <CardChip key={c} c={c} />
             ))}
@@ -61,21 +61,21 @@ export function GeoSeatCards({
         ) : (
           <div
             key={`${item.street}-${item.position}-${i}`}
-            className={`flex min-w-[96px] shrink-0 flex-col rounded-lg bg-[#252528] px-2 py-1.5 ${item.state === "active" ? "ring-2 ring-[#8fe388]" : ""}`}
+            className={`flex min-w-[96px] shrink-0 flex-col rounded-lg bg-surface px-2 py-1.5 ${item.state === "active" ? "ring-2 ring-fg" : ""}`}
           >
             <div className="mb-1 flex items-baseline justify-between gap-2">
-              <span className={`text-[13px] font-black ${item.state === "active" ? "text-[#8fe388]" : "text-[#cfcfcf]"}`}>{item.position}</span>
+              <span className={`text-[13px] font-black ${item.state === "active" ? "text-fg" : "text-fg-2"}`}>{item.position}</span>
             </div>
             {item.state === "active" ? (
               opts.length === 0 ? (
-                <span className="text-[13px] text-[#8a8a8a]">{node?.sampleSize === 0 ? "サンプルなし" : "…"}</span>
+                <span className="text-[13px] text-fg-3">{node?.sampleSize === 0 ? "サンプルなし" : "…"}</span>
               ) : (
                 opts.map((o) => (
                   <button
                     key={o.bucket}
                     type="button"
                     onClick={() => onSelect(o.representativeBucket ?? o.bucket)}
-                    className="pressable rounded px-0.5 text-left text-[13px] leading-[1.45] text-[#e6e6e6]"
+                    className="pressable rounded px-0.5 text-left text-[13px] leading-[1.45] text-fg"
                   >
                     {label(o.bucket)}
                   </button>
@@ -97,7 +97,7 @@ export function GeoSeatCards({
                   type="button"
                   disabled={!(item.jumpable && onJump)}
                   onClick={() => onJump?.(item.position)}
-                  className="pressable rounded px-0.5 text-left text-[13px] leading-[1.45] text-[#8a8a8a] disabled:cursor-default"
+                  className="pressable rounded px-0.5 text-left text-[13px] leading-[1.45] text-fg-3 disabled:cursor-default"
                 >
                   {label(b)}
                 </button>
@@ -166,12 +166,12 @@ export function GeoSolutionPanels({
         {topTab === "Equity chart" ? (
           <GeoEquity eq={eq} weight={weight} name={node?.position ?? ""} />
         ) : (
-          <div className="mb-2 flex gap-1 overflow-x-auto rounded-b-xl rounded-tr-xl bg-[#1b1b1d] p-1">
+          <div className="mb-2 flex gap-1 overflow-x-auto rounded-b-xl rounded-tr-xl bg-ink p-1">
             {positions.map((p) => (
               <div
                 key={p}
-                className={`flex min-w-[44px] flex-1 flex-col items-center rounded-md bg-[#252528] px-1 py-1 text-[12px] font-bold leading-tight ${
-                  p === node?.position ? "text-[#8fe388]" : "text-[#e6e6e6]"
+                className={`flex min-w-[44px] flex-1 flex-col items-center rounded-md px-1 py-1 text-[12px] font-bold leading-tight ${
+                  p === node?.position ? "bg-fg text-ink" : "bg-surface text-fg"
                 }`}
               >
                 <span>{p}</span>
@@ -179,15 +179,15 @@ export function GeoSolutionPanels({
               </div>
             ))}
             <div className="flex shrink-0 flex-col justify-center px-1.5 text-[11px] leading-tight tabular-nums">
-              <span className="font-bold text-[#e6e6e6]">n={node?.sampleSize.toLocaleString() ?? 0}</span>
-              <span className="text-[#9a9a9a]">サンプル</span>
+              <span className="font-bold text-fg">n={node?.sampleSize.toLocaleString() ?? 0}</span>
+              <span className="text-fg-3">サンプル</span>
             </div>
           </div>
         )}
         <PanelTabs tabs={["Actions"]} active="Actions" />
-        <div className="rounded-b-xl rounded-tr-xl bg-[#1b1b1d] p-1">
+        <div className="rounded-b-xl rounded-tr-xl bg-ink p-1">
           {opts.length === 0 ? (
-            <p className="p-4 text-center text-[13px] text-[#9a9a9a]">
+            <p className="p-4 text-center text-[13px] text-fg-3">
               {node?.position === null ? "このラインではハンドが終了しています。" : node?.sampleSize === 0 ? "サンプルなし" : "…"}
             </p>
           ) : (
@@ -223,7 +223,7 @@ export function GeoSolutionPanels({
       </div>
 
       {/* 左: 手の表 */}
-      <div style={{ gridArea: "m" }} className="lg:rounded-xl lg:bg-[#1b1b1d] lg:p-2">
+      <div style={{ gridArea: "m" }} className="lg:rounded-xl lg:bg-ink lg:p-2">
         <div className="mx-auto grid w-full gap-[2px] lg:max-w-[calc(100dvh-300px)]" style={{ gridTemplateColumns: "repeat(13, minmax(0, 1fr))" }}>
           {cells.map((c, h) => {
             const parts = partsOf(c.byBucket);
@@ -232,7 +232,7 @@ export function GeoSolutionPanels({
                 key={h}
                 type="button"
                 onClick={() => setHand(h)}
-                className={`relative aspect-square overflow-hidden rounded-[2px] bg-[#2a2a2d] ${hand === h ? "ring-2 ring-white" : ""}`}
+                className={`relative aspect-square overflow-hidden rounded-[2px] bg-surface ${hand === h ? "ring-2 ring-fg" : ""}`}
                 style={{ opacity: c.count <= 0 || !matchFilter(h, filter) ? 0.25 : 1 }}
               >
                 <span className="absolute inset-0 flex">
@@ -252,26 +252,26 @@ export function GeoSolutionPanels({
       {/* 右下: Hands / Summary / Filters / Blockers */}
       <div style={{ gridArea: "d" }}>
         <PanelTabs tabs={["Hands", "Summary", "Filters", "Blockers"]} active={tab} onPick={setTab} />
-        <div className="rounded-b-xl rounded-tr-xl bg-[#1b1b1d] p-1">
+        <div className="rounded-b-xl rounded-tr-xl bg-ink p-1">
           {tab === "Filters" ? (
             <FiltersView filter={filter} setFilter={setFilter} />
           ) : tab === "Blockers" ? (
-            <p className="p-3 text-[13px] leading-relaxed text-[#cfcfcf]">
+            <p className="p-3 text-[13px] leading-relaxed text-fg-2">
               GEO の集計は実際のプレイの数なので、相手のレンジを持たない。そのためブロッカーは出せない。GTO タブで見られる。
             </p>
           ) : tab === "Summary" ? (
             <div className="p-2">
               <p className="mb-1.5 text-[14px] font-black text-white">
                 {sel ? handName(hand) : "—"}
-                <span className="ml-2 text-[11px] font-bold text-[#9a9a9a]">{(sel?.count ?? 0).toLocaleString()}件</span>
+                <span className="ml-2 text-[11px] font-bold text-fg-3">{(sel?.count ?? 0).toLocaleString()}件</span>
               </p>
               <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 text-[13px] tabular-nums">
-                <span className="text-[11px] text-[#9a9a9a]">行動</span>
-                <span className="text-right text-[11px] text-[#9a9a9a]">割合</span>
-                <span className="text-right text-[11px] text-[#9a9a9a]">件数</span>
+                <span className="text-[11px] text-fg-3">行動</span>
+                <span className="text-right text-[11px] text-fg-3">割合</span>
+                <span className="text-right text-[11px] text-fg-3">件数</span>
                 {selParts.map((p) => (
                   <Fragment key={p.bucket}>
-                    <span className="flex items-center gap-2 text-[#cfcfcf]">
+                    <span className="flex items-center gap-2 text-fg-2">
                       <span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.color }} />
                       {label(p.bucket)}
                     </span>
@@ -287,7 +287,7 @@ export function GeoSolutionPanels({
                 <div
                   key={c1 + c2}
                   className="flex min-h-[96px] flex-col justify-between p-1.5"
-                  style={{ background: topPart?.color ?? "#2a2a2d", opacity: (sel?.count ?? 0) <= 0 ? 0.35 : 1 }}
+                  style={{ background: topPart?.color ?? "rgb(var(--n-3))", opacity: (sel?.count ?? 0) <= 0 ? 0.35 : 1 }}
                 >
                   <div className="flex items-start justify-between">
                     <span className="flex gap-0.5">
@@ -316,24 +316,24 @@ export function GeoSolutionPanels({
 
 /** GEO の Equity chart: 手番の人のレンジ(実際の集計)の、ランダムな手に対する勝率の曲線。 */
 function GeoEquity({ eq, weight, name }: { eq: number[][] | null; weight: number[]; name: string }) {
-  if (!eq) return <div className="mb-2 h-[200px] rounded-b-xl rounded-tr-xl bg-[#1b1b1d]" />;
+  if (!eq) return <div className="mb-2 h-[200px] rounded-b-xl rounded-tr-xl bg-ink" />;
   const all = Array(169).fill(1);
   const h = curve(rangeEquity(eq, weight, all), weight);
   const W = 360;
   const H = 180;
   const path = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? "L" : "M"}${(x * W).toFixed(1)},${((1 - y) * H).toFixed(1)}`).join(" ");
   return (
-    <div className="mb-2 rounded-b-xl rounded-tr-xl bg-[#1b1b1d] p-2">
-      <div className="mb-1 text-[12px] tabular-nums text-[#8fe388]">
+    <div className="mb-2 rounded-b-xl rounded-tr-xl bg-ink p-2">
+      <div className="mb-1 text-[12px] tabular-nums text-accent">
         {name} 平均 {(h.avg * 100).toFixed(1)}%(ランダムな手に対して)
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
         {[0.25, 0.5, 0.75].map((y) => (
-          <line key={y} x1={0} x2={W} y1={(1 - y) * H} y2={(1 - y) * H} stroke="#2f2f33" strokeWidth={1} />
+          <line key={y} x1={0} x2={W} y1={(1 - y) * H} y2={(1 - y) * H} stroke="rgb(var(--line))" strokeWidth={1} />
         ))}
-        <path d={path(h.pts)} fill="none" stroke="#8fe388" strokeWidth={2} />
+        <path d={path(h.pts)} fill="none" stroke="rgb(var(--accent))" strokeWidth={2} />
       </svg>
-      <p className="mt-1 text-[10px] text-[#9a9a9a]">GEO の集計には相手のレンジが無いので、ランダムな手に対する勝率で出す。</p>
+      <p className="mt-1 text-[10px] text-fg-3">GEO の集計には相手のレンジが無いので、ランダムな手に対する勝率で出す。</p>
     </div>
   );
 }

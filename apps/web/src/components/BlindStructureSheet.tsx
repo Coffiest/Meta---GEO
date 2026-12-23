@@ -103,7 +103,7 @@ export function BlindStructureSheet({
           </div>
         ) : tournamentInfo?.isFinalTable ? (
           <div className="mt-4">
-            <span className="rounded-full bg-fg px-3 py-1 text-[11px] font-black tracking-widest text-canvas">FINAL TABLE</span>
+            <span className="rounded-full bg-fg px-3 py-1 text-[11px] font-black tracking-widest text-ink">FINAL TABLE</span>
           </div>
         ) : tournamentInfo?.registrationClosed ? (
           <div className="mt-4">

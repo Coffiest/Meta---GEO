@@ -119,7 +119,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
         <Icon name="user-plus" className="h-4 w-4 text-fg-2" />
         <h3 className="text-[15px] font-black text-fg">{t("inviteCard.title")}</h3>
         {available.length > 0 && (
-          <span className="ml-auto rounded-full bg-fg px-2 py-[2px] text-[10px] font-black tabular-nums text-canvas">
+          <span className="ml-auto rounded-full bg-fg px-2 py-[2px] text-[10px] font-black tabular-nums text-ink">
             {t("coupon.availableCount", { n: String(available.length) })}
           </span>
         )}
@@ -137,7 +137,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
           type="button"
           onClick={() => copy(summary.code, "code")}
           aria-label={t("invite.yourCode")}
-          className="pressable min-w-0 flex-1 rounded-xl bg-canvas px-3 py-2 text-left"
+          className="pressable min-w-0 flex-1 rounded-xl bg-ink px-3 py-2 text-left"
         >
           <span className="block text-[9.5px] font-bold text-fg-3">{t("invite.yourCode")}</span>
           <span className="block truncate font-mono text-[19px] font-black leading-tight tracking-[0.16em] text-fg">

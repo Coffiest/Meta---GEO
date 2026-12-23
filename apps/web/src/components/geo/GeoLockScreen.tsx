@@ -80,7 +80,7 @@ function PlanLockCard({ plan, onClose }: { plan: "gold" | "platinum"; onClose?: 
       </div>
 
       {/* ぼかした見本 */}
-      <div className="rounded-[18px] bg-canvas" aria-hidden>
+      <div className="rounded-[18px] bg-ink" aria-hidden>
         <div className="flex border-b border-line px-3 text-[13px] font-black">
           {["Preflop", "Flop", "Turn", "River"].map((tab, i) => (
             <span key={tab} className={`relative flex-1 py-3 text-center ${i === 0 ? "text-fg" : "text-fg-3"}`}>
@@ -188,7 +188,7 @@ function ItmLockCard({
           return (
             <li key={s.at} className="flex items-center gap-2 text-[12px]">
               <span
-                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${done ? "bg-fg text-canvas" : "bg-surface-3 text-fg-3"}`}
+                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${done ? "bg-fg text-ink" : "bg-surface-3 text-fg-3"}`}
               >
                 <Icon name={done ? "check" : "lock"} className="h-2.5 w-2.5" />
               </span>
@@ -200,7 +200,7 @@ function ItmLockCard({
       </ul>
 
       {/* なぜ縛っているか(オーナー指示の説明)。 */}
-      <p className="mt-4 rounded-xl bg-canvas px-3 py-2.5 text-[11.5px] leading-relaxed text-fg-2">{t("geo.lock.why")}</p>
+      <p className="mt-4 rounded-xl bg-ink px-3 py-2.5 text-[11.5px] leading-relaxed text-fg-2">{t("geo.lock.why")}</p>
 
       <Link
         href="/"

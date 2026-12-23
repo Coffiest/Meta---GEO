@@ -225,7 +225,7 @@ export function PlayerDetailModal({
                       className="pressable flex h-11 flex-1 items-center justify-center"
                     >
                       <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full text-canvas ${
+                        className={`flex h-6 w-6 items-center justify-center rounded-full text-ink ${
                           active ? "ring-2 ring-fg ring-offset-2 ring-offset-surface-2" : ""
                         }`}
                         style={{ backgroundColor: PLAYER_NOTE_COLOR_HEX[c] }}
@@ -285,7 +285,7 @@ export function PlayerDetailModal({
                   type="button"
                   aria-pressed={reportReason === r}
                   onClick={() => setReportReason(r)}
-                  className={`glass-btn px-3 py-2 text-[12px] font-semibold ${reportReason === r ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"}`}
+                  className={`glass-btn px-3 py-2 text-[12px] font-semibold ${reportReason === r ? "bg-fg text-ink" : "bg-white/[0.12] text-fg"}`}
                 >
                   {PLAYER_REPORT_REASON_LABEL[r]}
                 </button>

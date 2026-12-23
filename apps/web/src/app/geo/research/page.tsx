@@ -144,10 +144,10 @@ export default function ResearchPage() {
               type="button"
               onClick={() => choosePreset(p.id)}
               className={`glass-btn pressable shrink-0 rounded-xl border px-3 py-2 text-left ${
-                presetId === p.id ? "border-transparent bg-fg text-canvas" : "border-transparent bg-surface"
+                presetId === p.id ? "border-transparent bg-fg text-ink" : "border-transparent bg-surface"
               }`}
             >
-              <span className={`block text-[12px] font-black ${presetId === p.id ? "text-canvas" : "text-fg"}`}>{p.title}</span>
+              <span className={`block text-[12px] font-black ${presetId === p.id ? "text-ink" : "text-fg"}`}>{p.title}</span>
             </button>
           ))}
         </div>

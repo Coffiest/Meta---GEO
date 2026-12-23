@@ -18,23 +18,23 @@ export function PositionActionRow({
 }) {
   if (node.position === null) {
     return (
-      <div className="rounded-xl bg-[#1b1b1d] p-6 text-center">
-        <p className="text-sm text-[#cfcfcf]">このラインではハンドが終了しています(それ以上の意思決定なし)。</p>
+      <div className="rounded-xl bg-ink p-6 text-center">
+        <p className="text-sm text-fg-2">このラインではハンドが終了しています(それ以上の意思決定なし)。</p>
       </div>
     );
   }
   if (node.sampleSize === 0) {
     return (
-      <div className="rounded-xl bg-[#1b1b1d] p-6 text-center">
-        <p className="mb-1 text-[12px] font-black text-[#cfcfcf]">{node.position}</p>
-        <p className="text-sm text-[#9a9a9a]">サンプルなし</p>
+      <div className="rounded-xl bg-ink p-6 text-center">
+        <p className="mb-1 text-[12px] font-black text-fg-2">{node.position}</p>
+        <p className="text-sm text-fg-3">サンプルなし</p>
       </div>
     );
   }
   const opts = mergeOpenRaiseOptions(node.options).sort((a, b) => bucketOrderIndex(b.bucket) - bucketOrderIndex(a.bucket));
   const many = opts.length > 3;
   return (
-    <div className="rounded-xl bg-[#1b1b1d] p-1">
+    <div className="rounded-xl bg-ink p-1">
       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${opts.length}, minmax(0, 1fr))` }}>
         {opts.map((o) => (
           <div

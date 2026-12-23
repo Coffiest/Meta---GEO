@@ -337,7 +337,7 @@ export default function DiagnosticsPage() {
               ) : (
                 <ul className="mt-2 space-y-2">
                   {snapshot.errors.map((e, i) => (
-                    <li key={i} className="rounded-xl bg-canvas p-2.5">
+                    <li key={i} className="rounded-xl bg-ink p-2.5">
                       <p className="text-[11px] font-black text-n-9">{e.scope}</p>
                       <p className="mt-0.5 break-words font-mono text-[11px] leading-snug text-crimson-300">{e.message}</p>
                       <p className="mt-0.5 text-[10px] text-fg-3">{e.at}</p>

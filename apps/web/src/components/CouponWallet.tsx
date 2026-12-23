@@ -128,7 +128,7 @@ export function CouponWallet({
         <TicketGlyph className="h-4 w-4 text-fg-2" />
         <p className="text-[10px] font-black uppercase tracking-[0.24em] text-fg-3">{t("coupon.eyebrow")}</p>
         {available.length > 0 && (
-          <span className="ml-auto rounded-full bg-fg px-2 py-[2px] text-[10px] font-black tabular-nums text-canvas">
+          <span className="ml-auto rounded-full bg-fg px-2 py-[2px] text-[10px] font-black tabular-nums text-ink">
             {t("coupon.availableCount", { n: String(available.length) })}
           </span>
         )}
@@ -165,7 +165,7 @@ export function CouponWallet({
           ))}
         </ul>
       ) : (
-        <p className="mt-3 rounded-xl bg-canvas px-3.5 py-3 text-[12px] leading-relaxed text-fg-2">
+        <p className="mt-3 rounded-xl bg-ink px-3.5 py-3 text-[12px] leading-relaxed text-fg-2">
           {t("coupon.empty")}
         </p>
       )}
@@ -231,7 +231,7 @@ function CouponRow({
   return (
     <li
       className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 ${
-        used ? "border-line bg-canvas" : "border-line bg-surface"
+        used ? "border-line bg-ink" : "border-line bg-surface"
       }`}
     >
       <div className="min-w-0 flex-1">

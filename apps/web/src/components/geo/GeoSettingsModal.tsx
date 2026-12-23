@@ -117,7 +117,7 @@ export function GeoSettingsModal({
                   whileTap={{ scale: 0.94 }}
                   onClick={() => onChangeGtoStackBb(bb)}
                   className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums transition-colors ${
-                    gtoStackBb === bb ? "bg-fg text-canvas" : "glass-panel text-fg-2"
+                    gtoStackBb === bb ? "bg-fg text-ink" : "glass-panel text-fg-2"
                   }`}
                 >
                   {GTO_STACK_LABELS[bb]}
@@ -132,7 +132,7 @@ export function GeoSettingsModal({
                   whileTap={{ scale: 0.94 }}
                   onClick={() => onChangeStackBucket(bucket)}
                   className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums transition-colors ${
-                    stackBucket === bucket ? "bg-fg text-canvas" : "glass-panel text-fg-2"
+                    stackBucket === bucket ? "bg-fg text-ink" : "glass-panel text-fg-2"
                   }`}
                 >
                   {STACK_BUCKET_LABELS[bucket]}
@@ -158,7 +158,7 @@ export function GeoSettingsModal({
                   whileTap={{ scale: 0.94 }}
                   onClick={() => (isGto ? onChangeGtoPlayerCount(n) : onChangePlayerCount(n))}
                   className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums transition-colors ${
-                    selected ? "bg-fg text-canvas" : "glass-panel text-fg-2"
+                    selected ? "bg-fg text-ink" : "glass-panel text-fg-2"
                   }`}
                 >
                   {n === 0 ? "全人数" : `${n}人`}
@@ -201,7 +201,7 @@ export function GeoSettingsModal({
                     whileTap={{ scale: 0.94 }}
                     onClick={() => onChangeBubbleStage(stage)}
                     className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
-                      bubbleStage === stage ? "bg-fg text-canvas" : "glass-panel text-fg-2"
+                      bubbleStage === stage ? "bg-fg text-ink" : "glass-panel text-fg-2"
                     }`}
                   >
                     {BUBBLE_STAGE_LABELS[stage]}

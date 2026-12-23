@@ -40,7 +40,7 @@ async function loadGoogleFont(family: string, weight: number, text: string): Pro
 const ACCENT = "#00AEBB";
 const ACCENT_HI = "#5FD3DC";
 const FG = "#E8E4D3";
-const FG_MUTED = "#8e8e93";
+const FG_MUTED = "#91938C";
 const CRIMSON = "#f0595e";
 const BG = "#08090A";
 

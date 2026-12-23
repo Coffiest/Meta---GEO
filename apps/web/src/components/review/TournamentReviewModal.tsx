@@ -408,7 +408,7 @@ export function TournamentReviewModal({
                   <Icon name="refresh" className="h-4 w-4" />
                   局後検討
                   {subStatus?.active ? (
-                    <span className="ml-1 rounded-full bg-fg px-2 py-[2px] text-[10px] font-bold text-canvas">
+                    <span className="ml-1 rounded-full bg-fg px-2 py-[2px] text-[10px] font-bold text-ink">
                       {subStatus.status === "referral" ? "招待特典" : "使い放題"}
                     </span>
                   ) : subStatus ? (
@@ -450,7 +450,7 @@ export function TournamentReviewModal({
             <div className="mt-1 flex items-center gap-1.5">
               <p className="text-[13px] font-medium text-fg-2">総括レポート</p>
               {subStatus?.active ? (
-                <span className="rounded-full bg-fg px-2 py-[2px] text-[10px] font-bold text-canvas">
+                <span className="rounded-full bg-fg px-2 py-[2px] text-[10px] font-bold text-ink">
                   {subStatus.status === "referral" ? "招待特典で使い放題" : "使い放題"}
                 </span>
               ) : subStatus && !quota ? (

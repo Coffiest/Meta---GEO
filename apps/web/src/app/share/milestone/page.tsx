@@ -87,7 +87,7 @@ export default function ShareMilestonePage({ searchParams }: { searchParams: SP 
           height={630}
           style={{ width: "100%", height: "auto", borderRadius: "20px", border: "1px solid rgba(232,228,211,0.10)", boxShadow: "0 24px 60px -24px rgba(0,0,0,0.75)" }}
         />
-        <p style={{ fontSize: "17px", fontWeight: 700, textAlign: "center", color: "#aeaeb2", lineHeight: 1.6, margin: 0 }}>
+        <p style={{ fontSize: "17px", fontWeight: 700, textAlign: "center", color: "#BDBEB2", lineHeight: 1.6, margin: 0 }}>
           Poker ART（ポーカーアート）は、ROIとインマネ率を使った純粋なトナメの実力を競う、競技ポーカーアプリ。
           <br />
           あなたも全国順位を上げにいこう。
@@ -103,11 +103,11 @@ export default function ShareMilestonePage({ searchParams }: { searchParams: SP 
             padding: "18px 24px",
             borderRadius: "16px",
             background: "#00AEBB",
-            color: "#08090A",
+            color: "#031211",
             fontSize: "18px",
             fontWeight: 900,
             textDecoration: "none",
-            boxShadow: "0 1px 0 rgba(255,255,255,0.18) inset",
+            boxShadow: "0 1px 0 rgba(232,228,211,0.18) inset",
           }}
         >
           無料でプレイする

@@ -70,7 +70,7 @@ export function BoardCardPicker({
                       isUsed
                         ? "bg-surface text-fg-faint border-line cursor-not-allowed"
                         : isSelected
-                          ? "bg-fg text-canvas border-transparent"
+                          ? "bg-fg text-ink border-transparent"
                           : "bg-surface border-line " + suit.colorClass
                     }`}
                   >

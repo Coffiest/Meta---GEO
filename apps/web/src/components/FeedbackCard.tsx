@@ -140,7 +140,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                           aria-checked={kind === k}
                           onClick={() => setKind(k)}
                           className={`glass-btn pressable flex-1 rounded-full py-2 text-[12px] font-bold ${
-                            kind === k ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"
+                            kind === k ? "bg-fg text-ink" : "bg-surface-2 text-fg-2"
                           }`}
                         >
                           {t(`feedback.kind.${k}`)}
@@ -165,7 +165,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                             type="button"
                             aria-label={t("feedback.photo.remove")}
                             onClick={() => setImages((prev) => prev.filter((p) => p.id !== img.id))}
-                            className="pressable absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-canvas/80 text-fg"
+                            className="pressable absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink/80 text-fg"
                           >
                             <Icon name="close" className="h-3 w-3" />
                           </button>

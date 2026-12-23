@@ -34,7 +34,9 @@ const config: Config = {
            階調そのものが意味を持つ場合(グラデーション帯など)だけに留める。 */
         canvas: { DEFAULT: v("n-1"), sunken: v("n-0") },
         surface: { DEFAULT: v("n-3"), 2: v("n-4"), 3: v("n-5") },
-        line: { DEFAULT: v("n-4"), strong: v("n-5") },
+        line: { DEFAULT: v("line"), strong: v("line-strong") },
+        // Ink Black。ポップアップ・へこんだ面と、アイボリーの塗りに乗せる文字。
+        ink: v("ink"),
         fg: {
           DEFAULT: v("n-11"),
           2: v("n-8"),
@@ -112,8 +114,8 @@ const config: Config = {
         e4: "0 24px 64px -12px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(232 228 211 / 0.10)",
         // アクセントの塗りのボタンの仕上げ。以前は色つきの光だったが、にじんで主役がぼやけるため、
         // 上端の細い光と黒い落ち影だけにした(Apple の塗りのボタンと同じ考え方)。
-        glow: "inset 0 1px 0 rgb(255 255 255 / 0.28), 0 8px 20px -12px rgb(0 0 0 / 0.8)",
-        "glow-sm": "inset 0 1px 0 rgb(255 255 255 / 0.22)",
+        glow: "inset 0 1px 0 rgb(232 228 211 / 0.28), 0 8px 20px -12px rgb(0 0 0 / 0.8)",
+        "glow-sm": "inset 0 1px 0 rgb(232 228 211 / 0.22)",
         // 卓で手番の席だけに使う光。
         turn: "0 0 0 1px rgb(var(--accent) / 0.45), 0 0 28px -4px rgb(var(--accent) / 0.60)",
         // プレイ画面(暗色)専用。座席の立体感。

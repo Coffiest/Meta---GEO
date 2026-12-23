@@ -520,7 +520,7 @@ export function Seat({
               </div>
               {/* ポジションは顔の左上に重ねる白いピル(下は名札と重なるため)。 */}
               {position && (
-                <span className="absolute -left-2 top-0 z-20 whitespace-nowrap rounded-full bg-fg px-[5px] text-[9px] font-black leading-[13px] text-canvas ring-[1.5px] ring-canvas">
+                <span className="absolute -left-2 top-0 z-20 whitespace-nowrap rounded-full bg-fg px-[5px] text-[9px] font-black leading-[13px] text-ink ring-[1.5px] ring-canvas">
                   {position}
                 </span>
               )}

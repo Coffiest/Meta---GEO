@@ -81,7 +81,7 @@ function MetricCard({
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={reduce ? FADE : { ...SPRING_MOVE, delay: delay / 1000 }}
-      className="rounded-[20px] bg-canvas/80 px-3.5 py-3 shadow-e1"
+      className="rounded-[20px] bg-ink/80 px-3.5 py-3 shadow-e1"
     >
       <p className="text-[10px] font-black uppercase tracking-[0.18em] text-fg-3">{label}</p>
       <div className="mt-1 flex items-baseline justify-between gap-2">
@@ -568,7 +568,7 @@ export function TournamentResultScreen({
           ) : accessToken ? (
             <div className="grid grid-cols-2 gap-2">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="h-[64px] animate-pulse rounded-2xl bg-canvas" />
+                <div key={i} className="h-[64px] animate-pulse rounded-2xl bg-ink" />
               ))}
             </div>
           ) : null}

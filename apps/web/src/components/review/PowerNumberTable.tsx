@@ -46,7 +46,7 @@ export function PowerNumberTable({ highlight }: { highlight?: string }) {
                 return (
                   <td
                     key={ci}
-                    className="relative h-[22px] border border-[#9a9a9a] p-0 text-center text-[10.5px] leading-none"
+                    className="relative h-[22px] border border-line-strong p-0 text-center text-[10.5px] leading-none"
                     style={{ backgroundColor: v === null ? "#E8E4D3" : BAND_BG[pnBand(v)] }}
                   >
                     {v === null ? "" : v === Infinity ? <span className="text-[14px] leading-none">∞</span> : v}

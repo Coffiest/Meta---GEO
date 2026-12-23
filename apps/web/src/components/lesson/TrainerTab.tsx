@@ -69,7 +69,7 @@ function Segment<T extends string>({
             type="button"
             onClick={() => onChange(o.v)}
             className={`pressable rounded-[10px] px-2.5 py-1.5 text-[12px] font-bold ${
-              value === o.v ? "bg-fg text-canvas" : "text-fg-2"
+              value === o.v ? "bg-fg text-ink" : "text-fg-2"
             }`}
           >
             {o.label}
@@ -108,7 +108,7 @@ function Chips<T extends string | number>({
                 if (next.length > 0) onChange(all.filter((x) => next.includes(x)));
               }}
               className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums ${
-                on ? "bg-fg text-canvas" : "bg-white/[0.05] text-fg-3"
+                on ? "bg-fg text-ink" : "bg-white/[0.05] text-fg-3"
               }`}
             >
               {fmt(v)}
@@ -175,7 +175,7 @@ export function TrainerTab() {
                   type="button"
                   onClick={() => update({ closeOnly: o.v })}
                   className={`pressable rounded-[10px] px-2.5 py-1.5 text-[12px] font-bold ${
-                    s.closeOnly === o.v ? "bg-fg text-canvas" : "text-fg-2"
+                    s.closeOnly === o.v ? "bg-fg text-ink" : "text-fg-2"
                   }`}
                 >
                   {o.label}

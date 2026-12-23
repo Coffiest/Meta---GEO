@@ -70,7 +70,7 @@ function WaitToggle({
       aria-label={ariaLabel ?? label}
       onClick={onClick}
       className={`glass-btn pressable flex h-[50px] flex-1 items-center justify-center gap-2 rounded-2xl text-[13px] font-bold shadow-e1 ring-1 ring-inset transition-colors duration-150 ${
-        active ? "bg-fg text-canvas ring-transparent" : "bg-surface text-fg ring-transparent"
+        active ? "bg-fg text-ink ring-transparent" : "bg-surface text-fg ring-transparent"
       }`}
     >
       <svg

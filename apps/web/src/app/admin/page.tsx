@@ -1082,7 +1082,7 @@ export default function AdminPage() {
                     onClick={() => setPlanFilter(f.value)}
                     aria-pressed={on}
                     className={`glass-btn pressable rounded-full px-3 py-1.5 text-[11px] font-black tabular-nums ${
-                      on ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
+                      on ? "bg-fg text-ink" : "bg-white/[0.12] text-fg"
                     }`}
                   >
                     {f.label} {n}
@@ -1196,7 +1196,7 @@ export default function AdminPage() {
                           onClick={() => setCustomFor(customFor === u.id ? null : u.id)}
                           disabled={busy}
                           className={`glass-btn pressable rounded-full px-3.5 py-1.5 text-[11px] font-black transition-colors disabled:opacity-40 ${
-                            customFor === u.id ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
+                            customFor === u.id ? "bg-fg text-ink" : "bg-white/[0.12] text-fg"
                           }`}
                         >
                           期間を指定
@@ -1237,7 +1237,7 @@ export default function AdminPage() {
                               value={banReasons[u.id] ?? ""}
                               onChange={(e) => setBanReasons((prev) => ({ ...prev, [u.id]: e.target.value }))}
                               placeholder="BANの理由(任意・管理用)"
-                              className="min-w-0 flex-1 rounded-full border border-line bg-canvas px-3 py-1.5 text-[11px] text-fg placeholder:text-fg-3 focus:border-line-strong focus:outline-none"
+                              className="min-w-0 flex-1 rounded-full border border-line bg-ink px-3 py-1.5 text-[11px] text-fg placeholder:text-fg-3 focus:border-line-strong focus:outline-none"
                             />
                             <button
                               onClick={() => void setBan(u.id, true)}
@@ -1262,7 +1262,7 @@ export default function AdminPage() {
                             exit={{ opacity: 0, height: 0 }}
                             className="overflow-hidden"
                           >
-                            <div className="mt-3 flex items-center gap-2 rounded-xl bg-canvas p-2.5">
+                            <div className="mt-3 flex items-center gap-2 rounded-xl bg-ink p-2.5">
                               <input
                                 value={customAmount}
                                 onChange={(e) => setCustomAmount(e.target.value.replace(/[^0-9]/g, ""))}
@@ -1341,7 +1341,7 @@ export default function AdminPage() {
                             onClick={() => setGeoRangeFor(geoRangeFor === u.id ? null : u.id)}
                             disabled={busy}
                             className={`glass-btn pressable rounded-full px-3.5 py-1.5 text-[11px] font-black transition-colors disabled:opacity-40 ${
-                              geoRangeFor === u.id ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
+                              geoRangeFor === u.id ? "bg-fg text-ink" : "bg-white/[0.12] text-fg"
                             }`}
                           >
                             期間を指定して削除
@@ -1365,7 +1365,7 @@ export default function AdminPage() {
                               exit={{ opacity: 0, height: 0 }}
                               className="overflow-hidden"
                             >
-                              <div className="mt-3 space-y-2 rounded-xl bg-canvas p-2.5">
+                              <div className="mt-3 space-y-2 rounded-xl bg-ink p-2.5">
                                 <div className="flex items-center gap-2">
                                   <label className="w-8 text-[10px] font-bold text-fg-2">から</label>
                                   <input

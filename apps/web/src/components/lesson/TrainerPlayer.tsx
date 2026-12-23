@@ -441,15 +441,15 @@ function PausePanel({ d, data, onNext, onRetry }: { d: Decision; data: TrainerDa
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={SPRING_MOVE}
-        className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl bg-[#1b1b1d] shadow-e4"
+        className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl bg-ink shadow-e4"
       >
-        <div className="flex shrink-0 items-center gap-2 bg-[#252528] px-3 py-2.5">
+        <div className="flex shrink-0 items-center gap-2 bg-surface px-3 py-2.5">
           <ClassificationBadge classification={GRADE_TO_CLASS[d.grade]} size={22} showLabel />
           <span className="ml-auto rounded-full bg-white/[0.12] px-2.5 py-1 text-[13px] font-black tracking-wide text-fg">
             {d.node.actor}
           </span>
-          <span className="text-[13px] font-bold text-[#9a9a9a]">{d.stack}bb</span>
-          <span className="text-[17px] font-black tabular-nums text-[#e6e6e6]">{handName(d.hand)}</span>
+          <span className="text-[13px] font-bold text-fg-3">{d.stack}bb</span>
+          <span className="text-[17px] font-black tabular-nums text-fg">{handName(d.hand)}</span>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
@@ -461,7 +461,7 @@ function PausePanel({ d, data, onNext, onRetry }: { d: Decision; data: TrainerDa
               return (
                 <div
                   key={x.c}
-                  className={`flex min-w-0 justify-between rounded-lg ${showRange ? "h-9 items-center gap-1 px-1.5" : "h-[92px] flex-col p-2"} ${mine ? "ring-2 ring-inset ring-[#e6e6e6]" : ""}`}
+                  className={`flex min-w-0 justify-between rounded-lg ${showRange ? "h-9 items-center gap-1 px-1.5" : "h-[92px] flex-col p-2"} ${mine ? "ring-2 ring-inset ring-fg" : ""}`}
                   style={{ background: color, color: bucketTextColor(color) }}
                 >
                   <span className="flex min-w-0 items-start justify-between gap-1">
@@ -483,14 +483,14 @@ function PausePanel({ d, data, onNext, onRetry }: { d: Decision; data: TrainerDa
           {!showRange && (
             <>
           {/* 頻度の帯(左が激しい行動・右が消極的な行動になるよう、rowsの強い順をそのまま使う)。 */}
-          <div className="mt-1 flex h-3 overflow-hidden rounded-md bg-[#2a2a2d]">
+          <div className="mt-1 flex h-3 overflow-hidden rounded-md bg-surface">
             {rows.map((x) => (
               <span key={x.c} style={{ width: `${freq(x.c) * 100}%`, background: trainerActionColor(x.c) }} />
             ))}
           </div>
-          <p className="mt-2 px-1 text-[12px] tabular-nums text-[#9a9a9a]">
-            あなた: <b className="text-[#e6e6e6]">{actionLabel(d.code, d.stack)}</b>(頻度 {(d.freq * 100).toFixed(1)}%)・ EVロス{" "}
-            <b className="text-[#e6e6e6]">-{d.evLoss.toFixed(2)}bb</b>
+          <p className="mt-2 px-1 text-[12px] tabular-nums text-fg-3">
+            あなた: <b className="text-fg">{actionLabel(d.code, d.stack)}</b>(頻度 {(d.freq * 100).toFixed(1)}%)・ EVロス{" "}
+            <b className="text-fg">-{d.evLoss.toFixed(2)}bb</b>
           </p>
             </>
           )}
@@ -503,15 +503,15 @@ function PausePanel({ d, data, onNext, onRetry }: { d: Decision; data: TrainerDa
           )}
         </div>
 
-        <div className="grid shrink-0 grid-cols-3 gap-1.5 bg-[#1b1b1d] p-2 pt-0">
-          <button type="button" onClick={onRetry} className="glass-btn pressable h-11 rounded-xl bg-[#2a2a2d] text-[13px] font-black text-[#e6e6e6]">
+        <div className="grid shrink-0 grid-cols-3 gap-1.5 bg-ink p-2 pt-0">
+          <button type="button" onClick={onRetry} className="glass-btn pressable h-11 rounded-xl bg-white/[0.12] text-[13px] font-black text-fg">
             もう一度
           </button>
           <button
             type="button"
             onClick={() => setShowRange((v) => !v)}
             aria-pressed={showRange}
-            className={`glass-btn pressable h-11 rounded-xl text-[13px] font-black ${showRange ? "bg-[#e6e6e6] text-[#1b1b1d]" : "bg-[#2a2a2d] text-[#e6e6e6]"}`}
+            className={`glass-btn pressable h-11 rounded-xl text-[13px] font-black ${showRange ? "bg-fg text-ink" : "bg-white/[0.12] text-fg"}`}
           >
             {showRange ? "表を閉じる" : "レンジを見る"}
           </button>

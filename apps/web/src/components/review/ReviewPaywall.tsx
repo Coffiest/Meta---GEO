@@ -29,20 +29,20 @@ function ReviewArt() {
     <svg viewBox="0 0 220 170" className="mx-auto h-[150px] w-auto" aria-hidden>
       <defs>
         <pattern id="rp-board" width="24" height="24" patternUnits="userSpaceOnUse">
-          <rect width="24" height="24" fill="#1d3b34" />
-          <rect width="12" height="12" fill="#2a5a4f" />
-          <rect x="12" y="12" width="12" height="12" fill="#2a5a4f" />
+          <rect width="24" height="24" fill="#032f31" />
+          <rect width="12" height="12" fill="#0a7880" />
+          <rect x="12" y="12" width="12" height="12" fill="#0a7880" />
         </pattern>
       </defs>
       <rect x="50" y="20" width="120" height="120" rx="8" fill="url(#rp-board)" />
-      <circle cx="104" cy="74" r="34" fill="#08090A" stroke="#d9d9de" strokeWidth="7" />
+      <circle cx="104" cy="74" r="34" fill="#031211" stroke="#E8E4D3" strokeWidth="7" />
       <circle cx="104" cy="74" r="25" fill="#00AEBB" />
-      <path d="M104 58l5 10 11 1.6-8 7.8 1.9 11L104 83l-9.9 5.4L96 77.4l-8-7.8 11-1.6z" fill="#08090A" />
-      <rect x="126" y="98" width="12" height="34" rx="6" transform="rotate(-45 132 115)" fill="#8e8e93" />
+      <path d="M104 58l5 10 11 1.6-8 7.8 1.9 11L104 83l-9.9 5.4L96 77.4l-8-7.8 11-1.6z" fill="#031211" />
+      <rect x="126" y="98" width="12" height="34" rx="6" transform="rotate(-45 132 115)" fill="#91938C" />
       <circle cx="46" cy="30" r="20" fill="#00AEBB" />
-      <text x="46" y="37" textAnchor="middle" fontSize="20" fontWeight="900" fill="#08090A">!!</text>
+      <text x="46" y="37" textAnchor="middle" fontSize="20" fontWeight="900" fill="#031211">!!</text>
       <circle cx="178" cy="62" r="18" fill="#f5b70a" />
-      <text x="178" y="69" textAnchor="middle" fontSize="18" fontWeight="900" fill="#1c1400">?!</text>
+      <text x="178" y="69" textAnchor="middle" fontSize="18" fontWeight="900" fill="#031211">?!</text>
       <circle cx="56" cy="140" r="20" fill="#e5484d" />
       <text x="56" y="147" textAnchor="middle" fontSize="20" fontWeight="900" fill="#E8E4D3">??</text>
     </svg>

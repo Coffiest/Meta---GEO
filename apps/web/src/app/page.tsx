@@ -304,7 +304,7 @@ function SeatAsideToggle({
       aria-label={ariaLabel}
       aria-pressed={active}
       className={`glass-btn pressable flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 transition-colors ${
-        active ? "bg-fg text-canvas" : "bg-surface-2 text-fg"
+        active ? "bg-fg text-ink" : "bg-surface-2 text-fg"
       }`}
     >
       {children}
@@ -726,7 +726,7 @@ function GameScreen({
             <span className="shrink-0 rounded bg-n-4 px-1 py-[1px] text-[7px] font-black tracking-widest text-white">MTT</span>
           )}
           {tournamentInfo?.isFinalTable && (
-            <span className="shrink-0 rounded bg-fg px-1 py-[1px] text-[7px] font-black tracking-widest text-canvas">
+            <span className="shrink-0 rounded bg-fg px-1 py-[1px] text-[7px] font-black tracking-widest text-ink">
               FINAL
             </span>
           )}

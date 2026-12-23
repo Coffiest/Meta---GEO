@@ -823,16 +823,16 @@ function GeoDatabase({
                   type="button"
                   onClick={() => setSettingsOpen(true)}
                   aria-label="詳細設定を変更"
-                  className="pressable flex shrink-0 flex-col justify-between rounded-lg bg-[#252528] px-2 py-1.5 text-left"
+                  className="pressable flex shrink-0 flex-col justify-between rounded-lg bg-surface px-2 py-1.5 text-left"
                 >
-                  <span className="flex items-center gap-1 text-[12px] font-bold text-[#cfcfcf]">
+                  <span className="flex items-center gap-1 text-[12px] font-bold text-fg-2">
                     MTT {STACK_BUCKET_LABELS[stackBucket]}
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M6 9l6 6 6-6" />
                     </svg>
                   </span>
-                  <span className="text-[11px] text-[#9a9a9a]">{BUBBLE_STAGE_LABELS[bubbleStage]}</span>
-                  <span className="text-[11px] text-[#9a9a9a]">
+                  <span className="text-[11px] text-fg-3">{BUBBLE_STAGE_LABELS[bubbleStage]}</span>
+                  <span className="text-[11px] text-fg-3">
                     {playerCount ? `${playerCount}人` : "全人数"}
                     {ratingActive ? `・偏差${ratingRange.min}-${ratingRange.max}` : ""}
                   </span>

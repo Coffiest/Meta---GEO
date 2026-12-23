@@ -105,7 +105,7 @@ const RangeGrid = memo(function RangeGrid({ view, sel, onPick }: { view: RangeVi
           type="button"
           onClick={() => onPick(h)}
           aria-label={HAND_NAMES[h]}
-          className={`relative h-[var(--cell,25px)] overflow-hidden rounded-[2px] bg-[#2a2a2d] ${h === sel ? "z-10 ring-2 ring-white" : ""}`}
+          className={`relative h-[var(--cell,25px)] overflow-hidden rounded-[2px] bg-surface ${h === sel ? "z-10 ring-2 ring-fg" : ""}`}
           style={view.dim?.[h] ? { opacity: 0.25 } : undefined}
         >
           <span className="absolute inset-0 flex">

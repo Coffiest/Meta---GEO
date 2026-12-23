@@ -111,7 +111,7 @@ export function FeedbackInbox({ passcode, accessToken }: { passcode: string; acc
         <Icon name="chat" className="h-4 w-4 shrink-0 text-fg-2" />
         <span className="flex-1 text-[13px] font-black text-fg">ご意見</span>
         {unread > 0 && (
-          <span className="rounded-full bg-fg px-2 py-0.5 text-[10px] font-black tabular-nums text-canvas">未読 {unread}</span>
+          <span className="rounded-full bg-fg px-2 py-0.5 text-[10px] font-black tabular-nums text-ink">未読 {unread}</span>
         )}
         <Icon name="chevron-down" className={`h-4 w-4 text-fg-3 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
@@ -122,14 +122,14 @@ export function FeedbackInbox({ passcode, accessToken }: { passcode: string; acc
             <button
               type="button"
               onClick={() => setUnreadOnly(true)}
-              className={`glass-btn pressable rounded-full px-3 py-1 text-[11px] font-bold ${unreadOnly ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"}`}
+              className={`glass-btn pressable rounded-full px-3 py-1 text-[11px] font-bold ${unreadOnly ? "bg-fg text-ink" : "bg-surface-2 text-fg-2"}`}
             >
               未読のみ
             </button>
             <button
               type="button"
               onClick={() => setUnreadOnly(false)}
-              className={`glass-btn pressable rounded-full px-3 py-1 text-[11px] font-bold ${!unreadOnly ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"}`}
+              className={`glass-btn pressable rounded-full px-3 py-1 text-[11px] font-bold ${!unreadOnly ? "bg-fg text-ink" : "bg-surface-2 text-fg-2"}`}
             >
               すべて
             </button>

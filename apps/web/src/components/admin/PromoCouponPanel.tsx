@@ -128,7 +128,7 @@ function NumberChips({
           type="button"
           onClick={() => onChange(String(n))}
           className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums ${
-            value === String(n) ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"
+            value === String(n) ? "bg-fg text-ink" : "bg-surface-2 text-fg-2"
           }`}
         >
           {n}

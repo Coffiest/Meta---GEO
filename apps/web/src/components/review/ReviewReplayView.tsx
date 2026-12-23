@@ -33,7 +33,7 @@ import { Icon } from "@/components/Icon";
  */
 
 /** iOSのグループリスト背景(systemGroupedBackground)。 */
-export const SHEET_BG = "#111314";
+export const SHEET_BG = "#031211";
 /** iOSのヘアライン分割線。 */
 export const HAIRLINE = "rgba(232,228,211,0.10)";
 
