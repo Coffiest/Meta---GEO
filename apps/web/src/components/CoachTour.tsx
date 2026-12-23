@@ -40,7 +40,6 @@ interface TourStep {
 const STEPS: TourStep[] = [
   { id: "intro" },
   { id: "play", target: "play" },
-  { id: "elite", target: "elite" },
   { id: "rating", target: "rating" },
   { id: "stats", target: "tab-stats" },
   { id: "history", target: "tab-history" },
@@ -178,7 +177,7 @@ export function CoachTour({ onDone }: { onDone: () => void }) {
         transition={SPRING_MOVE}
         style={{ boxShadow: "0 0 0 200vmax rgb(0 0 0 / 0.74)" }}
       >
-        {rect && <span className="absolute inset-0 rounded-[inherit] ring-2 ring-accent shadow-glow" />}
+        {rect && <span className="absolute inset-0 rounded-[inherit] ring-2 ring-fg shadow-turn" />}
       </motion.div>
       {/* 暗幕の上のタップは吸収する(下のボタンを押させない)。 */}
       <div className="absolute inset-0" />
@@ -222,7 +221,7 @@ export function CoachTour({ onDone }: { onDone: () => void }) {
                   type="button"
                   onClick={() => go(-1)}
                   aria-label={t("tour.back")}
-                  className="pressable flex h-9 w-9 items-center justify-center rounded-full border border-line text-fg-2"
+                  className="pressable flex h-9 w-9 items-center justify-center rounded-full text-fg-2 bg-white/[0.12]"
                 >
                   <Icon name="chevron-left" className="h-4 w-4" />
                 </button>

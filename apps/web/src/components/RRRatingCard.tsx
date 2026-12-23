@@ -89,7 +89,7 @@ function TournamentHistoryChart({ points }: { points: TournamentHistoryPoint[] }
   return (
     <div className="overflow-x-auto no-scrollbar -mx-1 px-1" onScroll={closeTooltip}>
       <svg width={width} height={CHART_HEIGHT + 22} className="block" style={{ overflow: "visible" }}>
-        <line x1={0} y1={zeroY} x2={width} y2={zeroY} stroke="#1E3B39" strokeWidth={1} strokeDasharray="3,3" />
+        <line x1={0} y1={zeroY} x2={width} y2={zeroY} stroke="#3E4346" strokeWidth={1} strokeDasharray="3,3" />
         <path d={linePath} fill="none" stroke="#00AEBB" strokeWidth={1.6} />
         {points.map((p, i) => {
           const cx = xFor(i);
@@ -124,8 +124,8 @@ function TournamentHistoryChart({ points }: { points: TournamentHistoryPoint[] }
                 cx={cx}
                 cy={cy}
                 r={selected === i ? 11 : 9}
-                fill={itm ? "#00AEBB" : "#031211"}
-                stroke={itm ? "#031211" : "#00AEBB"}
+                fill={itm ? "#00AEBB" : "#08090A"}
+                stroke={itm ? "#08090A" : "#00AEBB"}
                 strokeWidth={1.5}
                 style={{ transition: "r 0.15s" }}
               />
@@ -172,7 +172,7 @@ function TournamentHistoryChart({ points }: { points: TournamentHistoryPoint[] }
                       </p>
                     </div>
                     {p.finishPosition != null && (
-                      <div className="h-8 w-8 rounded-full bg-gradient-to-br from-accent-hi to-accent-lo flex items-center justify-center shrink-0">
+                      <div className="h-8 w-8 rounded-full bg-white/[0.12] flex items-center justify-center shrink-0">
                         <span className="text-[11px] font-black text-white">{p.finishPosition}位</span>
                       </div>
                     )}
@@ -192,9 +192,9 @@ function TournamentHistoryChart({ points }: { points: TournamentHistoryPoint[] }
                     </div>
                   </div>
                   <div className="flex items-center justify-between px-3.5 py-2.5">
-                    <span className="text-[11px] font-semibold text-accent">トナメ偏差値</span>
+                    <span className="text-[11px] font-semibold text-fg-3">トナメ偏差値</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[13px] font-black text-accent tabular-nums">{displayRating(p.rrRatingAfter)}</span>
+                      <span className="text-[13px] font-black text-fg tabular-nums">{displayRating(p.rrRatingAfter)}</span>
                       {p.rrRatingDelta != null && Math.abs(p.rrRatingDelta) >= 0.01 && (
                         <span
                           className={`text-[10px] font-bold rounded-md px-1.5 py-0.5 tabular-nums ${
@@ -286,7 +286,7 @@ export function RRRatingCard({
             whileTap={{ scale: 0.9 }}
             onClick={() => setInfoOpen((v) => !v)}
             aria-label="トナメ偏差値について"
-            className="h-[22px] w-[22px] shrink-0 rounded-full border border-line-strong flex items-center justify-center text-n-10"
+            className="relative h-[26px] w-[26px] shrink-0 rounded-full bg-white/[0.12] before:absolute before:-inset-2.5 before:content-[''] flex items-center justify-center text-n-10"
           >
             <Icon name="info" className="h-3 w-3" />
           </motion.button>
@@ -311,7 +311,7 @@ export function RRRatingCard({
                 className="text-5xl font-black text-fg tracking-tight tabular-nums"
               >
                 {displayRating(data.rrRating)}
-                <span className="term-cursor bg-accent" style={{ width: 10, height: 40 }} aria-hidden="true" />
+                <span className="term-cursor bg-fg-3" style={{ width: 10, height: 40 }} aria-hidden="true" />
               </motion.p>
               {data.nationalRank != null && (
                 <div className="mb-1.5 rounded-full bg-n-4 px-2.5 py-1">
@@ -329,7 +329,7 @@ export function RRRatingCard({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.97 }}
               transition={{ duration: 0.2 }}
-              className="mt-3 rounded-xl bg-n-2 border border-line p-3 text-[11px] leading-relaxed text-n-9"
+              className="mt-3 rounded-xl bg-surface-2 p-3 text-[11px] leading-relaxed text-n-9"
             >
               ROIをもとにトーナメントの実力を偏差値(平均50)で表したもの。参加数が少ないうちは変動しにくく、参加すればするほど実力に近い値になります。
             </motion.div>
@@ -351,7 +351,7 @@ export function RRRatingCard({
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onViewLeaderboard}
-          className="w-full h-11 rounded-full border-[1.5px] border-line-strong text-fg text-[13px] font-bold flex items-center justify-center"
+          className="w-full h-11 rounded-full bg-white/[0.12] text-fg text-[13px] font-bold flex items-center justify-center"
         >
           ランキングを見る
         </motion.button>
@@ -367,7 +367,7 @@ export function RRRatingCard({
               <span className="term-cursor ml-0.5 bg-fg-3" style={{ width: 4, height: 14, verticalAlign: "-2px" }} aria-hidden="true" />
             </p>
           </div>
-          <button onClick={onViewHistory} className="pressable text-[11px] text-accent font-semibold underline decoration-dashed underline-offset-4">
+          <button onClick={onViewHistory} className="pressable text-[11px] text-accent font-bold">
             もっと見る
           </button>
         </div>
@@ -385,7 +385,7 @@ function StatCol({ label, value, accent }: { label: string; value: string; accen
   return (
     <div className="text-center px-1">
       <div className="text-[10px] text-fg-2 mb-0.5">{label}</div>
-      <div className={`text-sm font-bold tabular-nums ${accent ? "text-accent" : "text-fg"}`}>{value}</div>
+      <div className={`text-sm font-bold tabular-nums ${accent ? "text-fg" : "text-fg-2"}`}>{value}</div>
     </div>
   );
 }

@@ -70,16 +70,3 @@ export async function sendFeedback(
     return "error";
   }
 }
-
-/** 「Xでシェアしてゴールド GET」の自分の状態。取れなければ null(ボタンは出したままにする)。 */
-export type ShareCampaignStatus = "none" | "pending" | "granted";
-export async function fetchShareCampaignStatus(accessToken: string): Promise<ShareCampaignStatus | null> {
-  try {
-    const res = await fetch(`${SERVER_URL}/api/feedback/share-status`, { headers: { authorization: `Bearer ${accessToken}` } });
-    if (!res.ok) return null;
-    const j = (await res.json()) as { status?: ShareCampaignStatus };
-    return j.status ?? null;
-  } catch {
-    return null;
-  }
-}

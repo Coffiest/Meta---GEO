@@ -386,7 +386,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
                 <div className="flex items-center justify-center">
                   <span className="flex items-baseline gap-2 rounded-full bg-surface-2 px-4 py-0.5" style={{ border: `0.5px solid ${HAIRLINE}` }}>
                     <span className="text-[11px] font-bold tracking-[0.12em] text-fg-2">乱数</span>
-                    <span className="w-[2.2ch] text-center text-[24px] font-black leading-tight tabular-nums text-accent">{rng}</span>
+                    <span className="w-[2.2ch] text-center text-[24px] font-black leading-tight tabular-nums text-fg">{rng}</span>
                   </span>
                 </div>
               )}
@@ -445,7 +445,7 @@ function PausePanel({ d, onNext, onRetry }: { d: Decision; onNext: () => void; o
       >
         <div className="flex shrink-0 items-center gap-2 bg-[#252528] px-3 py-2.5">
           <ClassificationBadge classification={GRADE_TO_CLASS[d.grade]} size={22} showLabel />
-          <span className="ml-auto rounded-full bg-accent/15 px-2.5 py-1 text-[13px] font-black tracking-wide text-accent ring-1 ring-inset ring-accent">
+          <span className="ml-auto rounded-full bg-white/[0.12] px-2.5 py-1 text-[13px] font-black tracking-wide text-fg">
             {d.node.actor}
           </span>
           <span className="text-[13px] font-bold text-[#9a9a9a]">{d.stack}bb</span>

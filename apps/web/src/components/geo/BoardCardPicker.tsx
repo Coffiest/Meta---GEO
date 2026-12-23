@@ -90,7 +90,7 @@ export function BoardCardPicker({
                       isUsed
                         ? "bg-surface text-fg-faint border-line cursor-not-allowed"
                         : isSelected
-                          ? "bg-accent text-on-accent border-accent"
+                          ? "bg-fg text-canvas border-transparent"
                           : "bg-surface border-line " + suit.colorClass
                     }`}
                   >

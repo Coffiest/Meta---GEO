@@ -123,7 +123,7 @@ function FlipRevealCard({ card, size, delay, highlight = false }: { card?: strin
  *  - フォールドは輪郭も文字も落として静かに引く
  */
 const BADGE_TONE_CLASS: Record<SeatBadgeTone, string> = {
-  win: "bg-accent text-on-accent ring-accent/30 shadow-glow",
+  win: "bg-accent text-on-accent ring-accent/30 shadow-turn",
   // 塗りの濃さは「暗地でバッジ自体が3:1以上」かつ「その上の白文字が4.5:1以上」を
   // 同時に満たす段を選んである(明るくすると文字が、暗くするとバッジが読めなくなる)。
   raise: "bg-crimson-600 text-white ring-line-strong",
@@ -288,7 +288,7 @@ export function Seat({
             <span
               aria-hidden
               className="absolute left-1/2 top-full -mt-1.5 h-3 w-3 -translate-x-1/2 rotate-45 rounded-br-[3px] border-b border-r border-line-strong/[0.06] bg-surface/80"
-              style={{ boxShadow: "4px 4px 8px -4px rgba(3,18,17,0.24)" }}
+              style={{ boxShadow: "4px 4px 8px -4px rgba(0,0,0,0.24)" }}
             />
           </motion.div>
         )}
@@ -421,7 +421,7 @@ export function Seat({
             animate={{ opacity: 1, scale: 1 }}
             transition={SPRING_SNAPPY}
             data-table-obstacle
-            className={`pointer-events-none absolute top-1/2 z-40 -translate-y-1/2 ${equityOnLeft ? "right-full mr-1" : "left-full ml-1"} rounded-full bg-canvas/90 px-1.5 py-0.5 text-[12px] font-black tabular-nums text-accent shadow-e1 ring-1 ring-accent/60`}
+            className={`pointer-events-none absolute top-1/2 z-40 -translate-y-1/2 ${equityOnLeft ? "right-full mr-1" : "left-full ml-1"} rounded-full bg-canvas/90 px-1.5 py-0.5 text-[12px] font-black tabular-nums text-fg shadow-e1 ring-1 ring-accent/60`}
           >
             {formatEquity(equity)}
           </motion.span>
@@ -487,7 +487,7 @@ export function Seat({
           <>
             {/* アップルデザインの試作に合わせた形(オーナー指示 v1.23.0): 丸い顔の下に、すりガラスの名札を少し重ねる。
                 手番の席は、顔の残り時間の輪に加えて、ティールの光をにじませる。 */}
-            <div className={`relative z-20 rounded-full ${isActingSeat ? "shadow-glow" : "shadow-e3"}`}>
+            <div className={`relative z-20 rounded-full ${isActingSeat ? "shadow-turn" : "shadow-e3"}`}>
               <div className="relative z-10">
                 <Avatar
                   avatarKey={avatarKey}

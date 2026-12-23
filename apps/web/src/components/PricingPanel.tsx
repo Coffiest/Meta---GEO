@@ -44,11 +44,11 @@ function PlanMark({ plan, active }: { plan: PlanId; active: boolean }) {
   const fill = plan === "platinum" ? "#c7d2dc" : plan === "gold" ? "#f5b70a" : "#9aa3ad";
   return (
     <svg viewBox="0 0 48 48" className={`h-11 w-11 transition-opacity ${active ? "opacity-100" : "opacity-40"}`} aria-hidden>
-      {plan === "platinum" && <path d="M6 16l9 8 9-14 9 14 9-8-4 22H10z" fill={fill} stroke="#031211" strokeWidth="1.5" strokeLinejoin="round" />}
+      {plan === "platinum" && <path d="M6 16l9 8 9-14 9 14 9-8-4 22H10z" fill={fill} stroke="#08090A" strokeWidth="1.5" strokeLinejoin="round" />}
       {plan === "gold" && (
-        <path d="M24 5l5.9 12 13.1 1.9-9.5 9.3 2.2 13.1L24 35.1 12.3 41.3l2.2-13.1L5 18.9 18.1 17z" fill={fill} stroke="#031211" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M24 5l5.9 12 13.1 1.9-9.5 9.3 2.2 13.1L24 35.1 12.3 41.3l2.2-13.1L5 18.9 18.1 17z" fill={fill} stroke="#08090A" strokeWidth="1.5" strokeLinejoin="round" />
       )}
-      {plan === "silver" && <path d="M24 5l16 6v12c0 10-7 17-16 20C15 40 8 33 8 23V11z" fill={fill} stroke="#031211" strokeWidth="1.5" strokeLinejoin="round" />}
+      {plan === "silver" && <path d="M24 5l16 6v12c0 10-7 17-16 20C15 40 8 33 8 23V11z" fill={fill} stroke="#08090A" strokeWidth="1.5" strokeLinejoin="round" />}
     </svg>
   );
 }
@@ -172,7 +172,7 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
               <Icon name="close" className="h-6 w-6" />
             </Link>
           )}
-          <span className="text-[11px] font-semibold tracking-[0.25em] text-accent">POKER ART</span>
+          <span className="text-[11px] font-semibold tracking-[0.25em] text-fg-3">POKER ART</span>
           <span className="w-10" />
         </header>
 
@@ -198,13 +198,13 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
                 className="pressable relative flex flex-col items-center gap-1.5 pb-3 pt-4"
               >
                 {plan === "gold" && (
-                  <span className="absolute -top-1 rounded-full bg-accent px-2 py-0.5 text-[10px] font-black text-on-accent">
+                  <span className="absolute -top-1 rounded-full bg-fg px-2 py-0.5 text-[10px] font-black text-canvas">
                     おすすめ
                   </span>
                 )}
                 <PlanMark plan={plan} active={on} />
                 <span className={`text-[14px] font-black ${on ? "text-fg" : "text-fg-3"}`}>{PLAN_LABEL[plan]}</span>
-                {active && !byCoupon && currentPlan === plan && <span className="text-[10px] font-bold text-accent">現在加入中</span>}
+                {active && !byCoupon && currentPlan === plan && <span className="text-[10px] font-bold text-fg-2">現在加入中</span>}
               </button>
             );
           })}
@@ -216,7 +216,7 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
         </div>
 
         {/* 機能の一覧 */}
-        <ul className="mt-5 list-rows rounded-2xl border border-line bg-surface p-1 [--row-inset:44px]">
+        <ul className="mt-5 list-rows rounded-2xl bg-surface shadow-e0 p-1 [--row-inset:44px]">
           {FEATURES.map((f) => {
             const has = f.plans.includes(selected);
             return (
@@ -226,13 +226,13 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
                 transition={FADE}
                 className="flex items-center gap-3 px-3.5 py-3"
               >
-                <Icon name={f.icon} className="h-5 w-5 shrink-0 text-accent" />
+                <Icon name={f.icon} className="h-5 w-5 shrink-0 text-fg-2" />
                 <span className="flex-1 text-[14px] font-bold text-fg">
                   {f.text}
                   {f.soon && <span className="ml-1.5 text-[10px] font-bold text-fg-2">準備中</span>}
                 </span>
                 {has ? (
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.14] text-fg">
                     <Icon name="check" className="h-3.5 w-3.5" />
                   </span>
                 ) : (
@@ -279,7 +279,7 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
 
         {/* 決定ボタン */}
         {isCurrent ? (
-          <div className="mt-4 flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-accent/15 text-[15px] font-black text-accent">
+          <div className="mt-4 flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-white/[0.12] text-[15px] font-black text-fg">
             <Icon name="check" className="h-5 w-5" />
             {PLAN_LABEL[selected]} ・ 現在加入中
           </div>
@@ -295,7 +295,7 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
-              className="mx-auto mt-4 block h-10 w-[62%] rounded-xl border border-line bg-surface px-3 text-center text-[13px] font-bold tracking-[0.12em] text-fg placeholder:font-normal placeholder:tracking-normal placeholder:text-fg-3 focus:border-accent focus:outline-none"
+              className="mx-auto mt-4 block h-10 w-[62%] rounded-xl border border-transparent bg-surface px-3 text-center text-[13px] font-bold tracking-[0.12em] text-fg placeholder:font-normal placeholder:tracking-normal placeholder:text-fg-3 focus:border-accent focus:outline-none"
             />
           )}
           <button
@@ -326,7 +326,7 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
         {active && !byCoupon && (
           <button
             onClick={handleManage}
-            className="pressable mt-3 w-full rounded-full border border-line-strong py-3 text-[13px] font-bold text-fg"
+            className="pressable mt-3 w-full rounded-full py-3 text-[13px] font-bold text-fg bg-white/[0.12]"
           >
             契約を管理する(解約・支払い方法)
           </button>

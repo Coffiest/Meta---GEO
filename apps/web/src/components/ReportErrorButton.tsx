@@ -124,7 +124,7 @@ export function ReportErrorButton({
 
   const base = "pressable rounded-full px-3.5 py-1.5 text-[11px] font-bold";
   const idleClass = `${base} glass-panel-2 text-fg`;
-  const quietClass = `${base} border border-line text-fg-2`;
+  const quietClass = `${base} bg-white/[0.12] text-fg`;
 
   if (state === "sent") {
     return (

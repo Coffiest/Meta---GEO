@@ -121,14 +121,14 @@ export function CouponWallet({
       className={
         compact
           ? "rounded-[20px] glass-panel p-3.5"
-          : "rounded-[20px] border-[1.5px] border-line-strong bg-surface p-4"
+          : "rounded-[20px] bg-surface shadow-e1 p-4"
       }
     >
       <div className="flex items-center gap-2">
-        <TicketGlyph className="h-4 w-4 text-accent" />
+        <TicketGlyph className="h-4 w-4 text-fg-2" />
         <p className="text-[10px] font-black uppercase tracking-[0.24em] text-fg-3">{t("coupon.eyebrow")}</p>
         {available.length > 0 && (
-          <span className="ml-auto rounded-full bg-accent px-2 py-[2px] text-[10px] font-black tabular-nums text-on-accent">
+          <span className="ml-auto rounded-full bg-fg px-2 py-[2px] text-[10px] font-black tabular-nums text-canvas">
             {t("coupon.availableCount", { n: String(available.length) })}
           </span>
         )}
@@ -144,7 +144,7 @@ export function CouponWallet({
 
       {/* いま有効な無料期間 */}
       {premium?.active && premium.expiresAt && (
-        <p className="mt-3 rounded-xl bg-accent/15 px-3.5 py-2.5 text-[12px] font-bold text-accent">
+        <p className="mt-3 rounded-xl bg-white/[0.10] px-3.5 py-2.5 text-[12px] font-bold text-fg">
           {t("coupon.premiumUntil", { date: formatCouponDate(premium.expiresAt) })}
         </p>
       )}
@@ -195,7 +195,7 @@ export function CouponWallet({
         {message && (
           <div className="mt-1.5">
             <p
-              className={`text-[11.5px] font-semibold ${message.tone === "ok" ? "text-accent" : "text-crimson-300"}`}
+              className={`text-[11.5px] font-semibold ${message.tone === "ok" ? "text-mint-400" : "text-crimson-300"}`}
             >
               {message.text}
             </p>
@@ -257,14 +257,14 @@ function CouponRow({
           <button
             onClick={onCopy}
             aria-label={t("coupon.copy")}
-            className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-n-9"
+            className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-n-9 bg-white/[0.12]"
           >
-            {copied ? <CheckGlyph className="h-4 w-4 text-accent" /> : <CopyGlyph className="h-4 w-4" />}
+            {copied ? <CheckGlyph className="h-4 w-4 text-fg-2" /> : <CopyGlyph className="h-4 w-4" />}
           </button>
           <button
             onClick={onUse}
             disabled={disabled}
-            className="pressable shrink-0 rounded-lg bg-accent px-3 py-2 text-[12px] font-black text-on-accent disabled:opacity-40"
+            className="pressable shrink-0 rounded-lg bg-white/[0.14] px-3 py-2 text-[12px] font-black text-fg disabled:opacity-40"
           >
             {busy ? t("coupon.applying") : t("coupon.use")}
           </button>

@@ -35,12 +35,12 @@ function ReviewArt() {
         </pattern>
       </defs>
       <rect x="50" y="20" width="120" height="120" rx="8" fill="url(#rp-board)" />
-      <circle cx="104" cy="74" r="34" fill="#031211" stroke="#d9d9de" strokeWidth="7" />
+      <circle cx="104" cy="74" r="34" fill="#08090A" stroke="#d9d9de" strokeWidth="7" />
       <circle cx="104" cy="74" r="25" fill="#00AEBB" />
-      <path d="M104 58l5 10 11 1.6-8 7.8 1.9 11L104 83l-9.9 5.4L96 77.4l-8-7.8 11-1.6z" fill="#031211" />
+      <path d="M104 58l5 10 11 1.6-8 7.8 1.9 11L104 83l-9.9 5.4L96 77.4l-8-7.8 11-1.6z" fill="#08090A" />
       <rect x="126" y="98" width="12" height="34" rx="6" transform="rotate(-45 132 115)" fill="#8e8e93" />
       <circle cx="46" cy="30" r="20" fill="#00AEBB" />
-      <text x="46" y="37" textAnchor="middle" fontSize="20" fontWeight="900" fill="#031211">!!</text>
+      <text x="46" y="37" textAnchor="middle" fontSize="20" fontWeight="900" fill="#08090A">!!</text>
       <circle cx="178" cy="62" r="18" fill="#f5b70a" />
       <text x="178" y="69" textAnchor="middle" fontSize="18" fontWeight="900" fill="#1c1400">?!</text>
       <circle cx="56" cy="140" r="20" fill="#e5484d" />
@@ -95,7 +95,7 @@ export function ReviewPaywall({
       <ReviewArt />
 
       <div className="mt-3 flex justify-center">
-        <span className="rounded-md bg-accent/15 px-2.5 py-1 text-[11px] font-black text-accent">
+        <span className="rounded-md bg-white/[0.10] px-2.5 py-1 text-[11px] font-black text-fg">
           今日の無料解析を使い切りました
         </span>
       </div>

@@ -387,7 +387,7 @@ export function PokerTable({
               exit={{ opacity: 0, scale: 0.9 }}
               transition={SPRING_SNAPPY}
               data-table-obstacle
-              className="flex items-center gap-2 rounded-full bg-surface border border-line-strong pl-3 pr-3.5 py-1.5 shadow-e0"
+              className="flex items-center gap-2 rounded-full bg-surface pl-3 pr-3.5 py-1.5 shadow-e0"
             >
               {/* サイドポットがある間は、この枠が「合計」であることを明示する
                   (内訳のメイン枠と取り違えて「計算がおかしい」と見えないように)。 */}
@@ -416,7 +416,7 @@ export function PokerTable({
             {state.pots.map((pot, i) => (
               <span
                 key={i}
-                className="flex items-center gap-1.5 rounded-full bg-surface border border-line-strong px-2.5 py-1 shadow-e0"
+                className="flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 shadow-e0"
               >
                 <span className="text-[9.5px] font-black text-n-9">
                   {i === 0 ? "メイン" : `サイド ${i}`}

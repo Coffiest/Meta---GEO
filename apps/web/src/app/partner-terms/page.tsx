@@ -89,7 +89,7 @@ export default function PartnerTermsPage() {
     <div className="min-h-screen">
       <div className="mx-auto max-w-md px-4 pb-16">
         <header className="flex items-center justify-between pb-6 pt-[calc(env(safe-area-inset-top)+16px)]">
-          <div className="text-[11px] font-semibold tracking-[0.25em] text-accent">POKER ART</div>
+          <div className="text-[11px] font-semibold tracking-[0.25em] text-fg-3">POKER ART</div>
           <Link href="/" className="text-[12px] text-fg-3 hover:text-fg">
             ホームへ
           </Link>

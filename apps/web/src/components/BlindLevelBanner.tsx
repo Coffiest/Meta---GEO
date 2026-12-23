@@ -62,7 +62,7 @@ export function BlindLevelBanner({
             className="pointer-events-auto mt-2 flex flex-col items-center rounded-full bg-black/70 px-5 py-2 shadow-e3 ring-1 ring-white/10 backdrop-blur-xl"
             aria-live="polite"
           >
-            <span className="text-[11px] font-black uppercase tracking-[0.18em] text-accent">Blind Level Up</span>
+            <span className="text-[11px] font-black uppercase tracking-[0.18em] text-fg-3">Blind Level Up</span>
             <span className="mt-0.5 text-[13px] font-bold tabular-nums text-fg">
               <span className="text-fg-2">SB / BB (Ante)</span>
               {"  "}

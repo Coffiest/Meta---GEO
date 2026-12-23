@@ -85,7 +85,7 @@ function PlanLockCard({ plan, onClose }: { plan: "gold" | "platinum"; onClose?: 
           {["Preflop", "Flop", "Turn", "River"].map((tab, i) => (
             <span key={tab} className={`relative flex-1 py-3 text-center ${i === 0 ? "text-fg" : "text-fg-3"}`}>
               {tab}
-              {i === 0 && <span className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-accent" />}
+              {i === 0 && <span className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-fg" />}
             </span>
           ))}
         </div>
@@ -93,7 +93,7 @@ function PlanLockCard({ plan, onClose }: { plan: "gold" | "platinum"; onClose?: 
         <div className="px-3 pb-3 pt-2">
           <div className="mb-2 flex gap-1.5 text-[11px] font-black">
             {PREVIEW_ROWS.map((pos, i) => (
-              <span key={pos} className={`rounded-full px-2.5 py-1 ${i === 3 ? "bg-accent/15 text-accent" : "text-fg-3"}`}>
+              <span key={pos} className={`rounded-full px-2.5 py-1 ${i === 3 ? "bg-white/[0.10] text-fg" : "text-fg-3"}`}>
                 {pos}
               </span>
             ))}
@@ -177,7 +177,7 @@ function ItmLockCard({
       >
         <div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(ratio * 100)}%` }} />
       </div>
-      <p className="mt-3 text-[13px] font-bold text-accent">
+      <p className="mt-3 text-[13px] font-bold text-fg">
         {stage === "postflop" ? t("geo.lock.remainingPostflop", { n: remaining }) : t("geo.lock.remaining", { n: remaining })}
       </p>
 
@@ -188,7 +188,7 @@ function ItmLockCard({
           return (
             <li key={s.at} className="flex items-center gap-2 text-[12px]">
               <span
-                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${done ? "bg-accent text-on-accent" : "bg-surface-3 text-fg-3"}`}
+                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${done ? "bg-fg text-canvas" : "bg-surface-3 text-fg-3"}`}
               >
                 <Icon name={done ? "check" : "lock"} className="h-2.5 w-2.5" />
               </span>
@@ -213,7 +213,7 @@ function ItmLockCard({
         <button
           type="button"
           onClick={onShowGuide}
-          className="pressable mt-2.5 w-full rounded-full border border-line py-2.5 text-[12px] font-bold text-fg-2"
+          className="pressable mt-2.5 w-full rounded-full py-2.5 text-[12px] font-bold text-fg-2 bg-white/[0.12]"
         >
           {t("geo.lock.guide")}
         </button>
@@ -222,7 +222,7 @@ function ItmLockCard({
         <button
           type="button"
           onClick={onClose}
-          className="pressable mt-2.5 w-full rounded-full border border-line py-2.5 text-[12px] font-bold text-fg-2"
+          className="pressable mt-2.5 w-full rounded-full py-2.5 text-[12px] font-bold text-fg-2 bg-white/[0.12]"
         >
           {t("common.close")}
         </button>
@@ -239,7 +239,7 @@ export function GeoLockScreen(props: {
   onShowGuide?: () => void;
 }) {
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-6 py-8">
+    <div className="relative flex min-h-screen items-center justify-center px-6 py-8">
       {/* 錠の画面からも戻れるように(オーナー指摘)。 */}
       <Link
         href="/"

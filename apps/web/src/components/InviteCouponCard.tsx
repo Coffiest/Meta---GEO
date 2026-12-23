@@ -114,12 +114,12 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
   }
 
   return (
-    <div className="rounded-[20px] border-[1.5px] border-line-strong bg-surface p-4">
+    <div className="rounded-[20px] bg-surface shadow-e1 p-4">
       <div className="flex items-center gap-2">
-        <Icon name="user-plus" className="h-4 w-4 text-accent" />
+        <Icon name="user-plus" className="h-4 w-4 text-fg-2" />
         <h3 className="text-[15px] font-black text-fg">{t("inviteCard.title")}</h3>
         {available.length > 0 && (
-          <span className="ml-auto rounded-full bg-accent px-2 py-[2px] text-[10px] font-black tabular-nums text-on-accent">
+          <span className="ml-auto rounded-full bg-fg px-2 py-[2px] text-[10px] font-black tabular-nums text-canvas">
             {t("coupon.availableCount", { n: String(available.length) })}
           </span>
         )}
@@ -155,7 +155,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
         <button
           type="button"
           onClick={() => void share()}
-          className="pressable flex h-12 shrink-0 flex-col items-center justify-center rounded-xl bg-accent px-3 text-[10.5px] font-black text-on-accent"
+          className="pressable flex h-12 shrink-0 flex-col items-center justify-center rounded-xl bg-white/[0.14] px-3 text-[10.5px] font-black text-fg"
         >
           <Icon name="share" className="mb-0.5 h-4 w-4" />
           {t("inviteCard.share")}
@@ -171,7 +171,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
       </p>
 
       {premium?.active && premium.expiresAt && (
-        <p className="mt-2 rounded-lg bg-accent/15 px-3 py-2 text-[11.5px] font-bold text-accent">
+        <p className="mt-2 rounded-lg bg-white/[0.10] px-3 py-2 text-[11.5px] font-bold text-fg">
           {t("coupon.premiumUntil", { date: formatCouponDate(premium.expiresAt) })}
         </p>
       )}
@@ -199,7 +199,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
                 type="button"
                 onClick={() => void useCoupon(c.code, c.code)}
                 disabled={busy != null}
-                className="pressable shrink-0 rounded-lg bg-accent/15 px-3 py-1.5 text-[12px] font-black text-accent ring-1 ring-accent disabled:opacity-40"
+                className="pressable shrink-0 rounded-lg bg-white/[0.12] px-3 py-1.5 text-[12px] font-black text-fg disabled:opacity-40"
               >
                 {busy === c.code ? t("coupon.applying") : t("coupon.use")}
               </button>
@@ -242,7 +242,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
         </button>
       )}
       {message && (
-        <p className={`mt-1.5 text-[11.5px] font-semibold ${message.ok ? "text-accent" : "text-crimson-300"}`}>{message.text}</p>
+        <p className={`mt-1.5 text-[11.5px] font-semibold ${message.ok ? "text-mint-400" : "text-crimson-300"}`}>{message.text}</p>
       )}
     </div>
   );

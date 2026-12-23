@@ -212,15 +212,15 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
   const submitLabel = mode === "login" ? t("login.submit.login") : mode === "signup" ? t("login.submit.signup") : t("login.submit.reset");
 
   return (
-    <div className="min-h-screen bg-canvas text-fg overflow-x-hidden">
+    <div className="min-h-screen text-fg overflow-x-hidden">
       {/* 背景のごく淡いアクセントの光。ゆっくり呼吸させて動きを添える(静けさは崩さない)。 */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
         <motion.div
-          className="absolute -top-40 -right-28 h-80 w-80 rounded-full bg-accent-hi/20 blur-3xl"
+          className="absolute -top-40 -right-28 h-80 w-80 rounded-full bg-white/[0.05] blur-3xl"
           animate={reduce ? undefined : { scale: [1, 1.18, 1], opacity: [0.45, 0.75, 0.45] }}
           transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
         />
-        <div className="absolute -bottom-40 -left-24 h-72 w-72 rounded-full bg-accent-lo/[0.12] blur-3xl" />
+        <div className="absolute -bottom-40 -left-24 h-72 w-72 rounded-full bg-white/[0.03] blur-3xl" />
       </div>
 
       {/* ホーム画面と同じ共有ヘッダー(ロゴ+ワードマーク)。右に言語切替を置き、ログイン前でも
@@ -235,7 +235,7 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
             {t("login.heroLine1")}
             <br />
             {t("login.heroLine2")}
-            <span className="text-accent">.</span>
+            <span className="text-fg-3">.</span>
           </motion.h1>
 
           <motion.p variants={item} className="mt-3.5 text-[13px] leading-relaxed text-n-9">
@@ -251,9 +251,9 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.22, duration: 0.55, ease: EASE }}
-          className="mt-6 rounded-[26px] bg-gradient-to-br from-accent-hi/50 to-accent-lo/50 p-px shadow-e2"
+          className="mt-6 rounded-[26px] bg-white/[0.08] p-px shadow-e2"
         >
-        <div className="rounded-[26px] bg-n-0 p-6">
+        <div className="rounded-[26px] bg-surface p-6">
           {confirmSentTo ? (
             /* 新規登録直後: 確認メールの手順ガイド。何をすればいいかを1ステップずつ示す。 */
             <div>
@@ -270,8 +270,8 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
               </p>
 
               {/* iCloud/迷惑メールの注意。確認メールが届かないケースが多いため、待つ前に明示する。 */}
-              <div className="mt-4 flex gap-2.5 rounded-xl border border-accent/30 bg-accent/[0.06] px-3.5 py-3">
-                <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+              <div className="mt-4 flex gap-2.5 rounded-xl bg-white/[0.06] px-3.5 py-3">
+                <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-fg-2" />
                 <div className="text-[11px] leading-relaxed text-n-9">
                   <span className="font-bold text-fg">{t("login.emailNotice.title")}</span>
                   <span className="mt-0.5 block">{t("login.emailNotice.body")}</span>
@@ -306,7 +306,7 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
                   }
                 }}
                 disabled={resendState !== "idle"}
-                className="mt-5 w-full rounded-xl border border-line py-3 text-[13px] font-semibold text-fg transition-colors hover:bg-canvas pressable disabled:opacity-50"
+                className="mt-5 w-full rounded-xl py-3 text-[13px] font-semibold text-fg transition-colors pressable disabled:opacity-50 bg-white/[0.12]"
               >
                 {resendState === "sending" ? "再送信中…" : resendState === "sent" ? "再送信しました" : "メールが届かない場合は再送信"}
               </button>
@@ -343,14 +343,14 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => auth.signInWithGoogle()}
-                  className="flex items-center justify-center gap-2 rounded-lg border border-line py-3 transition-colors hover:bg-n-2 pressable"
+                  className="flex items-center justify-center gap-2 rounded-lg py-3 transition-colors pressable bg-white/[0.12]"
                 >
                   <GoogleIcon />
                   <span className="text-[13px] font-semibold">Google</span>
                 </button>
                 <button
                   onClick={() => auth.signInWithApple()}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-n-3 py-3 pressable"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-white/[0.12] py-3 pressable"
                 >
                   <AppleIcon />
                   <span className="text-[13px] font-semibold text-white">Apple</span>
@@ -424,8 +424,8 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
               フォルダに入りやすい。メールを実際に送るモード(新規登録/再設定)で表示し、Google/Apple
               ログインを案内する。 */}
           {mode !== "login" && (
-            <div className="mt-4 flex gap-2.5 rounded-xl border border-accent/30 bg-accent/[0.06] px-3.5 py-3">
-              <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <div className="mt-4 flex gap-2.5 rounded-xl bg-white/[0.06] px-3.5 py-3">
+              <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-fg-2" />
               <div className="text-[11px] leading-relaxed text-n-9">
                 <span className="font-bold text-fg">{t("login.emailNotice.title")}</span>
                 <span className="mt-0.5 block">{t("login.emailNotice.body")}</span>
@@ -520,7 +520,7 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
                 whileTap={reduce ? undefined : { scale: 0.99 }}
                 className="flex gap-4 border-b border-line py-4"
               >
-                <span className="w-6 pt-0.5 text-[11px] font-bold tabular-nums text-accent">{f.n}</span>
+                <span className="w-6 pt-0.5 text-[11px] font-bold tabular-nums text-fg-3">{f.n}</span>
                 <span className="mt-0.5 text-fg">{f.icon}</span>
                 <div className="flex-1">
                   <div className="text-[15px] font-bold tracking-tight">{t(`login.${f.key}.title`)}</div>

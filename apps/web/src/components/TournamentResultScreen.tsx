@@ -430,9 +430,9 @@ export function TournamentResultScreen({
             transition={reduce ? FADE : { ...SPRING_MOVE, duration: 0.6, delay: 0.12 }}
             className="pb-2 pt-3 text-center"
           >
-            <p className="text-[10px] font-black uppercase tracking-[0.42em] text-accent">Tournament Result</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.42em] text-fg-3">Tournament Result</p>
             <p
-              className={`mt-2 flex items-center justify-center bg-gradient-to-b from-fg via-fg to-accent bg-clip-text font-black leading-[0.86] tracking-[-0.06em] text-transparent ${
+              className={`mt-2 flex items-center justify-center bg-gradient-to-b from-fg via-fg to-fg-3 bg-clip-text font-black leading-[0.86] tracking-[-0.06em] text-transparent ${
                 useRatio ? "text-[68px]" : "text-[112px]"
               }`}
             >
@@ -584,9 +584,9 @@ export function TournamentResultScreen({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={reduce ? FADE : { ...SPRING_MOVE, delay: 0.7 }}
-              className="mt-3 flex items-center gap-3 rounded-2xl bg-accent/10 p-3 ring-1 ring-accent/40"
+              className="mt-3 flex items-center gap-3 rounded-2xl bg-surface-2 p-3"
             >
-              <Icon name="medal" className="h-8 w-8 shrink-0 text-accent" />
+              <Icon name="medal" className="h-8 w-8 shrink-0 text-fg-2" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-black leading-tight text-fg">{milestone.headline}</p>
                 <p className="truncate text-[11px] font-semibold text-fg-2">{milestone.caption}</p>
@@ -594,7 +594,7 @@ export function TournamentResultScreen({
               <button
                 onClick={() => void handleMilestoneShare()}
                 aria-label="到達をシェアする"
-                className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-accent ring-1 ring-accent/60"
+                className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-fg"
               >
                 <Icon name="logo-x" className="h-4 w-4" />
               </button>
@@ -629,7 +629,7 @@ function RatingChange({ before, after }: { before: number; after: number }) {
   const value = useCountUp(before, after, 1400, 500);
   useEffect(() => playSfx("end"), []);
   const diff = after - before;
-  const tone = diff > 0 ? "text-accent" : diff < 0 ? "text-[#e5484d]" : "text-fg-2";
+  const tone = diff > 0 ? "text-mint-400" : diff < 0 ? "text-[#e5484d]" : "text-fg-2";
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}

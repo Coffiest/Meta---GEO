@@ -64,7 +64,6 @@ export function demoBucket(row: number, col: number): "raise2-5" | "call" | "fol
 function RangePaint({ reduce }: { reduce: boolean }) {
   return (
     <div className="relative mx-auto mt-6 w-full max-w-[300px]">
-      <div className="pointer-events-none absolute -inset-6 rounded-[32px] bg-accent/10 blur-2xl" />
       <div className="relative grid gap-[2px] rounded-xl bg-canvas/60 p-1.5 ring-1 ring-line" style={{ gridTemplateColumns: "repeat(13, minmax(0, 1fr))" }}>
         {RANKS.map((_, r) =>
           RANKS.map((__, c) => {
@@ -135,9 +134,9 @@ function GapBars({ reduce }: { reduce: boolean }) {
         initial={reduce ? false : { opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...SPRING_MOVE, delay: reduce ? 0 : 0.9 }}
-        className="mt-3 rounded-xl bg-accent/15 px-3 py-2 ring-1 ring-accent"
+        className="mt-3 rounded-xl bg-white/[0.10] px-3 py-2"
       >
-        <p className="text-[11px] font-black text-accent">差 21% = 大衆のリーク</p>
+        <p className="text-[11px] font-black text-fg">差 21% = 大衆のリーク</p>
         <p className="mt-0.5 text-[11px] leading-relaxed text-fg-2">降りすぎている。BTN はもっと広くスチールしていい。</p>
       </motion.div>
     </div>
@@ -227,7 +226,7 @@ function FilterChips({ reduce }: { reduce: boolean }) {
                       : { backgroundColor: "rgb(var(--n-4))", color: "rgb(var(--n-8))" }
                   }
                   transition={{ ...SPRING_SNAPPY, delay: reduce ? 0 : 0.3 + gi * 0.22 }}
-                  className={`flex-1 rounded-full py-1.5 text-center text-[11px] font-bold ${on ? "ring-1 ring-accent" : ""}`}
+                  className={`flex-1 rounded-full py-1.5 text-center text-[11px] font-bold ${on ? "ring-1 ring-fg" : ""}`}
                 >
                   {o}
                 </motion.span>
@@ -240,7 +239,7 @@ function FilterChips({ reduce }: { reduce: boolean }) {
         initial={reduce ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: reduce ? 0 : 1.3 }}
-        className="pt-1 text-center text-[11px] font-bold text-accent"
+        className="pt-1 text-center text-[11px] font-bold text-fg"
       >
         「偏差値60以上がバブルで、100BB の6人卓をどう打つか」まで絞れる
       </motion.p>
@@ -265,7 +264,7 @@ function ExploitCards({ reduce }: { reduce: boolean }) {
           transition={{ ...SPRING_MOVE, delay: reduce ? 0 : 0.2 + i * 0.18 }}
           className="flex items-center gap-3 rounded-2xl glass-panel px-3.5 py-3"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.10] text-fg">
             <Icon name={c.icon} className="h-4 w-4" />
           </span>
           <span className="min-w-0">
@@ -287,7 +286,7 @@ function UnlockRing({ reduce, locked }: { reduce: boolean; locked: { itmCount: n
   const C = 2 * Math.PI * R;
   return (
     <div className="relative mx-auto mt-6 h-[150px] w-[150px]">
-      <div className="pointer-events-none absolute inset-0 rounded-full bg-accent/15 blur-2xl" />
+      <div className="pointer-events-none absolute inset-0 rounded-full bg-white/[0.05] blur-2xl" />
       <svg viewBox="0 0 140 140" className="relative h-full w-full -rotate-90">
         <circle cx="70" cy="70" r={R} fill="none" stroke="rgb(var(--n-4))" strokeWidth="10" />
         <motion.circle
@@ -315,8 +314,8 @@ function UnlockRing({ reduce, locked }: { reduce: boolean; locked: { itmCount: n
           </>
         ) : (
           <>
-            <Icon name="check" className="h-9 w-9 text-accent" />
-            <span className="mt-1 text-[11px] font-black text-accent">解放済み</span>
+            <Icon name="check" className="h-9 w-9 text-fg-2" />
+            <span className="mt-1 text-[11px] font-black text-fg">解放済み</span>
           </>
         )}
       </div>
@@ -460,7 +459,7 @@ export function GeoGuide({
       {/* オーラ(静止)。スライドごとに少し位置が動く。 */}
       <motion.div
         aria-hidden
-        className="pointer-events-none absolute left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full bg-accent/[0.13] blur-3xl"
+        className="pointer-events-none absolute left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full bg-white/[0.04] blur-3xl"
         animate={{ top: `${-8 + step * 4}%`, scale: 1 + (step % 2) * 0.12 }}
         transition={SPRING_MOVE}
       />
@@ -498,7 +497,7 @@ export function GeoGuide({
             transition={SPRING_MOVE}
             className="w-full max-w-[380px] py-6 text-center"
           >
-            <p className="font-mono text-[11px] font-black uppercase tracking-[0.3em] text-accent">{`// ${slide.eyebrow}`}</p>
+            <p className="font-mono text-[11px] font-black uppercase tracking-[0.3em] text-fg-3">{`// ${slide.eyebrow}`}</p>
             <h2 className="mt-3 text-balance text-[24px] font-black leading-[1.25] tracking-tight text-fg">{slide.title}</h2>
             <p className="mx-auto mt-3 max-w-[330px] text-[13px] leading-relaxed text-fg-2">{slide.body}</p>
             {slide.visual({ reduce, locked })}
@@ -512,7 +511,7 @@ export function GeoGuide({
             type="button"
             onClick={() => go(-1)}
             aria-label="戻る"
-            className="pressable flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border border-line text-fg-2"
+            className="pressable flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-fg-2 bg-white/[0.12]"
           >
             <Icon name="chevron-left" className="h-5 w-5" />
           </button>

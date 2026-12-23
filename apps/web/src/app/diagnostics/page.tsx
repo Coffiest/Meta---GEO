@@ -168,7 +168,7 @@ export default function DiagnosticsPage() {
           <span className="text-[13px] font-extrabold uppercase tracking-[0.22em]">Poker ART</span>
         </div>
         <h1 className="mt-5 text-[30px] font-black leading-tight tracking-tight">
-          動作診断<span className="text-accent">.</span>
+          動作診断<span className="text-fg-3">.</span>
         </h1>
         <p className="mt-2 text-[13px] leading-relaxed text-n-9">
           「重い・固まる」の原因を切り分けるための実測値です。上から順に見て、赤い数値がある箇所が原因です。

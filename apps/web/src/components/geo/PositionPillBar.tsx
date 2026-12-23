@@ -89,7 +89,7 @@ export function PositionPillBar({
             transition={SPRING_SNAPPY}
             className="shrink-0 flex items-center gap-1.5 rounded-lg bg-[#252528] px-2.5 py-1.5"
           >
-            <span className="text-[9px] font-black tracking-widest text-accent">{STREET_LABEL[item.street]}</span>
+            <span className="text-[9px] font-black tracking-widest text-fg-3">{STREET_LABEL[item.street]}</span>
             <div className="flex gap-0.5">
               {item.cards.map((c) => (
                 <motion.div

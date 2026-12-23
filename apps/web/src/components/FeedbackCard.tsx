@@ -28,7 +28,7 @@ export function FeedbackCard({ accessToken }: { accessToken: string }) {
         <BallyBubble size="sm">{t("feedback.card.bubble")}</BallyBubble>
         <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2.5">
           <span className="flex items-center gap-2 text-[13px] font-bold text-fg">
-            <Icon name="chat" className="h-4 w-4 text-accent" />
+            <Icon name="chat" className="h-4 w-4 text-fg-2" />
             {t("feedback.card.title")}
           </span>
           <Icon name="chevron-right" className="h-4 w-4 text-fg-3" />
@@ -134,7 +134,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                       <button
                         type="button"
                         onClick={reset}
-                        className="pressable flex-1 rounded-full border border-line py-3 text-[13px] font-bold text-fg"
+                        className="pressable flex-1 rounded-full py-3 text-[13px] font-bold text-fg bg-white/[0.12]"
                       >
                         {t("feedback.done.again")}
                       </button>
@@ -163,7 +163,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                           aria-checked={kind === k}
                           onClick={() => setKind(k)}
                           className={`pressable flex-1 rounded-full py-2 text-[12px] font-bold ${
-                            kind === k ? "bg-accent/15 text-accent ring-1 ring-accent" : "bg-surface-2 text-fg-2"
+                            kind === k ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"
                           }`}
                         >
                           {t(`feedback.kind.${k}`)}
@@ -176,7 +176,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                       onChange={(e) => setBody(e.target.value.slice(0, 4000))}
                       rows={6}
                       placeholder={t("feedback.placeholder")}
-                      className="mt-3 w-full resize-none rounded-2xl border border-line bg-surface-2 px-3.5 py-3 text-[14px] leading-relaxed text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
+                      className="mt-3 w-full resize-none rounded-2xl border border-transparent bg-surface-2 px-3.5 py-3 text-[14px] leading-relaxed text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
                     />
 
                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -198,7 +198,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                         <button
                           type="button"
                           onClick={() => fileRef.current?.click()}
-                          className="pressable flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-fg-2"
+                          className="pressable flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-xl bg-white/[0.12] text-fg-2"
                         >
                           <Icon name="camera" className="h-5 w-5" />
                           <span className="text-[9px] font-bold">{t("feedback.photo.add")}</span>

@@ -70,7 +70,7 @@ function WaitToggle({
       aria-label={ariaLabel ?? label}
       onClick={onClick}
       className={`pressable flex h-[50px] flex-1 items-center justify-center gap-2 rounded-2xl text-[13px] font-bold shadow-e1 ring-1 ring-inset transition-colors duration-150 ${
-        active ? "bg-accent/15 text-accent ring-accent" : "bg-white/[0.05] text-fg-2 ring-white/10"
+        active ? "bg-fg text-canvas ring-transparent" : "bg-surface text-fg ring-transparent"
       }`}
     >
       <svg
@@ -349,7 +349,7 @@ export function ActionBar({
                         <motion.span
                           layoutId="bet-preset-active"
                           transition={reduce ? FADE : SPRING_SNAPPY}
-                          className="absolute inset-0 rounded-full bg-accent shadow-glow-sm"
+                          className="absolute inset-0 rounded-full bg-fg"
                         />
                       )}
                       <span className="relative">{preset.label}</span>

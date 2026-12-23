@@ -147,10 +147,10 @@ export default function ResearchPage() {
               type="button"
               onClick={() => choosePreset(p.id)}
               className={`pressable shrink-0 rounded-xl border px-3 py-2 text-left ${
-                presetId === p.id ? "border-accent bg-accent/15" : "border-line bg-surface"
+                presetId === p.id ? "border-transparent bg-fg text-canvas" : "border-transparent bg-surface"
               }`}
             >
-              <span className={`block text-[12px] font-black ${presetId === p.id ? "text-accent" : "text-fg"}`}>{p.title}</span>
+              <span className={`block text-[12px] font-black ${presetId === p.id ? "text-canvas" : "text-fg"}`}>{p.title}</span>
             </button>
           ))}
         </div>
@@ -273,7 +273,7 @@ export default function ResearchPage() {
 }
 
 const SELECT =
-  "pressable w-full appearance-none rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[12px] font-bold text-fg";
+  "pressable w-full appearance-none rounded-lg bg-surface-2 px-2.5 py-2 text-[12px] font-bold text-fg";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

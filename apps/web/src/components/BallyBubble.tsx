@@ -33,8 +33,8 @@ export function BallyBubble({
         />
       )}
       <div className="relative min-w-0 flex-1">
-        <div className="rounded-2xl border border-line bg-surface-2 px-3 py-2">
-          {speaker && <span className="mb-0.5 block text-[10px] font-black text-accent">{speaker.name}</span>}
+        <div className="rounded-2xl bg-surface-2 px-3 py-2">
+          {speaker && <span className="mb-0.5 block text-[10px] font-black text-fg-3">{speaker.name}</span>}
           <div className="text-[12px] font-semibold leading-[1.65] text-fg">{children}</div>
         </div>
         {speaker && (

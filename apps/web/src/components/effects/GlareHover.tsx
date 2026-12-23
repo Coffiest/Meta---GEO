@@ -42,7 +42,7 @@ export function GlareHover({
   borderRadius = "16px",
   borderColor = "transparent",
   children,
-  glareColor = "#00AEBB",
+  glareColor = "#E8E4D3",
   glareOpacity = 0.35,
   glareAngle = -45,
   glareSize = 250,

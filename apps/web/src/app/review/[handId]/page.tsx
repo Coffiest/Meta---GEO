@@ -132,7 +132,7 @@ export default function ReviewHandPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-line bg-canvas p-8 text-sm text-fg-2">
+          <div className="flex items-center justify-center gap-2 rounded-2xl bg-surface shadow-e0 p-8 text-sm text-fg-2">
             <Loader size="sm" />
             解析中…
           </div>

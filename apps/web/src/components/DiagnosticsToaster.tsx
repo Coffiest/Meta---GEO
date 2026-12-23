@@ -47,7 +47,7 @@ export function DiagnosticsToaster() {
           e.kind === "error"
             ? "border-crimson-500 text-crimson-300"
             : e.kind === "warn"
-              ? "border-accent-lo text-accent"
+              ? "border-line-strong text-fg"
               : "border-line-strong text-n-10";
         return (
           <button

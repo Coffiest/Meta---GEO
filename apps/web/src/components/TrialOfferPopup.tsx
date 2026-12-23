@@ -92,7 +92,7 @@ export function TrialOfferPopup() {
                 <Icon name="close" className="h-5 w-5" />
               </button>
             </div>
-            <p className="text-[11px] font-black uppercase tracking-[0.28em] text-accent">SPECIAL OFFER</p>
+            <p className="text-[11px] font-black uppercase tracking-[0.28em] text-fg-3">SPECIAL OFFER</p>
             <h2 className="mt-1.5 text-[22px] font-black leading-tight text-fg">
               インマネ10回達成
               <br />
@@ -104,7 +104,7 @@ export function TrialOfferPopup() {
               このオファーは1時間だけです。
             </p>
             <div className="mt-4 flex items-center justify-center gap-2">
-              <Icon name="clock" className="h-5 w-5 text-accent" />
+              <Icon name="clock" className="h-5 w-5 text-fg-2" />
               <span className="text-[40px] font-black tabular-nums leading-none text-fg">{left}</span>
             </div>
             <p className="mt-1 text-[10.5px] text-fg-3">残り時間</p>

@@ -320,7 +320,7 @@ function SeatAsideToggle({
       aria-label={ariaLabel}
       aria-pressed={active}
       className={`pressable flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 transition-colors ${
-        active ? "bg-accent/20 text-accent-hi ring-1 ring-inset ring-accent/60" : "bg-n-3 text-fg ring-1 ring-inset ring-line-strong"
+        active ? "bg-fg text-canvas" : "bg-surface-2 text-fg"
       }`}
     >
       {children}
@@ -726,8 +726,7 @@ function GameScreen({
 
   return (
     <div className="table-bg relative isolate flex h-[100dvh] flex-col overflow-hidden">
-      {/* 卓の画面の背景(光のにじみ+中央だけ見える細い格子。globals.css の .table-bg)。 */}
-      <div aria-hidden className="table-bg-grid pointer-events-none absolute inset-0 -z-10" />
+      {/* 卓の画面の背景(等高線。globals.css の .table-bg)。 */}
       {/* トーナメントクロック。以前は縦4段(Lv / 26pxのカウントダウン / 残り人数 / BLIND・ANTE・AVE)で
           122px を占めていた。実機の実測ではヘッダーとアクションバーだけで画面の63%を使っており、
           そのぶん卓が小さく描かれていた。同じ情報量を1行に畳んで 46px に収める。
@@ -743,7 +742,7 @@ function GameScreen({
           </span>
           <CountdownText
             endsAt={levelEndsAt}
-            className="shrink-0 text-[15px] font-black tabular-nums leading-none tracking-[-0.01em] text-accent"
+            className="shrink-0 text-[15px] font-black tabular-nums leading-none tracking-[-0.01em] text-fg"
           />
           {tournamentInfo && tournamentInfo.total > 0 && (
             <span className="flex shrink-0 items-center gap-0.5 border-l border-line pl-2 leading-none">
@@ -760,7 +759,7 @@ function GameScreen({
             {level && level.bbAnte > 0 && <span className="text-n-9">{` A${level.bbAnte.toLocaleString()}`}</span>}
           </span>
           {tournamentInfo && bigBlind > 0 && tournamentInfo.averageStack > 0 && (
-            <span className="shrink-0 border-l border-line pl-2 text-[10px] font-black tabular-nums leading-none text-accent">
+            <span className="shrink-0 border-l border-line pl-2 text-[10px] font-black tabular-nums leading-none text-fg">
               {Math.round(tournamentInfo.averageStack / bigBlind).toLocaleString()}
               <span className="text-[8px] text-n-9">BB</span>
             </span>
@@ -775,7 +774,7 @@ function GameScreen({
             <span className="shrink-0 rounded bg-n-4 px-1 py-[1px] text-[7px] font-black tracking-widest text-white">MTT</span>
           )}
           {tournamentInfo?.isFinalTable && (
-            <span className="shrink-0 rounded bg-accent px-1 py-[1px] text-[7px] font-black tracking-widest text-on-accent">
+            <span className="shrink-0 rounded bg-fg px-1 py-[1px] text-[7px] font-black tracking-widest text-canvas">
               FINAL
             </span>
           )}

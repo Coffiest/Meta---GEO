@@ -6,35 +6,34 @@
    デザイントークン(色の実体)
    Tailwind側(tailwind.config.ts)はここを参照するだけで、色の値を持たない。
    `<alpha-value>` を効かせるためスペース区切りのRGB成分で持つ。
-   ダークテーマ固定。ベースは純黒に近い深い黒 #031211(オーナー指示で #1C1C1E から暗くした)。
-   純黒 #000 にはせず、その上に少しずつ明るい面を重ねて奥行きを作る(純黒だと重ねた面の
-   明度差が付けにくく、有機ELでの黒つぶれも出る)。
+
+   地と面は**色味を持たない黒**(オーナー指示 2026-12-23)。以前は地も面もティール寄りの黒で、主役の
+   ティールが地に溶けていた。地から色を抜くと、同じティールがはっきり浮く。
+   面の明るさは、地との差が 1.28(以前は約1.1)。カードがカードとして見える差にしてある。
+   文字は、いちばん暗い段(--n-6)でもカードの上で 4.5:1 以上。
    ============================================================================ */
 :root {
-  --n-0: 1 9 9; /* #010909 沈み面・スクリムの下地 */
-  --n-1: 3 18 17; /* #031211 Ink Black。アプリ背景(canvas)(オーナー指定 2026-10-30) */
-  --n-2: 7 26 25; /* #071A19 極薄フィル */
-  --n-3: 12 35 34; /* #0C2322 カード面 L1(surface)。地の Ink Black と同じ色相で明るさだけ上げる */
-  --n-4: 20 46 45; /* #142E2D カード面 L2 / ヘアライン */
-  --n-5: 30 59 57; /* #1E3B39 カード面 L3 / 強めの罫 */
-  --n-6: 118 123 114; /* #767B72 マイクロラベル(地に 4.4:1) */
-  --n-7: 140 144 133; /* #8C9085 補助テキスト(5.9:1) */
-  --n-8: 174 175 162; /* #AEAFA2 副次テキスト */
-  --n-9: 198 197 183; /* #C6C5B7 */
+  --n-0: 3 4 5; /* #030405 沈み面・スクリムの下地 */
+  --n-1: 8 9 10; /* #08090A アプリの地(canvas) */
+  --n-2: 17 19 20; /* #111314 シートの下地・極薄フィル */
+  --n-3: 33 36 38; /* #212426 カード面 L1(surface)。地に 1.28 */
+  --n-4: 46 50 52; /* #2E3234 カード面 L2 / ヘアライン */
+  --n-5: 62 67 70; /* #3E4346 カード面 L3 / 強めの罫 */
+  --n-6: 145 147 140; /* #91938C マイクロラベル(カードの上で 5.0:1) */
+  --n-7: 163 164 154; /* #A3A49A 補助テキスト */
+  --n-8: 189 190 178; /* #BDBEB2 副次テキスト */
+  --n-9: 205 204 190; /* #CDCCBE */
   --n-10: 220 217 202; /* #DCD9CA */
   --n-11: 232 228 211; /* #E8E4D3 Warm Ivory。本文・見出し(オーナー指定 2026-10-30) */
 
   --accent-hi: 95 211 220; /* #5FD3DC */
   --accent-400: 46 195 206; /* #2EC3CE */
-  --accent: 0 174 187; /* #00AEBB Electric Teal。テーマカラー(オーナー指定 2026-10-30)。#031211 上で 7.1:1 */
+  --accent: 0 174 187; /* #00AEBB Electric Teal。主役の色(オーナー指定)。地の上で 7.4:1 */
   --accent-lo: 0 147 158; /* #00939E */
-  --on-accent: 3 18 17; /* #031211 アクセント面に乗せる文字(7.1:1)。アイボリー(2.1:1)は使えない */
+  --on-accent: 8 9 10; /* #08090A アクセント面に乗せる文字(7.4:1)。アイボリー(2.1:1)は使えない */
 
-  /* 環境光の差し色(Apple のシステムカラー: Indigo #5E5CE6 / Purple #BF5AF2)。
-     黒とテーマカラーだけだと空間がのっぺりするため、オーラにだけごく薄く混ぜる。
-     UI のアクセントには使わない(アクセントは --accent の1色のまま)。 */
-  --ambient-indigo: 0 120 132;
-  --ambient-purple: 232 228 211;
+  /* 背景の等高線の濃さ。文字の邪魔をしない濃さに抑える。 */
+  --contour: 0.24;
 
   /* アイコンの資格者枠(High Roller = 銀 / Super High Roller = 金)。オーナー指定の装飾で、UIのアクセントではない
      (ゴールドをアクセントに使わない、のきまりの対象外)。ここ以外で使わない。 */
@@ -79,29 +78,22 @@ body {
 }
 
 /* ============================================================================
-   環境光(オーラ)
-   画面全体に固定で敷く発光レイヤー。テーマの「芸術(アート)」を、個々の部品ではなく
-   空間そのもので表現する。pointer-events を切ってあるので操作には一切干渉しない。
-   ゆっくり動かすと前庭系に障るうえ発熱するため、静止したグラデーションに留めている。
+   背景(等高線)
+   From Uiverse.io by AatreyuShau - https://uiverse.io/AatreyuShau/breezy-turkey-82
+   MIT License, Copyright (c) AatreyuShau (Rusty)
+   原文は scripts/contour/source.html。重いフィルタの計算を端末でさせないよう、線だけの透過画像に
+   焼いて敷く(scripts/contour/bake.py)。地の黒さは --n-1、線の濃さは --contour で決まる。動かない絵なので発熱しない。
+   卓の画面(.table-bg)も同じ絵を使う。
    ============================================================================ */
-.aura {
+.aura,
+.table-bg::before {
+  content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  /* Apple Music のように、主役の色(ティール)の周りに隣り合う色相(藍・紫)を薄く滲ませて、
-     黒一色の平面ではなく「光の当たった空間」に見せる。どれも静止。 */
-  background:
-    radial-gradient(60rem 40rem at 12% -8%, rgb(var(--accent) / 0.16), transparent 70%),
-    radial-gradient(46rem 32rem at 100% 0%, rgb(var(--ambient-indigo) / 0.13), transparent 70%),
-    radial-gradient(40rem 30rem at 85% 55%, rgb(var(--ambient-purple) / 0.06), transparent 72%),
-    radial-gradient(70rem 50rem at 50% 108%, rgb(var(--accent-lo) / 0.10), transparent 74%),
-    linear-gradient(180deg, rgb(var(--ambient-indigo) / 0.03), transparent 40%);
-}
-
-/* 常時アニメーションが走る卓画面ではオーラを薄くする(GPU負荷と発熱の抑制)。 */
-.aura-dim {
-  opacity: 0.45;
+  background: url("/bg/contour_v1.webp") 0 0 / max(1440px, 100vw) auto no-repeat;
+  opacity: var(--contour);
 }
 
 /* ============================================================================
@@ -121,7 +113,6 @@ body {
 .glass,
 .glass-header,
 .glass-footer,
-.glass-panel,
 .glass-sheet,
 .glass-bar {
   backdrop-filter: blur(var(--glass-blur)) saturate(190%) brightness(1.08);
@@ -153,7 +144,7 @@ body {
 /* 浮遊するバー(タブバー・アクションバー)。四辺すべてが縁になるので、上端の
    スペキュラに加えて外周にも細いリングを回し、面が空中に浮いていると読ませる。 */
 .glass-bar {
-  background: rgb(var(--n-2) / 0.55);
+  background: rgb(var(--n-3) / 0.78);
   box-shadow:
     inset 0 1px 0 rgb(232 228 211 / 0.22),
     inset 0 -1px 0 rgb(0 0 0 / 0.30),
@@ -161,20 +152,16 @@ body {
     0 18px 40px -14px rgb(0 0 0 / 0.75);
 }
 
-/* コンテンツ内に浮かぶパネル。面が小さいのでぼかしは弱め・縁は控えめにする
-   (大きい面ほど厚い、という対応を崩さないため)。 */
+/* コンテンツのカード。背景の等高線が文字の後ろに透けないよう、不透明の面にする
+   (ガラスは、下を中身が流れるヘッダー・タブバー・シートだけに使う)。上端の細い光で厚みを出す。 */
 .glass-panel {
-  background: rgb(var(--n-3) / 0.58);
-  backdrop-filter: blur(18px) saturate(170%) brightness(1.06);
-  -webkit-backdrop-filter: blur(18px) saturate(170%) brightness(1.06);
-  box-shadow:
-    inset 0 1px 0 rgb(232 228 211 / 0.14),
-    inset 0 0 0 0.5px rgb(232 228 211 / 0.08);
+  background: rgb(var(--n-3));
+  box-shadow: inset 0 1px 0 rgb(232 228 211 / 0.09);
 }
 
 /* 下から出るシート。面が最も大きいので最も厚く見せる(強いぼかし+深い影)。 */
 .glass-sheet {
-  background: rgb(var(--n-2) / 0.82);
+  background: rgb(var(--n-2) / 0.94);
   backdrop-filter: blur(36px) saturate(190%) brightness(1.08);
   -webkit-backdrop-filter: blur(36px) saturate(190%) brightness(1.08);
   box-shadow:
@@ -193,7 +180,7 @@ body {
    ―― 色そのものは半透明の面ではなく、必ず不透明の帯(.tile-tint-bar)でも併記する
    (半透明の前景に意味を担わせない、というきまり)。 */
 .glass-tile {
-  background: rgb(var(--n-3) / 0.22);
+  background: rgb(var(--n-3) / 0.92);
   backdrop-filter: blur(22px) saturate(200%) brightness(1.08);
   -webkit-backdrop-filter: blur(22px) saturate(200%) brightness(1.08);
   box-shadow:
@@ -215,20 +202,6 @@ body {
 /* アクションの識別色は、透けた面ではなくこの不透明な帯が担う。 */
 .tile-tint-bar {
   background: rgb(var(--tile-tint));
-}
-
-/* データベースタブの地。ガラスは「透かした先に見えるもの」が無いと、ただの暗い面に
-   見えてしまう(実際、沈んだ色のベタ塗りの上では透け感が全く読めなかった)。
-   沈んだ地に環境光のにじみを焼き込み、その上に .glass-tile を浮かせることで、
-   面ごしに背景の色が透けて屈折する ―― ガラスであることが初めて目に見える。
-   位置は%指定なのでページ全体の高さに散り、どこまでスクロールしても面の背後に光がある。 */
-.geo-backdrop {
-  background-color: rgb(var(--n-0));
-  background-image:
-    radial-gradient(36rem 26rem at 6% 1%, rgb(var(--accent) / 0.13), transparent 70%),
-    radial-gradient(30rem 22rem at 96% 18%, rgb(var(--accent-hi) / 0.07), transparent 72%),
-    radial-gradient(40rem 28rem at 12% 55%, rgb(var(--accent-lo) / 0.09), transparent 72%),
-    radial-gradient(34rem 26rem at 92% 82%, rgb(var(--accent) / 0.08), transparent 72%);
 }
 
 /* ガラスの上を滑る選択インジケータ(タブバーの現在地など)。面ではなく
@@ -411,7 +384,7 @@ textarea:focus-visible,
   border-radius: 9999px;
   background: rgb(var(--accent));
   border: 4px solid rgb(var(--n-1));
-  box-shadow: 0 0 12px -2px rgb(var(--accent) / 0.7);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
 }
 .bet-slider::-moz-range-track {
   height: 6px;
@@ -429,7 +402,7 @@ textarea:focus-visible,
   border-radius: 9999px;
   background: rgb(var(--accent));
   border: 4px solid rgb(var(--n-1));
-  box-shadow: 0 0 12px -2px rgb(var(--accent) / 0.7);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
 }
 
 /* GEO偏差値レンジの2つまみスライダー。同じバー上に2本の<input range>を重ね、
@@ -455,7 +428,7 @@ textarea:focus-visible,
   border-radius: 9999px;
   background: rgb(var(--accent));
   border: 3px solid rgb(var(--n-1));
-  box-shadow: 0 0 12px -2px rgb(var(--accent) / 0.7);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
 }
 .geo-range::-moz-range-track {
   background: transparent;
@@ -468,7 +441,7 @@ textarea:focus-visible,
   border-radius: 9999px;
   background: rgb(var(--accent));
   border: 3px solid rgb(var(--n-1));
-  box-shadow: 0 0 12px -2px rgb(var(--accent) / 0.7);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
 }
 
 /* ============================================================================
@@ -690,13 +663,7 @@ textarea:focus-visible,
   display: flex;
   padding: 0.3rem;
   border-radius: 99px;
-  background: rgb(var(--n-1) / 0.5);
-  box-shadow:
-    inset 0 1px 0 rgb(232 228 211 / 0.08),
-    inset 0 0 0 0.5px rgb(232 228 211 / 0.08),
-    inset 0 -1px 0 rgb(0 0 0 / 0.3);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  background: rgb(var(--n-3));
 }
 .segmented > * {
   position: relative;
@@ -714,36 +681,19 @@ textarea:focus-visible,
   left: 0.3rem;
   z-index: 1;
   border-radius: 99px;
-  background: rgb(232 228 211 / 0.14);
-  backdrop-filter: blur(10px) saturate(180%);
-  -webkit-backdrop-filter: blur(10px) saturate(180%);
-  box-shadow:
-    inset 0 1px 0 rgb(232 228 211 / 0.35),
-    inset 0 -1px 0 rgb(0 0 0 / 0.2),
-    0 2px 8px -2px rgb(0 0 0 / 0.5);
+  background: rgb(var(--n-5));
+  box-shadow: inset 0 1px 0 rgb(232 228 211 / 0.14), 0 2px 8px -2px rgb(0 0 0 / 0.5);
 }
 
 
-/* ── 卓の画面の背景(オーナー指示 2026-10-23: アップルデザインで作り直した試作に置き換え) ──
-   深い黒の地に、卓の位置(画面の中ほど)から広がるティールの光と、左上の青い光・右下のティールの光を重ね、
-   その上に細い格子を、中央だけ見えて端で消えるように薄く敷く。どれも静止したグラデーションなので
-   描き直しが起きず、常時動く卓の画面でも発熱しない。プレイ画面と棋譜解析の再生で同じものを使う。 */
+/* ── 卓の画面の背景 ── ほかの画面と同じ等高線(上の `.table-bg::before`)。
+   プレイ画面と棋譜解析の再生で同じものを使う。画面ごと重ねて出すので、地の色を自分で持つ。 */
 .table-bg {
   background-color: rgb(var(--n-1));
-  background-image:
-    radial-gradient(120% 60% at 50% 42%, rgb(var(--accent) / 0.2), transparent 60%),
-    radial-gradient(80% 40% at 12% 0%, rgb(0 174 187 / 0.10), transparent 70%),
-    radial-gradient(70% 40% at 100% 100%, rgb(var(--accent) / 0.12), transparent 70%);
   overflow: hidden;
 }
-.table-bg-grid {
-  background-image:
-    linear-gradient(rgb(232 228 211 / 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(232 228 211 / 0.03) 1px, transparent 1px);
-  background-size: 28px 28px;
-  background-position: center center;
-  -webkit-mask-image: radial-gradient(70% 55% at 50% 45%, #000 30%, transparent 80%);
-  mask-image: radial-gradient(70% 55% at 50% 45%, #000 30%, transparent 80%);
+.table-bg::before {
+  position: absolute;
 }
 
 /* ── チェックボックス(レ点を描き進める) ───────────────────────────
@@ -910,8 +860,8 @@ textarea:focus-visible,
    `data-tone` で3種に分け、(2)タッチ端末に`:hover`は無く張り付く原因になるため
    `:active`(触れた瞬間に反応、離すと戻る)に差し替えてある。
    以前の発光する円が漂う意匠(.action-glow、出典: uiverse.io by Ashon-G)から
-   置き換え。塗り・影の値(--af-shadow/--af-inset-*)は前回調整済みの値をそのまま
-   引き継いでいる(fold 4.51:1 / call 4.60:1 / raise 4.56:1 のコントラスト比)。 */
+   置き換え。塗りの色は前回調整済みの値のまま。色つきの光と内側の影は外し、
+   平らな塗りにした(オーナー指示 2026-12-23)。 */
 .action-fill-btn {
   position: relative;
   isolation: isolate;
@@ -919,7 +869,6 @@ textarea:focus-visible,
   border-radius: 16px;
   color: #fff;
   background: var(--af-bg);
-  box-shadow: 0 0 14px -3px var(--af-shadow);
   -webkit-tap-highlight-color: transparent;
 }
 /* 押した瞬間に左端から塗りが広がる面。幅の transition なので、指を離せば同じ経路で戻る
@@ -943,9 +892,7 @@ textarea:focus-visible,
   inset: 0;
   z-index: 2;
   border-radius: inherit;
-  box-shadow:
-    inset 0 2px 10px var(--af-inset-top),
-    inset 0 -3px 5px var(--af-inset-bottom);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
 }
 .action-fill-btn .af-label {
   position: relative;
@@ -960,25 +907,16 @@ textarea:focus-visible,
 .action-fill-btn[data-tone="fold"] {
   --af-bg: #285887;
   --af-press: #1c3f60;
-  --af-shadow: rgb(58 127 196 / 0.45);
-  --af-inset-top: rgb(168 210 248 / 0.3);
-  --af-inset-bottom: rgb(8 26 48 / 0.5);
 }
 /* 応答(緑) */
 .action-fill-btn[data-tone="call"] {
   --af-bg: #11613e;
   --af-press: #0b442c;
-  --af-shadow: rgb(31 174 112 / 0.45);
-  --af-inset-top: rgb(150 232 192 / 0.3);
-  --af-inset-bottom: rgb(4 40 26 / 0.5);
 }
 /* 強い意思表示(赤) */
 .action-fill-btn[data-tone="raise"] {
   --af-bg: #9e3028;
   --af-press: #74221c;
-  --af-shadow: rgb(221 68 56 / 0.45);
-  --af-inset-top: rgb(250 186 180 / 0.3);
-  --af-inset-bottom: rgb(48 10 8 / 0.5);
 }
 
 .action-fill-btn:disabled {
@@ -986,58 +924,24 @@ textarea:focus-visible,
   opacity: 0.3;
 }
 
-/* ── 縁取り→塗りつぶしボタン(卓へ移動してプレイ開始・棋譜解析) ───────────────
-   出典: uiverse.io by reshades。原案は透明地+青の縁取りで、`:hover`で背景が
-   その色一色に塗りつぶされ、右肩の矢印アイコンが右へスライドする。このアプリでは
-   (1)アクセントは1色のみ運用というきまりに合わせ縁取り・塗りつぶしいずれもアクセント色
-   へ差し替え、(2)タッチ端末向けに`:hover`ではなく`:active`(触れた瞬間に反応、離すと
-   同じ経路で戻る)へ差し替えてある。塗りつぶし後の文字色は、コントラスト規定により
-   アクセント面の上は黒(--on-accent)を使う。以前の発光グラデーションボタン
-   (出典: uiverse.io by dexter-st、回転する虹色スワール+mix-blend-modeの三層構造)から
-   置き換え。矢印を持つ箇所は矢印要素に .line-fill-arrow を添えるとスライドする
-   (矢印が無い箇所は縁取り/塗りつぶしの色変化だけで構わない)。 */
-.line-fill-btn {
-  position: relative;
-  border: 1.5px solid rgb(var(--accent));
+/* ── ホームの大きいボタン ──
+   Apple の塗りのボタン。枠線は使わず、面の色だけで役割を分ける(オーナー指示 2026-12-23)。
+     .hero-btn        … 主役。ティールの塗り+黒い文字。1画面に1つだけ(ホームなら Play)
+     .hero-btn-plain  … 脇役。カードと同じ無彩色の面+アイボリーの文字 */
+.hero-btn {
   border-radius: 22px;
-  background-color: transparent;
-  color: rgb(var(--accent-hi));
+  background: rgb(var(--accent));
+  color: rgb(var(--on-accent));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 10px 24px -12px rgb(0 0 0 / 0.8);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  /* 離したときだけ少しゆっくり戻す。押した瞬間は下の :active で待たずに塗る(apple-design: 反応は触れた瞬間に)。 */
-  transition: background-color 180ms ease-out, color 180ms ease-out;
 }
-.line-fill-btn:active {
-  background-color: rgb(var(--accent));
-  color: rgb(var(--on-accent));
-  transition-duration: 0ms;
-}
-.line-fill-arrow {
-  transition: transform 180ms ease-out;
-}
-.line-fill-btn:active .line-fill-arrow {
-  transform: translateX(4px);
-  transition-duration: 0ms;
-}
-
-/* High Roller / Super High Roller の卓のボタン。Play と同じ意匠で、色だけ銀・金(資格者のアイコン枠と同じ色)。
-   縁取りと文字がその色、押している間はその色で塗りつぶして文字を黒にする。 */
-.line-fill-btn-silver {
-  border-color: rgb(var(--frame-silver-hi) / 0.85);
-  color: rgb(var(--frame-silver-hi));
-}
-.line-fill-btn-silver:active {
-  background-color: rgb(var(--frame-silver-hi));
-  color: rgb(var(--n-0));
-}
-.line-fill-btn-gold {
-  border-color: rgb(var(--frame-gold-hi) / 0.85);
-  color: rgb(var(--frame-gold-hi));
-}
-.line-fill-btn-gold:active {
-  background-color: rgb(var(--frame-gold-hi));
-  color: rgb(var(--n-0));
+.hero-btn-plain {
+  background: rgb(var(--n-3));
+  color: rgb(var(--n-11));
+  box-shadow: inset 0 1px 0 rgb(232 228 211 / 0.09);
 }
 
 /* ============================================================================

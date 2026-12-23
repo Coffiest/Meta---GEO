@@ -275,10 +275,10 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
   return (
     <div className="mb-4 rounded-[20px] bg-surface p-4 shadow-e1">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2.5 text-left">
-        <Icon name="ticket" className="h-4 w-4 shrink-0 text-accent" />
+        <Icon name="ticket" className="h-4 w-4 shrink-0 text-fg-2" />
         <span className="flex-1 text-[13px] font-black text-fg">インフルエンサーのコード</span>
         {partners && (
-          <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-black tabular-nums text-accent">
+          <span className="rounded-full bg-white/[0.10] px-2 py-0.5 text-[11px] font-black tabular-nums text-fg">
             {activeCount}件
           </span>
         )}
@@ -296,7 +296,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
             {copied === "first-dm" ? "コピーしました" : "最初の DM の文面をコピー"}
           </button>
           {webhook && (
-            <p className={`mb-2 flex items-center gap-1.5 text-[11px] font-bold ${webhookText(webhook).ok ? "text-accent" : "text-crimson-300"}`}>
+            <p className={`mb-2 flex items-center gap-1.5 text-[11px] font-bold ${webhookText(webhook).ok ? "text-mint-400" : "text-crimson-300"}`}>
               <Icon name={webhookText(webhook).ok ? "check" : "warning"} className="h-3.5 w-3.5 shrink-0" />
               {webhookText(webhook).text}
             </p>
@@ -347,7 +347,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
             {busy ? "処理中…" : "コードを発行"}
           </button>
           {message && (
-            <p className={`mt-2 text-[11px] font-bold ${message.ok ? "text-accent" : "text-crimson-300"}`}>{message.text}</p>
+            <p className={`mt-2 text-[11px] font-bold ${message.ok ? "text-mint-400" : "text-crimson-300"}`}>{message.text}</p>
           )}
 
           {partners && partners.length > 0 && (
@@ -397,7 +397,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
                         type="button"
                         onClick={() => void markPaid(p)}
                         disabled={busy}
-                        className="pressable rounded-lg bg-accent/15 px-2.5 py-1 text-[11px] font-black text-accent ring-1 ring-accent disabled:opacity-40"
+                        className="pressable rounded-lg bg-white/[0.12] px-2.5 py-1 text-[11px] font-black text-fg disabled:opacity-40"
                       >
                         {confirmPaid === p.id ? `${yen(p.balance.payable)} を振込済みにする` : "振込済みにする"}
                       </button>
@@ -431,7 +431,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
                     onClick={() => void toggle(p)}
                     disabled={busy}
                     className={`pressable rounded-lg px-2.5 py-1.5 text-[11px] font-black disabled:opacity-40 ${
-                      p.active ? "bg-surface-2 text-fg-2" : "bg-accent/15 text-accent"
+                      p.active ? "bg-surface-2 text-fg-2" : "bg-white/[0.10] text-fg"
                     }`}
                   >
                     {p.active ? "停止" : "再開"}

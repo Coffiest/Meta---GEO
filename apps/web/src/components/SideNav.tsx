@@ -17,9 +17,8 @@ export interface SideNavItem {
  * ウィンドウ幅を変えたその場で自動的にモバイル/PCのレイアウトが切り替わる
  * (JSのUA判定はしない = SSRとクライアントで表示がズレない)。
  */
-/* 現在地はアクセント面で示す。アクセント面の上の文字は必ず on-accent(黒) ―
-   白は #00AEBB に対して 2.25:1 で読めない。 */
-const ACTIVE_CLASS = "bg-accent text-on-accent shadow-glow-sm";
+/* 現在地は明るい面で示す。ティールは主役のボタンのために取っておく。 */
+const ACTIVE_CLASS = "bg-surface-2 text-fg";
 const INACTIVE_CLASS = "text-fg-2 hover:bg-white/[0.06] hover:text-fg";
 
 export function SideNav({
@@ -81,7 +80,7 @@ export function TopNav({ items, activeKey }: { items: SideNavItem[]; activeKey: 
       {items.map((item) => {
         const active = activeKey === item.key;
         const cls = `pressable flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-bold transition-colors ${
-          active ? "bg-surface-2 text-accent" : "text-fg-2 hover:bg-white/[0.06] hover:text-fg"
+          active ? "bg-surface-2 text-fg" : "text-fg-2 hover:bg-white/[0.06] hover:text-fg"
         }`;
         const inner = (
           <>

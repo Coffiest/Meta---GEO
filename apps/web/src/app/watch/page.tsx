@@ -108,7 +108,7 @@ export default function WatchPage() {
         </div>
         <h1 className="mt-2 text-[34px] font-black leading-[1.08] tracking-tight">
           {live ? t("watch.titleLive") : t("watch.titleIdle")}
-          <span className="text-accent">.</span>
+          <span className="text-fg-3">.</span>
         </h1>
         <p className="mt-3 text-[13.5px] leading-relaxed text-n-9">
           {live ? t("watch.leadLive") : t("watch.leadIdle")}
@@ -126,7 +126,7 @@ export default function WatchPage() {
             className="mt-7 space-y-3"
           >
             {live.isFinalTable && (
-              <div className="rounded-2xl border-[1.5px] border-accent bg-accent/10 px-4 py-3 text-center text-[13px] font-black text-fg">
+              <div className="rounded-2xl bg-surface-2 px-4 py-3 text-center text-[13px] font-black text-fg">
                 {t("watch.finalTable")}
               </div>
             )}
@@ -147,7 +147,7 @@ export default function WatchPage() {
                   <span className="truncate text-[19px] font-black tracking-tight text-fg">
                     {live.chipLeader.displayName}
                   </span>
-                  <span className="shrink-0 text-[13px] font-bold tabular-nums text-accent">
+                  <span className="shrink-0 text-[13px] font-bold tabular-nums text-fg">
                     {live.chipLeader.bbStack.toLocaleString()} BB
                   </span>
                 </p>

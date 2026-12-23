@@ -242,7 +242,7 @@ export function PlayerDetailModal({
                 type="button"
                 onClick={() => setColor(null)}
                 className={`pressable ml-1 flex h-7 items-center rounded-full border px-3 text-[11px] font-bold ${
-                  color === null ? "border-line-strong text-fg" : "border-line text-fg-3"
+                  color === null ? "border-transparent bg-fg text-canvas" : "border-transparent bg-white/[0.12] text-fg-2"
                 }`}
               >
                 なし
@@ -280,7 +280,7 @@ export function PlayerDetailModal({
                 onClick={handleToggleBlock}
                 disabled={blockBusy || !accessToken}
                 className={`pressable flex-1 rounded-xl border py-2.5 text-[12px] font-bold disabled:opacity-50 ${
-                  blocked ? "border-line-strong bg-surface-2 text-fg" : "border-line text-fg-2"
+                  blocked ? "border-transparent bg-fg text-canvas" : "border-transparent bg-white/[0.12] text-fg"
                 }`}
               >
                 {blockBusy ? "処理中…" : blocked ? "ブロック解除" : "この相手をブロック"}
@@ -293,7 +293,7 @@ export function PlayerDetailModal({
                     setReportSent(false);
                   }}
                   disabled={!accessToken}
-                  className="pressable flex-1 rounded-xl border border-line py-2.5 text-[12px] font-bold text-fg-2 disabled:opacity-50"
+                  className="pressable flex-1 rounded-xl py-2.5 text-[12px] font-bold text-fg-2 disabled:opacity-50 bg-white/[0.12]"
                 >
                   通報する
                 </button>
@@ -313,7 +313,7 @@ export function PlayerDetailModal({
                       type="button"
                       onClick={() => setReportReason(r)}
                       className={`pressable rounded-full border px-3 py-1.5 text-[11px] font-semibold ${
-                        reportReason === r ? "border-line-strong bg-surface-2 text-fg" : "border-line text-fg-3"
+                        reportReason === r ? "border-transparent bg-fg text-canvas" : "border-transparent bg-white/[0.12] text-fg-2"
                       }`}
                     >
                       {PLAYER_REPORT_REASON_LABEL[r]}
@@ -332,7 +332,7 @@ export function PlayerDetailModal({
                   <button
                     type="button"
                     onClick={() => setReporting(false)}
-                    className="pressable flex-1 rounded-lg border border-line py-2 text-[12px] font-semibold text-fg-2"
+                    className="pressable flex-1 rounded-lg py-2 text-[12px] font-semibold text-fg-2 bg-white/[0.12]"
                   >
                     キャンセル
                   </button>

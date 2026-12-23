@@ -64,7 +64,7 @@ export function AppShareCard() {
           aria-label="Instagramでシェア"
           className="pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-0 text-fg"
         >
-          {igCopied ? <Icon name="check" className="h-4 w-4 text-accent" /> : <Icon name="logo-instagram" className="h-4 w-4" />}
+          {igCopied ? <Icon name="check" className="h-4 w-4 text-fg-2" /> : <Icon name="logo-instagram" className="h-4 w-4" />}
         </button>
       </div>
     </div>

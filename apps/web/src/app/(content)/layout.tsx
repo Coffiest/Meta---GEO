@@ -27,23 +27,23 @@ export default function ContentLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col text-fg">
       <header className="glass-header sticky top-0 z-30">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-5 py-3">
-          <Link href="/" className="text-[12px] font-black uppercase tracking-[0.22em] text-accent">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
+          <Link href="/" className="shrink-0 whitespace-nowrap text-[12px] font-black uppercase tracking-[0.1em] text-fg-2">
             POKER ART
           </Link>
-          <nav className="flex items-center gap-1">
+          <nav className="flex items-center">
             {NAV.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
-                className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-n-9 transition-colors hover:bg-n-2 hover:text-fg"
+                className="whitespace-nowrap rounded-full px-2 py-3 text-[12px] font-semibold text-n-9 transition-colors hover:bg-n-2 hover:text-fg"
               >
                 {n.label}
               </Link>
             ))}
             <Link
               href="/"
-              className="ml-1 rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-black text-on-accent transition-transform pressable"
+              className="ml-1 shrink-0 whitespace-nowrap rounded-full bg-accent px-4 py-3 text-[12px] font-black text-on-accent transition-transform pressable"
             >
               プレイ
             </Link>
@@ -53,9 +53,9 @@ export default function ContentLayout({ children }: { children: ReactNode }) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-16 border-t border-line bg-canvas">
+      <footer className="mt-16 border-t border-line">
         <div className="mx-auto max-w-2xl px-5 py-10">
-          <div className="text-[11px] font-black uppercase tracking-[0.22em] text-accent">Poker ART（ポーカーアート）</div>
+          <div className="text-[11px] font-black uppercase tracking-[0.22em] text-fg-3">Poker ART（ポーカーアート）</div>
           <p className="mt-2 max-w-lg text-[12px] leading-relaxed text-fg-2">
             ROIとインマネ率を使った純粋なトナメの実力を競う、競技ポーカーアプリ。エクスプロイト版のGTO、それが「GEO」。棋譜解析で自分のプレイを振り返ろう。
             <br />

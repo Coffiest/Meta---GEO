@@ -26,11 +26,9 @@ import { loadTrainerSession } from "./lesson/trainerSession";
 import { GAME_TYPE_LABEL, RRRatingCard, RuleLabel, displayRating, type RRRatingData, type TournamentHistoryPoint } from "./RRRatingCard";
 import { AppShareCard } from "./AppShareCard";
 import { FeedbackCard } from "./FeedbackCard";
-import { ShareCampaignButton } from "./ShareCampaign";
 import { InviteCouponCard } from "./InviteCouponCard";
 import { PlayerDetailModal } from "./PlayerDetailModal";
 import { PushOptInCard } from "./PushOptInCard";
-import { EliteTierCards, type EliteInfo } from "./EliteTierCards";
 import { FriendMatchButton } from "./friend/FriendMatch";
 import type { PrivateIntent } from "@/lib/privateRoom";
 import { fetchGeoAccess } from "@/lib/geoApi";
@@ -175,9 +173,7 @@ function GameStartButton({
   const { t } = useI18n();
   const [devMttOpen, setDevMttOpen] = useState(devMtt);
 
-  // 縁取り→塗りつぶしボタン(出典: uiverse.io by reshades、配色をアクセント1色へ
-  // 差し替え。詳細はglobals.cssの.line-fill-btnコメント参照)。押している間(:active)だけ
-  // 反応するCSSに任せ、Framer MotionのwhileTapは使わない(二重に動くのを避ける)。
+  // ホームの主役。ティールの塗りはこの1つだけ(globals.css の .hero-btn)。
   return (
     <>
       <motion.div
@@ -191,15 +187,15 @@ function GameStartButton({
           type="button"
           onClick={() => onJoin("sng")}
           aria-label={t("play.enter")}
-          className="line-fill-btn flex w-full items-center gap-4 px-5 py-4 text-left"
+          className="hero-btn flex w-full items-center gap-4 px-5 py-6 text-left"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[19px] font-black leading-none tracking-[-0.02em]">Play</span>
-            <span className="mt-1.5 block text-[12px] font-bold uppercase tracking-[0.08em] opacity-70">
+            <span className="block text-[26px] font-black leading-none tracking-[-0.03em]">Play</span>
+            <span className="mt-1.5 block text-[12px] font-bold uppercase tracking-[0.04em] opacity-80">
               Sit &amp; Go (6-Max) · {t("play.buyIn")} 1,000
             </span>
           </span>
-          <EnterArrow className="line-fill-arrow h-5 w-5 shrink-0" />
+          <EnterArrow className="h-5 w-5 shrink-0" />
         </button>
       </motion.div>
 
@@ -284,7 +280,7 @@ function TabHeader({ eyebrow, title, command }: { eyebrow: string; title: string
         </div>
         <h1 className="mt-1.5 text-[34px] font-black leading-none tracking-tight text-fg">
           {title}
-          <span className="term-cursor bg-accent" aria-hidden="true" />
+          <span className="term-cursor bg-fg-3" aria-hidden="true" />
         </h1>
       </motion.div>
     </motion.div>
@@ -381,7 +377,7 @@ function TournamentHistoryRow({
         <p className="truncate text-[15px] font-bold text-fg">
           {GAME_TYPE_LABEL[point.gameType] ?? point.gameType}
           {point.finishPosition != null && (
-            <span className="ml-2 text-[13px] font-black text-accent">{t("result.place", { n: point.finishPosition })}</span>
+            <span className="ml-2 text-[13px] font-black text-fg-2">{t("result.place", { n: point.finishPosition })}</span>
           )}
         </p>
         <p className="mt-0.5 truncate text-[12px] text-fg-2 tabular-nums">
@@ -1074,7 +1070,7 @@ export function Lobby({
   // リーダーボードでタップされたプレイヤー(スタッツ詳細モーダルを開く対象)。
   const [lbTapped, setLbTapped] = useState<{ userId: string; displayName: string; avatarKey: string | null } | null>(null);
   const [stats, setStats] = useState<PlayerStats | null>(null);
-  const [elite, setElite] = useState<EliteInfo | null>(null);
+  const [elite, setElite] = useState<{ frame: "silver" | "gold" | null } | null>(null);
   const [rrRating, setRRRating] = useState<RRRatingData | null>(null);
   const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryPoint[] | null>(null);
   const [reviewTournamentId, setReviewTournamentId] = useState<string | null>(null);
@@ -1170,11 +1166,11 @@ export function Lobby({
       .catch(() => {});
   }, [accessToken]);
 
-  // High Roller / Super High Roller の参加資格と、自分のアイコンの枠。
+  // 自分のアイコンの枠(資格者の銀・金)。卓のボタンはホームから外した(オーナー指示 2026-12-23)。
   useEffect(() => {
     if (!accessToken) return;
     fetch(`${SERVER_URL}/api/lobby/elite`, { headers: { authorization: `Bearer ${accessToken}` } })
-      .then((res) => (res.ok ? (res.json() as Promise<EliteInfo>) : null))
+      .then((res) => (res.ok ? (res.json() as Promise<{ frame: "silver" | "gold" | null }>) : null))
       .then((json) => json && setElite(json))
       .catch(() => {});
   }, [accessToken]);
@@ -1231,7 +1227,7 @@ export function Lobby({
   ];
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Header
         left={<HeaderLogo />}
         widthClass="max-w-3xl lg:max-w-none"
@@ -1259,15 +1255,15 @@ export function Lobby({
             type="button"
             onClick={() => onJoin(activeGameKey)}
             aria-label={`${t("lobby.resume.title")} ${t("lobby.resume.cta")}`}
-            className="group flex w-full items-center gap-3 rounded-2xl bg-n-4 px-4 py-3 text-left text-white shadow-e2 ring-1 ring-accent/30 pressable"
+            className="group flex w-full items-center gap-3 rounded-2xl bg-n-4 px-4 py-3 text-left text-white shadow-e2 pressable"
           >
-            <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/15">
-              <Icon name="play" className="h-4 w-4 text-accent-hi" />
+            <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.10]">
+              <Icon name="play" className="h-4 w-4 text-fg-2" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
                 <span className="text-[13px] font-bold">{t("lobby.resume.title")}</span>
-                <span className="rounded-full bg-surface/80 px-2 py-[1px] text-[10px] font-bold tracking-wide text-accent-hi">
+                <span className="rounded-full bg-surface/80 px-2 py-[1px] text-[10px] font-bold tracking-wide text-fg-2">
                   {t("lobby.resume.away")}
                 </span>
               </span>
@@ -1297,10 +1293,7 @@ export function Lobby({
             <TabHeader command="./poker-art --boot" eyebrow="System online" title="Home" />
 
             <GameStartButton onJoin={onJoin} devMtt={searchParams.get("mtt") === "dev"} />
-            <div data-tour="elite">
-              <EliteTierCards elite={elite} onJoin={(key) => onJoin(key)} />
-            </div>
-            {/* フレンド対戦(6桁のコードで友達と遊ぶ卓)。Play / High Roller と同じ意匠(オーナー指示)。 */}
+            {/* フレンド対戦(6桁のコードで友達と遊ぶ卓)。主役は Play なので、こちらは無彩色の面にする(オーナー指示)。 */}
             {onFriend && <FriendMatchButton onEnter={onFriend} />}
 
             {/* ブラウザのタブで開いている間だけ出る「ホーム画面に追加」の案内
@@ -1308,10 +1301,6 @@ export function Lobby({
             <InstallAppCard />
 
             <PushOptInCard accessToken={accessToken} />
-
-            {/* Xでシェアしてゴールド GET(オーナー指示)。遊ぶ入口(Play・High Roller・Friend Match)の並びから外し、
-                案内のカードと同じ段に置く(主役のボタンが埋もれないように)。1人1回、付与済みなら出さない。 */}
-            {accessToken && <ShareCampaignButton accessToken={accessToken} />}
 
             <div data-tour="rating">
             <RRRatingCard
@@ -1337,7 +1326,7 @@ export function Lobby({
 
             <div className="pt-1">
               <p className="mt-1.5 text-center text-[10px] tabular-nums text-fg-3">
-                <span className="text-accent">{"$ "}</span>
+                <span className="text-fg-3">{"$ "}</span>
                 poker-art --version {APP_VERSION} · Coffiest · © 2026 Poker ART{" "}
                 <span className="whitespace-nowrap">· Powered by Runner Runner</span>
                 <span className="term-cursor bg-fg-3" style={{ width: 5, height: 10, verticalAlign: "-1px" }} aria-hidden="true" />
@@ -1367,8 +1356,8 @@ export function Lobby({
                       各列の下の小さい補足に回し、タップで従来どおり説明モーダルを開ける。 */}
                   <AnimatedCard delay={0.06}>
                     <div className="flex items-center gap-3 border-b border-line pb-4">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15">
-                        <Icon name="coins" className="h-5 w-5 text-accent" />
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.10]">
+                        <Icon name="coins" className="h-5 w-5 text-fg-2" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-[13px] font-bold text-fg">{t("lobby.sec.profit")}</p>
@@ -1443,11 +1432,10 @@ export function Lobby({
                       オーラは常時ごく薄く出す(タッチ端末にhoverは無いため)。 */}
                   <AnimatedCard delay={0.18}>
                     <div className="relative -m-4 overflow-hidden rounded-[20px] p-4">
-                      <div className="pointer-events-none absolute -top-20 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-accent/10 blur-3xl" />
 
                       <div className="relative flex items-center gap-3 border-b border-line pb-4">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15">
-                          <Icon name="graph-up" className="h-5 w-5 text-accent" />
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.10]">
+                          <Icon name="graph-up" className="h-5 w-5 text-fg-2" />
                         </div>
                         <div className="min-w-0">
                           <p className="text-[13px] font-bold text-fg">{t("lobby.sec.trend")}</p>
@@ -1574,7 +1562,7 @@ export function Lobby({
                           transition={{ duration: 0.3, delay: Math.min(i * 0.03, 0.45) }}
                           style={{ ["--row-inset" as string]: "78px" }}
                           className={`list-row flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left ${
-                            isYou ? "bg-accent/10" : ""
+                            isYou ? "bg-white/[0.08]" : ""
                           }`}
                         >
                           <div className="w-6 text-center text-sm font-bold tabular-nums text-n-10">{i + 1}</div>
@@ -1583,7 +1571,7 @@ export function Lobby({
                             <div className="text-sm text-fg truncate">
                               {row.displayName}
                               {row.rating != null && <span className="ml-1 text-[11px] tabular-nums text-fg-3">({row.rating})</span>}
-                              {isYou && <span className="text-accent text-[10px] ml-1">{t("lobby.you")}</span>}
+                              {isYou && <span className="text-fg-3 text-[10px] ml-1">{t("lobby.you")}</span>}
                             </div>
                             <div className="text-[10px] text-n-9 tabular-nums">{t("lobby.nTournaments", { n: row.tournamentsPlayed })}</div>
                           </div>
@@ -1690,7 +1678,7 @@ export function Lobby({
                                       {new Date(h.playedAt).toLocaleString("ja-JP", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
                                     </span>
                                     <span className="rounded bg-white/[0.08] px-1.5 py-[1px] text-[11px] font-semibold text-fg">{h.position}</span>
-                                    {h.isFavorite && <Icon name="star" filled className="h-3 w-3 text-accent" />}
+                                    {h.isFavorite && <Icon name="star" filled className="h-3 w-3 text-fg-2" />}
                                     {/* 収支はカードと同じ段に置くと、7枚並んだとき狭い端末で重なる。日時の段の右端に置く。 */}
                                     <span className={`ml-auto shrink-0 text-[13px] font-bold tabular-nums ${signedClass(h.deltaChips)}`}>{label}</span>
                                   </div>
@@ -1843,7 +1831,7 @@ export function Lobby({
               onClick={() => setShowGeoToast(false)}
               className="flex max-w-[360px] items-center gap-3 rounded-2xl border border-n-5 bg-n-4 px-4 py-3 text-left shadow-e3"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.10] text-fg">
                 {/* データベースアイコン(絵文字禁止のためSVG) */}
                 <Icon name="db" className="h-4 w-4" />
               </span>

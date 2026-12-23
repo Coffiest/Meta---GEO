@@ -79,7 +79,7 @@ export function BlindStructureSheet({
         <div className="mb-3 flex items-start justify-between">
           <div className="min-w-0">
             <h2 className="text-lg font-black tracking-tight text-fg">{gameLabel ?? "トーナメント"}</h2>
-            <p className="text-[10px] font-black uppercase tracking-[0.28em] text-accent">LEVEL {lv}</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.28em] text-fg-3">LEVEL {lv}</p>
           </div>
           <button onClick={onClose} className="pressable shrink-0 text-[12px] font-semibold text-fg-2">
             閉じる
@@ -88,7 +88,7 @@ export function BlindStructureSheet({
 
         {/* 大きなカウントダウン */}
         <div className="text-center">
-          <span className="block font-black tabular-nums leading-none text-accent" style={{ fontSize: "clamp(64px, 22vw, 104px)" }}>
+          <span className="block font-black tabular-nums leading-none text-fg" style={{ fontSize: "clamp(64px, 22vw, 104px)" }}>
             {clock}
           </span>
         </div>
@@ -122,7 +122,7 @@ export function BlindStructureSheet({
           </div>
         ) : tournamentInfo?.isFinalTable ? (
           <div className="mt-4">
-            <span className="rounded-full bg-accent px-3 py-1 text-[11px] font-black tracking-widest text-on-accent">FINAL TABLE</span>
+            <span className="rounded-full bg-fg px-3 py-1 text-[11px] font-black tracking-widest text-canvas">FINAL TABLE</span>
           </div>
         ) : tournamentInfo?.registrationClosed ? (
           <div className="mt-4">
@@ -132,13 +132,13 @@ export function BlindStructureSheet({
 
         {/* PLAYERS / AVERAGE */}
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-line-strong px-3 py-2.5 text-center">
+          <div className="rounded-xl bg-white/[0.06] px-3 py-2.5 text-center">
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-fg-3">Players</p>
             <p className="text-[22px] font-black tabular-nums leading-tight text-fg">
               {tournamentInfo ? `${tournamentInfo.remaining} / ${tournamentInfo.total}` : "—"}
             </p>
           </div>
-          <div className="rounded-xl border border-line-strong px-3 py-2.5 text-center">
+          <div className="rounded-xl bg-white/[0.06] px-3 py-2.5 text-center">
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-fg-3">Average</p>
             <p className="text-[22px] font-black tabular-nums leading-tight text-fg">
               {tournamentInfo ? tournamentInfo.averageStack.toLocaleString() : "—"}
@@ -193,9 +193,9 @@ export function BlindStructureSheet({
                     {standings.map((s) => (
                       <li
                         key={s.userId}
-                        className="flex items-center gap-2 rounded-xl border border-line-strong px-3 py-1.5"
+                        className="flex items-center gap-2 rounded-xl px-3 py-1.5 bg-white/[0.12]"
                       >
-                        <span className="w-6 shrink-0 text-[12px] font-black tabular-nums text-accent">{s.rank}</span>
+                        <span className="w-6 shrink-0 text-[12px] font-black tabular-nums text-fg">{s.rank}</span>
                         <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-fg">{s.displayName}</span>
                         <span className="shrink-0 text-[13px] font-black tabular-nums text-fg">
                           {s.bbStack.toLocaleString()}
@@ -232,14 +232,14 @@ export function BlindStructureSheet({
                     {tournamentInfo.prizePool.map((p) => (
                       <li key={p.place} className="flex items-center justify-between px-3 py-2.5">
                         <span className="text-[13px] font-black text-fg">{p.place}位</span>
-                        <span className="text-[14px] font-black tabular-nums text-accent">{p.amount.toLocaleString()}</span>
+                        <span className="text-[14px] font-black tabular-nums text-fg">{p.amount.toLocaleString()}</span>
                       </li>
                     ))}
                   </ul>
                 ) : tournamentInfo?.prizePoolTotal ? (
-                  <div className="rounded-2xl border border-line-strong px-4 py-5 text-center">
+                  <div className="rounded-2xl bg-white/[0.06] px-4 py-5 text-center">
                     <p className="text-[10px] font-black uppercase tracking-[0.22em] text-fg-3">総額</p>
-                    <p className="mt-1 text-[34px] tracking-[-0.02em] font-black tabular-nums leading-none text-accent">
+                    <p className="mt-1 text-[34px] tracking-[-0.02em] font-black tabular-nums leading-none text-fg">
                       {tournamentInfo.prizePoolTotal.toLocaleString()}
                     </p>
                     <p className="mt-2 text-[11px] text-fg-3">レジクローズ時に順位別ペイアウトが確定します。</p>
@@ -279,7 +279,7 @@ export function BlindStructureSheet({
                     {BLIND_STRUCTURE.map((row) => (
                       <tr
                         key={row.level}
-                        className={`border-t border-n-3 ${row.level === lv ? "text-accent font-black" : "text-n-9"}`}
+                        className={`border-t border-n-3 ${row.level === lv ? "bg-white/[0.10] text-fg font-black" : "text-fg-3"}`}
                       >
                         <td className="py-1.5">{row.level === lv ? `▶ ${row.level}` : row.level}</td>
                         <td className="text-right py-1.5">{row.smallBlind.toLocaleString()}</td>

@@ -87,7 +87,7 @@ function ScoreRing({ score }: { score: number | null }) {
         <span className="text-[48px] font-black leading-none tracking-[-0.05em] text-fg tabular-nums">
           {shown === null ? "—" : shown}
         </span>
-        <span className="mt-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-accent">GTOスコア</span>
+        <span className="mt-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-fg-3">GTOスコア</span>
       </div>
     </div>
   );
@@ -410,7 +410,7 @@ export function TournamentReviewModal({
                   <Icon name="refresh" className="h-4 w-4" />
                   局後検討
                   {subStatus?.active ? (
-                    <span className="ml-1 rounded-full bg-accent px-2 py-[2px] text-[10px] font-bold text-on-accent">
+                    <span className="ml-1 rounded-full bg-fg px-2 py-[2px] text-[10px] font-bold text-canvas">
                       {subStatus.status === "referral" ? "招待特典" : "使い放題"}
                     </span>
                   ) : subStatus ? (
@@ -471,7 +471,7 @@ export function TournamentReviewModal({
             <div className="mt-1 flex items-center gap-1.5">
               <p className="text-[13px] font-medium text-fg-2">総括レポート</p>
               {subStatus?.active ? (
-                <span className="rounded-full bg-accent px-2 py-[2px] text-[10px] font-bold text-on-accent">
+                <span className="rounded-full bg-fg px-2 py-[2px] text-[10px] font-bold text-canvas">
                   {subStatus.status === "referral" ? "招待特典で使い放題" : "使い放題"}
                 </span>
               ) : subStatus && !quota ? (

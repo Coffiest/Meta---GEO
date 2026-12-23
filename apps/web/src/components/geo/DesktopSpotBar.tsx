@@ -157,7 +157,7 @@ function PositionCard({
   return (
     <div
       className={`flex w-[132px] shrink-0 flex-col overflow-hidden rounded-lg shadow-e1 ${
-        active ? "bg-surface-2 ring-2 ring-inset ring-accent" : "bg-surface"
+        active ? "bg-surface-2 ring-2 ring-inset ring-fg" : "bg-surface"
       } ${item.state === "future" ? "opacity-40" : ""}`}
     >
       <button
@@ -167,7 +167,7 @@ function PositionCard({
         className={`flex items-center justify-between px-2.5 pb-1 pt-2 text-left ${decided ? "pressable" : ""}`}
         aria-label={decided ? `${item.position}の手番へ戻る` : item.position}
       >
-        <span className={`text-[12px] font-black tracking-[0.04em] ${active ? "text-accent" : "text-fg"}`}>{item.position}</span>
+        <span className={`text-[12px] font-black tracking-[0.04em] ${active ? "text-fg" : "text-fg-2"}`}>{item.position}</span>
       </button>
 
       <div className="flex flex-col pb-1.5">

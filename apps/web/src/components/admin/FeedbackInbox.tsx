@@ -52,7 +52,7 @@ function FeedbackPhoto({ id, passcode, accessToken }: { id: string; passcode: st
   if (!url) return <div className="h-20 w-20 animate-pulse rounded-lg bg-surface-2" />;
   return (
     <>
-      <button type="button" onClick={() => setBig(true)} className="pressable h-20 w-20 overflow-hidden rounded-lg border border-line">
+      <button type="button" onClick={() => setBig(true)} className="pressable h-20 w-20 overflow-hidden rounded-lg bg-white/[0.12]">
         {/* eslint-disable-next-line @next/next/no-img-element -- Blob の URL */}
         <img src={url} alt="" className="h-full w-full object-cover" />
       </button>
@@ -108,10 +108,10 @@ export function FeedbackInbox({ passcode, accessToken }: { passcode: string; acc
   return (
     <div className="mb-4 rounded-[20px] bg-surface p-4 shadow-e1">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2.5 text-left">
-        <Icon name="chat" className="h-4 w-4 shrink-0 text-accent" />
+        <Icon name="chat" className="h-4 w-4 shrink-0 text-fg-2" />
         <span className="flex-1 text-[13px] font-black text-fg">ご意見</span>
         {unread > 0 && (
-          <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-black tabular-nums text-on-accent">未読 {unread}</span>
+          <span className="rounded-full bg-fg px-2 py-0.5 text-[10px] font-black tabular-nums text-canvas">未読 {unread}</span>
         )}
         <Icon name="chevron-down" className={`h-4 w-4 text-fg-3 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
@@ -122,14 +122,14 @@ export function FeedbackInbox({ passcode, accessToken }: { passcode: string; acc
             <button
               type="button"
               onClick={() => setUnreadOnly(true)}
-              className={`pressable rounded-full px-3 py-1 text-[11px] font-bold ${unreadOnly ? "bg-accent/15 text-accent ring-1 ring-accent" : "bg-surface-2 text-fg-2"}`}
+              className={`pressable rounded-full px-3 py-1 text-[11px] font-bold ${unreadOnly ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"}`}
             >
               未読のみ
             </button>
             <button
               type="button"
               onClick={() => setUnreadOnly(false)}
-              className={`pressable rounded-full px-3 py-1 text-[11px] font-bold ${!unreadOnly ? "bg-accent/15 text-accent ring-1 ring-accent" : "bg-surface-2 text-fg-2"}`}
+              className={`pressable rounded-full px-3 py-1 text-[11px] font-bold ${!unreadOnly ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"}`}
             >
               すべて
             </button>
@@ -173,7 +173,7 @@ export function FeedbackInbox({ passcode, accessToken }: { passcode: string; acc
                   <button
                     type="button"
                     onClick={() => void markRead(f.id, !f.readAt)}
-                    className="pressable rounded-full border border-line px-2.5 py-1 font-bold text-fg-2"
+                    className="pressable rounded-full px-2.5 py-1 font-bold text-fg-2 bg-white/[0.12]"
                   >
                     {f.readAt ? "未読に戻す" : "既読にする"}
                   </button>
@@ -227,7 +227,7 @@ function GrantGoldButton({
       type="button"
       onClick={() => void grant()}
       disabled={state === "busy" || state === "done"}
-      className="pressable rounded-full bg-accent/15 px-2.5 py-1 font-bold text-accent ring-1 ring-accent disabled:opacity-50"
+      className="pressable rounded-full bg-white/[0.12] px-2.5 py-1 font-bold text-fg disabled:opacity-50"
     >
       {state === "done" ? "付与済み" : state === "error" ? "失敗(再試行)" : "ゴールド1週間を付与"}
     </button>

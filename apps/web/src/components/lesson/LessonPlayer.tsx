@@ -469,7 +469,7 @@ function useQuizView(
                 set("wrong");
               }
             }}
-            className="pressable-lg flex h-[60px] items-center justify-center rounded-2xl bg-surface-2 px-2 text-center text-[13px] font-bold leading-tight text-fg shadow-e1 ring-1 ring-accent/40"
+            className="pressable-lg flex h-[60px] items-center justify-center rounded-2xl bg-surface-2 px-2 text-center text-[13px] font-bold leading-tight text-fg shadow-e1"
           >
             {c}
           </button>

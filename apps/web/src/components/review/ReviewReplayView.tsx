@@ -33,7 +33,7 @@ import { Icon } from "@/components/Icon";
  */
 
 /** iOSのグループリスト背景(systemGroupedBackground)。 */
-export const SHEET_BG = "#071A19";
+export const SHEET_BG = "#111314";
 /** iOSのヘアライン分割線。 */
 export const HAIRLINE = "rgba(232,228,211,0.10)";
 
@@ -119,7 +119,7 @@ function ReplayMoveStrip({
         const current = idx === stepIndex;
         // 今の手はアクセントの「中」(背景 accent/15 + 下線)。
         const base = `pressable flex shrink-0 items-center gap-1 rounded-lg border-b-2 px-2 py-1.5 text-[13px] font-black tracking-[-0.01em] tabular-nums ${
-          current ? "border-accent bg-accent/15" : "border-transparent"
+          current ? "border-transparent bg-white/[0.14]" : "border-transparent"
         }`;
         if (s.type === "handStart") {
           return (
@@ -226,7 +226,6 @@ export function ReviewReplayView({
       className="table-bg fixed inset-0 z-[70] isolate flex flex-col overflow-hidden"
     >
       {/* 背景はプレイ画面と同じ(オーナー指示)。 */}
-      <div aria-hidden className="table-bg-grid pointer-events-none absolute inset-0 -z-10" />
       {/* すりガラスのナビゲーションバー */}
       <header className="glass-header shrink-0 flex items-center gap-2.5 px-4 pt-[calc(env(safe-area-inset-top)+10px)] pb-2.5">
         <motion.button
@@ -351,7 +350,7 @@ export function ReviewReplayView({
         <div className="relative mx-12 h-4">
           <div className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-white/10" />
           <div
-            className="absolute left-0 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-accent/60"
+            className="absolute left-0 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-fg-3"
             style={{ width: total > 1 ? `${(stepIndex / (total - 1)) * 100}%` : "0%" }}
           />
           {total > 1 &&
@@ -428,8 +427,8 @@ function LockedRafu({ notation, onUnlock }: { notation: string; onUnlock: () => 
           className="h-14 w-auto shrink-0 select-none"
           style={{ aspectRatio: "318 / 420" }}
         />
-        <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-surface-2 px-3 py-2">
-          <span className="mb-0.5 block text-[10px] font-black text-accent">{RAFU_SPEAKER.name}</span>
+        <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-2 px-3 py-2">
+          <span className="mb-0.5 block text-[10px] font-black text-fg-3">{RAFU_SPEAKER.name}</span>
           <span aria-hidden className="block select-none text-[12px] font-semibold leading-[1.6] text-fg blur-[5px]">
             {LOCKED_SAMPLE}
           </span>

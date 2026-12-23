@@ -69,10 +69,10 @@ export function ActiveUsersPanel({ passcode, accessToken }: { passcode: string; 
   return (
     <div className="mb-4 rounded-[20px] bg-surface p-4 shadow-e1">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2.5 text-left">
-        <Icon name="user-plus" className="h-4 w-4 shrink-0 text-accent" />
+        <Icon name="user-plus" className="h-4 w-4 shrink-0 text-fg-2" />
         <span className="flex-1 text-[13px] font-black text-fg">アクティブユーザー</span>
         {data && (
-          <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-black tabular-nums text-accent">
+          <span className="rounded-full bg-white/[0.10] px-2 py-0.5 text-[11px] font-black tabular-nums text-fg">
             {data.activeCount}人
           </span>
         )}

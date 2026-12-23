@@ -22,9 +22,9 @@ import type { ButtonHTMLAttributes, AnchorHTMLAttributes, ReactNode } from "reac
 
 /** 塗り/枠線/文字色の系統。役割で選ぶ(見た目で選ばない)。 */
 export type ButtonVariant =
-  /** 主要動線。アクセント(teal)塗り+on-accent文字+発光。1画面に原則1つ。 */
+  /** 主要動線。アクセント(teal)塗り+on-accent文字。1画面に原則1つ。 */
   | "primary"
-  /** 副次動線。ガラス面+fg文字。primaryと並べても competing しない。 */
+  /** 副次動線。無彩色の面+fg文字(枠線は使わない)。primaryと並べても competing しない。 */
   | "secondary"
   /** 強調動線。primaryと同じアクセント塗りだが発光を伴わない(並置時に主役を譲る)。 */
   | "accent"
@@ -32,7 +32,7 @@ export type ButtonVariant =
   | "danger"
   /** 枠なし。テキストリンク相当。閉じる/スキップ/補助操作。 */
   | "ghost"
-  /** 控えめな枠線。コピー等の常設サブ操作。secondaryより主張しない。 */
+  /** いちばん薄い無彩色の面。コピー等の常設サブ操作。secondaryより主張しない。 */
   | "quiet";
 
 /**
@@ -68,12 +68,12 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "border border-transparent bg-accent text-on-accent font-black shadow-glow",
-  secondary: "border border-line-strong bg-surface text-fg font-black",
+  secondary: "border border-transparent bg-white/[0.12] text-fg font-black",
   accent: "border border-transparent bg-accent text-on-accent font-black",
   danger: "border border-transparent bg-crimson-500 text-white font-black",
   // ghost だけは枠も塗りも持たない。高さを揃えるための padding だけ SIZES から受け取る。
   ghost: "border border-transparent bg-transparent text-fg-3 font-bold",
-  quiet: "border border-line bg-surface text-fg-2 font-semibold",
+  quiet: "border border-transparent bg-white/[0.08] text-fg-2 font-semibold",
 };
 
 const SIZES: Record<ButtonSize, string> = {

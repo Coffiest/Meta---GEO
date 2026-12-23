@@ -23,7 +23,7 @@ export function EmptyState({
       transition={{ duration: 0.4 }}
       className="flex flex-col items-center justify-center px-6 py-12 text-center"
     >
-      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-line-strong text-n-10">
+      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.08] text-n-10">
         <EmptyIcon name={icon} />
       </div>
       <p className="text-[15px] font-black tracking-tight text-fg">{title}</p>

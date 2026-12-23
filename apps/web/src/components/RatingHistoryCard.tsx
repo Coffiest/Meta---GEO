@@ -23,7 +23,7 @@ export function RatingHistoryCard({ history }: { history: TournamentHistoryPoint
   const x = (i: number) => (pts.length === 1 ? W / 2 : (i / (pts.length - 1)) * W);
   const y = (v: number) => H - ((v - min) / (max - min || 1)) * H;
   const d = pts.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const tone = diff > 0 ? "text-accent" : diff < 0 ? "text-[#e5484d]" : "text-fg-2";
+  const tone = diff > 0 ? "text-mint-400" : diff < 0 ? "text-[#e5484d]" : "text-fg-2";
   return (
     <motion.section
       initial={{ opacity: 0, y: 8 }}

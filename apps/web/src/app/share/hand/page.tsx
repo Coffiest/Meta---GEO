@@ -75,7 +75,7 @@ export default function ShareHandPage({ searchParams }: { searchParams: SP }) {
         justifyContent: "center",
         gap: "28px",
         padding: "40px 20px",
-        background: "#031211",
+        background: "#08090A",
         color: "#E8E4D3",
       }}
     >
@@ -105,7 +105,7 @@ export default function ShareHandPage({ searchParams }: { searchParams: SP }) {
             padding: "18px 24px",
             borderRadius: "16px",
             background: "#00AEBB",
-            color: "#031211",
+            color: "#08090A",
             fontSize: "18px",
             fontWeight: 900,
             textDecoration: "none",

@@ -126,7 +126,7 @@ export function RoomCodeChip({ code }: { code: string }) {
         <span className="block text-[9px] font-black tracking-[0.12em] text-fg-3">{t("friend.code")}</span>
         <span className="block text-[18px] font-black leading-none tabular-nums tracking-[0.12em] text-fg">{code}</span>
       </span>
-      <span className="relative grid h-8 w-8 place-items-center rounded-xl bg-accent/15 text-accent">
+      <span className="relative grid h-8 w-8 place-items-center rounded-xl bg-white/[0.10] text-fg">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span
             key={copied ? "done" : "copy"}
@@ -430,10 +430,10 @@ export function PrivateStandingsSheet({
           {standings.map((s) => (
             <li
               key={`${s.userId}-${s.place}`}
-              className={`list-row flex items-center gap-3 py-2.5 ${s.userId === room.youUserId ? "bg-accent/10" : ""}`}
+              className={`list-row flex items-center gap-3 py-2.5 ${s.userId === room.youUserId ? "bg-white/[0.08]" : ""}`}
               style={{ ["--row-inset" as string]: "84px" }}
             >
-              <span className={`w-9 shrink-0 text-right text-[15px] font-black tabular-nums ${s.place === 1 ? "text-accent" : "text-fg-2"}`}>
+              <span className={`w-9 shrink-0 text-right text-[15px] font-black tabular-nums ${s.place === 1 ? "text-fg" : "text-fg-3"}`}>
                 {t("friend.result.place", { n: s.place })}
               </span>
               <Avatar avatarKey={s.avatarKey} displayName={s.displayName} size={32} />

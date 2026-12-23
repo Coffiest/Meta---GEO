@@ -145,7 +145,7 @@ function NumberChips({
           type="button"
           onClick={() => onChange(String(n))}
           className={`pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums ${
-            value === String(n) ? "bg-accent/15 text-accent ring-1 ring-accent" : "bg-surface-2 text-fg-2"
+            value === String(n) ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"
           }`}
         >
           {n}
@@ -403,7 +403,7 @@ export function PromoCouponPanel({ passcode, accessToken }: { passcode: string; 
         <p className="mt-2 text-[10.5px] leading-relaxed text-fg-3">
           1人が同じコードを使えるのは1回だけです。「○ヶ月続けてくれたら初月無料」のような最低契約期間の縛りは付けられません(いつでも解約できる契約のため)。
         </p>
-        {message && <p className={`mt-2 text-[12px] font-bold ${message.ok ? "text-accent" : "text-crimson-300"}`}>{message.text}</p>}
+        {message && <p className={`mt-2 text-[12px] font-bold ${message.ok ? "text-mint-400" : "text-crimson-300"}`}>{message.text}</p>}
       </div>
 
       {/* 一覧 */}
@@ -437,7 +437,7 @@ export function PromoCouponPanel({ passcode, accessToken }: { passcode: string; 
                     </button>
                     <span
                       className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-black ${
-                        usable ? "bg-accent/15 text-accent" : "bg-surface-2 text-fg-2"
+                        usable ? "bg-white/[0.10] text-fg" : "bg-surface-2 text-fg-2"
                       }`}
                     >
                       {status}

@@ -636,7 +636,7 @@ export default function AdminPage() {
       <div className="mx-auto max-w-md px-4 pb-24 lg:max-w-5xl lg:px-8">
         <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+16px)] pb-4">
           <div>
-            <p className="text-[11px] font-black uppercase tracking-[0.08em] text-accent">Admin</p>
+            <p className="text-[11px] font-black uppercase tracking-[0.08em] text-fg-3">Admin</p>
             <h1 className="text-[28px] font-black leading-tight tracking-[-0.02em] text-fg">{ADMIN_TABS.find((t) => t.key === tab)?.label}</h1>
           </div>
           <Link href="/" className="text-[12px] font-bold text-n-9 underline underline-offset-2">
@@ -704,7 +704,7 @@ export default function AdminPage() {
             {/* GEO集計テーブル(GeoDecision)の再構築。既存ハンドを展開し終えるまでGEOは旧経路のまま。 */}
             <div className="mb-4 rounded-[20px] bg-surface p-4 shadow-e1">
               <div className="flex items-start gap-2.5">
-                <Icon name="db" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <Icon name="db" className="mt-0.5 h-4 w-4 shrink-0 text-fg-2" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-black text-fg">GEO集計テーブルの再構築</p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-n-9">
@@ -743,7 +743,7 @@ export default function AdminPage() {
                   type="button"
                   onClick={() => void startGeoBackfill(false)}
                   disabled={geoBackfillBusy || geoBackfill?.running}
-                  className="shrink-0 rounded-lg border border-line px-3 py-2 text-[12px] font-black text-fg-2 pressable disabled:opacity-40"
+                  className="shrink-0 rounded-lg px-3 py-2 text-[12px] font-black text-fg-2 pressable disabled:opacity-40 bg-white/[0.12]"
                 >
                   全件
                 </button>
@@ -753,7 +753,7 @@ export default function AdminPage() {
             {/* 研究用テーブル(DecisionFact)の作り直し。過去のハンドは思考時間・ICMが無いので、その列は空になる。 */}
             <div className="mb-4 rounded-[20px] bg-surface p-4 shadow-e1">
               <div className="flex items-start gap-2.5">
-                <Icon name="bar-chart" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <Icon name="bar-chart" className="mt-0.5 h-4 w-4 shrink-0 text-fg-2" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-black text-fg">研究用データの作り直し</p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-n-9">
@@ -794,7 +794,7 @@ export default function AdminPage() {
             {/* DB容量。どのテーブルがどれだけ増えているかを見て、容量プランの上限に近づく前に手を打つ。 */}
             <div className="mb-4 rounded-[20px] bg-surface p-4 shadow-e1">
               <div className="flex items-start gap-2.5">
-                <Icon name="layers" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <Icon name="layers" className="mt-0.5 h-4 w-4 shrink-0 text-fg-2" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-black text-fg">DB容量</p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-n-9">
@@ -833,7 +833,7 @@ export default function AdminPage() {
             {/* ポジション別の集まり具合。「UTGばかり集まる」の原因切り分け用。 */}
             <div className="mb-4 rounded-[20px] bg-surface p-4 shadow-e1">
               <div className="flex items-start gap-2.5">
-                <Icon name="bar-chart" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <Icon name="bar-chart" className="mt-0.5 h-4 w-4 shrink-0 text-fg-2" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-black text-fg">ポジション別の集まり具合</p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-n-9">
@@ -865,7 +865,7 @@ export default function AdminPage() {
                 <div className="mt-3 space-y-3">
                   {posStats.merged && posStats.merged.length > 0 && (
                     <div>
-                      <p className="mb-1 text-[11px] font-black text-accent">統合後(GEO データベースで使う単位)</p>
+                      <p className="mb-1 text-[11px] font-black text-fg">統合後(GEO データベースで使う単位)</p>
                       <div>
                         {posStats.merged.map((m) => (
                           <div key={m.position} className="flex items-baseline gap-2 border-b border-n-3 py-1.5 tabular-nums">
@@ -960,7 +960,7 @@ export default function AdminPage() {
             {/* ④⑨ SNSのトレンド収集とネガティブ検知。日次のGitHub Actionsが集めたものを見る。 */}
             <div className="mb-4 rounded-[20px] bg-surface p-4 shadow-e1">
               <div className="flex items-start gap-2.5">
-                <Icon name="bell" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <Icon name="bell" className="mt-0.5 h-4 w-4 shrink-0 text-fg-2" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-black text-fg">SNS・話題の監視</p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-n-9">
@@ -1044,7 +1044,7 @@ export default function AdminPage() {
                                   .then(() => loadTrends(passcode, onlyFlagged))
                                   .catch(() => setError("確認済みにできませんでした。"));
                               }}
-                              className="pressable shrink-0 rounded border border-line px-2 py-1 text-[10px] font-bold text-n-9"
+                              className="pressable shrink-0 rounded px-2 py-1 text-[10px] font-bold text-n-9 bg-white/[0.12]"
                             >
                               確認済み
                             </button>
@@ -1095,7 +1095,7 @@ export default function AdminPage() {
                     onClick={() => setPlanFilter(f.value)}
                     aria-pressed={on}
                     className={`pressable rounded-full px-3 py-1.5 text-[11px] font-black tabular-nums ${
-                      on ? "bg-n-4 text-white" : "border border-line text-fg-2"
+                      on ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
                     }`}
                   >
                     {f.label} {n}
@@ -1110,11 +1110,11 @@ export default function AdminPage() {
             {/* 結果リスト */}
             <div className="mt-4 space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
               {loading && users.length === 0 ? (
-                <div className="flex items-center justify-center rounded-2xl border border-line bg-canvas p-8">
+                <div className="flex items-center justify-center rounded-2xl bg-surface shadow-e0 p-8">
                   <Loader size="sm" />
                 </div>
               ) : users.length === 0 ? (
-                <p className="rounded-2xl border border-line bg-canvas p-8 text-center text-sm text-fg-2">
+                <p className="rounded-2xl bg-surface shadow-e0 p-8 text-center text-sm text-fg-2">
                   該当するプレイヤーがいません。
                 </p>
               ) : (
@@ -1168,7 +1168,7 @@ export default function AdminPage() {
                         <span
                           className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black ${
                             label.tone === "active"
-                              ? "bg-n-4 text-accent"
+                              ? "bg-n-4 text-fg"
                               : label.tone === "comp"
                               ? "bg-accent text-on-accent"
                               : "bg-n-2 text-fg-2"
@@ -1185,7 +1185,7 @@ export default function AdminPage() {
                           onChange={(e) => setGrantPlans((prev) => ({ ...prev, [u.id]: e.target.value as PlanKey }))}
                           disabled={busy}
                           aria-label="付与するプラン"
-                          className="rounded-full border border-line-strong bg-canvas px-3 py-1.5 text-[11px] font-black text-fg disabled:opacity-40"
+                          className="rounded-full px-3 py-1.5 text-[11px] font-black text-fg disabled:opacity-40 bg-white/[0.12]"
                         >
                           <option value="silver">シルバー</option>
                           <option value="gold">ゴールド</option>
@@ -1194,14 +1194,14 @@ export default function AdminPage() {
                         <button
                           onClick={() => void grant(u.id, "week", 1)}
                           disabled={busy}
-                          className="pressable rounded-full border border-line-strong px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors active:bg-canvas disabled:opacity-40"
+                          className="pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors disabled:opacity-40 bg-white/[0.12]"
                         >
                           1週間 無料
                         </button>
                         <button
                           onClick={() => void grant(u.id, "month", 1)}
                           disabled={busy}
-                          className="pressable rounded-full border border-line-strong px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors active:bg-canvas disabled:opacity-40"
+                          className="pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors disabled:opacity-40 bg-white/[0.12]"
                         >
                           1ヶ月 無料
                         </button>
@@ -1209,7 +1209,7 @@ export default function AdminPage() {
                           onClick={() => setCustomFor(customFor === u.id ? null : u.id)}
                           disabled={busy}
                           className={`pressable rounded-full px-3.5 py-1.5 text-[11px] font-black transition-colors disabled:opacity-40 ${
-                            customFor === u.id ? "bg-n-4 text-white" : "border border-line text-n-9 active:bg-canvas"
+                            customFor === u.id ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
                           }`}
                         >
                           期間を指定
@@ -1218,7 +1218,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => void revoke(u.id)}
                             disabled={busy}
-                            className="pressable rounded-full border border-crimson-500/40 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
+                            className="pressable rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
                           >
                             付与を取り消す
                           </button>
@@ -1227,7 +1227,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => void cancelStripe(u.id)}
                             disabled={busy}
-                            className="pressable rounded-full border border-crimson-500/40 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
+                            className="pressable rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
                           >
                             {confirmCancelFor === u.id ? "本当に解約する" : "Stripe契約を解約(剥奪)"}
                           </button>
@@ -1240,7 +1240,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => void setBan(u.id, false)}
                             disabled={busy}
-                            className="pressable rounded-full border border-line-strong px-3.5 py-1.5 text-[11px] font-black text-fg-2 disabled:opacity-40"
+                            className="pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg-2 disabled:opacity-40 bg-white/[0.12]"
                           >
                             BANを解除
                           </button>
@@ -1255,7 +1255,7 @@ export default function AdminPage() {
                             <button
                               onClick={() => void setBan(u.id, true)}
                               disabled={busy}
-                              className="pressable shrink-0 rounded-full border border-crimson-500/40 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 disabled:opacity-40"
+                              className="pressable shrink-0 rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 disabled:opacity-40"
                             >
                               {confirmBanFor === u.id ? "本当にBANする" : "BAN"}
                             </button>
@@ -1263,7 +1263,7 @@ export default function AdminPage() {
                         )}
                       </div>
                       {cardMsg?.userId === u.id && (
-                        <p className={`mt-2 text-[12px] font-bold ${cardMsg.ok ? "text-accent" : "text-crimson-300"}`}>{cardMsg.text}</p>
+                        <p className={`mt-2 text-[12px] font-bold ${cardMsg.ok ? "text-mint-400" : "text-crimson-300"}`}>{cardMsg.text}</p>
                       )}
 
                       {/* 任意期間の入力(N週間/Nヶ月) */}
@@ -1314,12 +1314,12 @@ export default function AdminPage() {
                           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-fg-3">GEOの利用</p>
                           <p className="text-[11px] font-bold text-n-9 tabular-nums">
                             インマネ {u.geoAccess.itmCount}回 ・{" "}
-                            <span className={u.geoAccess.level === "none" ? "text-fg-2" : "text-accent"}>
+                            <span className={u.geoAccess.level === "none" ? "text-fg-2" : "text-fg"}>
                               {GEO_LEVEL_LABEL[u.geoAccess.level]}
                             </span>
                           </p>
                         </div>
-                        <div className="mt-2 flex overflow-hidden rounded-full border border-line text-[11px] font-black">
+                        <div className="mt-2 flex overflow-hidden rounded-full bg-white/[0.08] text-[11px] font-black">
                           {GEO_OVERRIDE_OPTIONS.map((opt) => {
                             const selected = u.geoAccess.override === opt.value;
                             return (
@@ -1331,7 +1331,7 @@ export default function AdminPage() {
                                 disabled={busy}
                                 aria-pressed={selected}
                                 className={`pressable flex-1 px-2 py-1.5 transition-colors disabled:opacity-40 ${
-                                  selected ? "bg-accent/15 text-accent" : "text-fg-2"
+                                  selected ? "bg-white/[0.10] text-fg" : "text-fg-2"
                                 }`}
                               >
                                 {opt.label}
@@ -1356,7 +1356,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => void geoDelete(u.id)}
                             disabled={busy || u.geo.totalHands === u.geo.excludedHands}
-                            className="pressable rounded-full border border-crimson-500/40 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
+                            className="pressable rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
                           >
                             全部削除
                           </button>
@@ -1364,7 +1364,7 @@ export default function AdminPage() {
                             onClick={() => setGeoRangeFor(geoRangeFor === u.id ? null : u.id)}
                             disabled={busy}
                             className={`pressable rounded-full px-3.5 py-1.5 text-[11px] font-black transition-colors disabled:opacity-40 ${
-                              geoRangeFor === u.id ? "bg-n-4 text-white" : "border border-line text-n-9 active:bg-canvas"
+                              geoRangeFor === u.id ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
                             }`}
                           >
                             期間を指定して削除
@@ -1373,7 +1373,7 @@ export default function AdminPage() {
                             <button
                               onClick={() => void geoRestore(u.id)}
                               disabled={busy}
-                              className="pressable rounded-full border border-line-strong px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors active:bg-canvas disabled:opacity-40"
+                              className="pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors disabled:opacity-40 bg-white/[0.12]"
                             >
                               除外を全解除
                             </button>
@@ -1431,7 +1431,7 @@ export default function AdminPage() {
               <button
                 onClick={() => setLimit((n) => n + 200)}
                 disabled={loading}
-                className="pressable mt-3 w-full rounded-full border border-line py-2.5 text-[12px] font-bold text-fg-2 disabled:opacity-40"
+                className="pressable mt-3 w-full rounded-full py-2.5 text-[12px] font-bold text-fg-2 disabled:opacity-40 bg-white/[0.12]"
               >
                 さらに表示(残り {total - users.length}人)
               </button>

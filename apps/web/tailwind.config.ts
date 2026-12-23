@@ -110,9 +110,12 @@ const config: Config = {
         e2: "0 4px 16px -4px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(232 228 211 / 0.07)",
         e3: "0 12px 32px -8px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(232 228 211 / 0.08)",
         e4: "0 24px 64px -12px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(232 228 211 / 0.10)",
-        // アクセントの発光。1画面に1つだけ置く「主役」の合図として使う。
-        glow: "0 0 0 1px rgb(var(--accent) / 0.35), 0 10px 36px -8px rgb(var(--accent) / 0.45)",
-        "glow-sm": "0 0 16px -4px rgb(var(--accent) / 0.50)",
+        // アクセントの塗りのボタンの仕上げ。以前は色つきの光だったが、にじんで主役がぼやけるため、
+        // 上端の細い光と黒い落ち影だけにした(Apple の塗りのボタンと同じ考え方)。
+        glow: "inset 0 1px 0 rgb(255 255 255 / 0.28), 0 8px 20px -12px rgb(0 0 0 / 0.8)",
+        "glow-sm": "inset 0 1px 0 rgb(255 255 255 / 0.22)",
+        // 卓で手番の席だけに使う光。
+        turn: "0 0 0 1px rgb(var(--accent) / 0.45), 0 0 28px -4px rgb(var(--accent) / 0.60)",
         // プレイ画面(暗色)専用。座席の立体感。
         seat: "0 1px 2px rgb(0 0 0 / 0.45), 0 8px 24px -8px rgb(0 0 0 / 0.65)",
       },

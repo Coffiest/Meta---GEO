@@ -106,11 +106,11 @@ export function Onboarding({
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-canvas text-fg">
+    <div className="min-h-screen overflow-x-hidden text-fg">
       {/* 背景のごく淡いアクセントの光(ログイン画面と統一) */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
         <motion.div
-          className="absolute -top-40 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-accent-hi/20 blur-3xl"
+          className="absolute -top-40 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl"
           animate={reduce ? undefined : { scale: [1, 1.18, 1], opacity: [0.4, 0.7, 0.4] }}
           transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
         />
@@ -124,7 +124,7 @@ export function Onboarding({
           </motion.div>
 
           {/* ヒーローコピー */}
-          <motion.p variants={item} className="mt-9 text-[11px] font-bold tracking-[0.22em] uppercase text-accent">
+          <motion.p variants={item} className="mt-9 text-[11px] font-bold tracking-[0.22em] uppercase text-fg-3">
             {isFirstTime ? t("onb.step") : t("onb.profile")}
           </motion.p>
           <motion.h1 variants={item} className="mt-2 text-[34px] font-extrabold leading-[1.05] tracking-tight text-balance">
@@ -133,7 +133,7 @@ export function Onboarding({
                 {t("onb.heroLine1")}
                 <br />
                 {t("onb.heroLine2")}
-                <span className="text-accent">.</span>
+                <span className="text-fg-3">.</span>
               </>
             ) : (
               title
@@ -161,7 +161,7 @@ export function Onboarding({
               {/* ゆっくり回る破線のアクセントリング(注目を集める幾何モチーフ) */}
               <motion.svg
                 viewBox="0 0 108 108"
-                className="absolute inset-0 h-full w-full text-accent-hi"
+                className="absolute inset-0 h-full w-full text-fg-3"
                 animate={reduce ? undefined : { rotate: 360 }}
                 transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
               >
@@ -213,7 +213,7 @@ export function Onboarding({
                 );
               })}
             </div>
-            {!avatarKey && <p className="text-[12px] font-semibold text-accent">{t("onb.pickIcon")}</p>}
+            {!avatarKey && <p className="text-[12px] font-semibold text-fg-2">{t("onb.pickIcon")}</p>}
             {pickError && <p className="text-[12px] text-crimson-300">{pickError}</p>}
           </div>
 
@@ -274,7 +274,7 @@ export function Onboarding({
               {NEXT_UP_KEYS.map((key) => (
                 <span
                   key={key}
-                  className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold text-n-9"
+                  className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-n-9 bg-white/[0.12]"
                 >
                   {t(key)}
                 </span>

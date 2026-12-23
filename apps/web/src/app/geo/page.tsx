@@ -754,7 +754,7 @@ function GeoDatabase({
   // 面を透かすには、透かした先に見えるものが要る。沈んだ色のベタ塗りの上ではガラスの
   // 透け感が全く読めないので、地に環境光のにじみを焼き込む(globals.cssの.geo-backdrop)。
   return (
-    <div className="geo-backdrop min-h-screen">
+    <div className="min-h-screen">
       <div className="max-w-3xl lg:max-w-none mx-auto">
         <Header
           widthClass="max-w-3xl lg:max-w-none"
@@ -788,7 +788,7 @@ function GeoDatabase({
               key={k}
               type="button"
               onClick={() => setView(k)}
-              className={`pressable h-9 rounded-xl text-[13px] font-black ${view === k ? "bg-accent text-on-accent" : "text-fg-2"}`}
+              className={`pressable h-9 rounded-xl text-[13px] font-black ${view === k ? "bg-surface-3 text-fg shadow-e0" : "text-fg-2"}`}
             >
               {label}
             </button>
@@ -879,9 +879,9 @@ function GeoDatabase({
 
         {/* サンプル数が少ない(n<5000)実測ノードの注意書き。レンジ表自体は表示するが、統計的に不十分な旨を明示する。 */}
         {node && !node.isGto && node.sampleSize > 0 && node.sampleSize < 5000 && (
-          <div className="mt-1 flex items-start gap-2.5 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3">
-            <Icon name="warning" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-            <p className="text-[12px] leading-snug text-accent-hi">
+          <div className="mt-1 flex items-start gap-2.5 rounded-2xl bg-surface shadow-e0 px-4 py-3">
+            <Icon name="warning" className="mt-0.5 h-4 w-4 shrink-0 text-fg-2" />
+            <p className="text-[12px] leading-snug text-fg-2">
               このノードはサンプル数が少なめです（n={node.sampleSize.toLocaleString()}）。レンジ表として不十分なため、参考程度にご覧ください。
             </p>
           </div>
@@ -968,7 +968,7 @@ function GeoDatabase({
             href="/geo/research"
             className="pressable flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.10] text-fg">
               <Icon name="graph-up" className="h-[18px] w-[18px]" />
             </span>
             <span className="min-w-0 flex-1">
@@ -988,7 +988,7 @@ function GeoDatabase({
             onClick={() => setAdminGateOpen(true)}
             className="pressable cursor-pointer text-[11px] font-medium tracking-wide text-fg-3 transition-colors active:text-n-9"
           >
-            <span className="text-accent">{"$ "}</span>
+            <span className="text-fg-3">{"$ "}</span>
             poker-art --version {APP_VERSION} · © 2026 Poker ART{" "}
             <span className="whitespace-nowrap">· Powered by Runner Runner</span>
             <span className="term-cursor bg-fg-3" style={{ width: 4, height: 10, verticalAlign: "-1px" }} aria-hidden="true" />

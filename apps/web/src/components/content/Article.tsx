@@ -24,10 +24,10 @@ export function Article({
   return (
     <article className="mx-auto max-w-2xl px-5 py-10">
       <header className="mb-8">
-        <p className="text-[11px] font-black uppercase tracking-[0.22em] text-accent">{eyebrow}</p>
+        <p className="text-[11px] font-black uppercase tracking-[0.22em] text-fg-3">{eyebrow}</p>
         <h1 className="mt-2 flex flex-wrap items-baseline text-[28px] font-black leading-tight tracking-tight text-fg sm:text-[32px]">
           <BlurText text={title} animateBy="words" delay={90} />
-          <span className="text-accent">.</span>
+          <span className="text-fg-3">.</span>
         </h1>
         {lead && <p className="mt-3 text-[15px] leading-relaxed text-n-9">{lead}</p>}
         {updated && <p className="mt-3 text-[11px] text-fg-3">最終更新: {updated}</p>}

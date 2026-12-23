@@ -63,7 +63,7 @@ export function HeaderIconButton({
   href?: string;
 }) {
   const className =
-    "pressable relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-n-10";
+    "pressable relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-n-10";
   if (href) {
     return (
       <a href={href} aria-label={ariaLabel} className={className}>
@@ -86,9 +86,9 @@ export function PremiumHeaderButton() {
   const { openPricing } = usePricingSheet();
   return (
     <HeaderIconButton onClick={() => openPricing()} ariaLabel="プレミアム会員のプランを見る">
-      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] text-accent" aria-hidden>
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] text-fg" aria-hidden>
         <path d="M6 3h12l4 6-10 12L2 9z" fill="currentColor" />
-        <path d="M2 9h20M9 3l3 6 3-6M12 9v12" stroke="#031211" strokeWidth="1.2" fill="none" opacity="0.5" />
+        <path d="M2 9h20M9 3l3 6 3-6M12 9v12" stroke="#08090A" strokeWidth="1.2" fill="none" opacity="0.5" />
       </svg>
     </HeaderIconButton>
   );
@@ -122,7 +122,7 @@ export function TermPrompt({ command, className = "" }: { command: string; class
   const ms = termTypeMs(command);
   return (
     <div className={`flex items-center gap-1.5 font-mono text-[11px] text-fg-3 ${className}`}>
-      <span className="text-accent">$</span>
+      <span className="text-fg-3">$</span>
       <span
         className="term-type inline-block overflow-hidden whitespace-nowrap align-bottom"
         style={{ "--term-type-steps": command.length, animationDuration: `${ms}ms` } as React.CSSProperties}

@@ -56,7 +56,7 @@ const ACCENT = "#00AEBB";
 const ACCENT_HI = "#5FD3DC";
 const FG = "#E8E4D3";
 const FG_MUTED = "#8e8e93";
-const BG = "#031211";
+const BG = "#08090A";
 
 export async function GET(req: Request): Promise<ImageResponse> {
   const { searchParams } = new URL(req.url);

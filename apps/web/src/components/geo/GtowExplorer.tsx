@@ -243,7 +243,7 @@ export function GtowExplorer({
                     setStackOpen(false);
                   }}
                   className={`pressable h-11 rounded-xl text-[14px] font-black tabular-nums ${
-                    stack === s ? "bg-accent text-on-accent" : "bg-[#252528] text-[#e6e6e6]"
+                    stack === s ? "bg-fg text-canvas" : "bg-[#252528] text-[#e6e6e6]"
                   }`}
                 >
                   {s}bb

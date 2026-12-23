@@ -27,7 +27,7 @@ export function LessonTab({ accessToken }: { accessToken: string | undefined }) 
   }, []);
   return (
     <div>
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.05] p-1">
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
         {(
           [
             ["learn", "学ぶ"],
@@ -38,7 +38,7 @@ export function LessonTab({ accessToken }: { accessToken: string | undefined }) 
             key={k}
             type="button"
             onClick={() => setSub(k)}
-            className={`pressable h-10 rounded-xl text-[14px] font-black ${sub === k ? "bg-accent text-on-accent" : "text-fg-2"}`}
+            className={`pressable h-10 rounded-xl text-[14px] font-black ${sub === k ? "bg-surface-3 text-fg shadow-e0" : "text-fg-2"}`}
           >
             {label}
           </button>
@@ -81,11 +81,11 @@ function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
       <div className="glass-panel mb-5 rounded-3xl px-4 py-3.5">
         <div className="flex items-baseline justify-between">
           <span className="text-[13px] font-bold text-fg">
-            <span className="text-[22px] font-black tabular-nums text-accent">{done}</span>
+            <span className="text-[22px] font-black tabular-nums text-fg">{done}</span>
             <span className="text-fg-2"> / {available.length} レッスン完了</span>
           </span>
           {overview && !overview.unlimited && overview.remainingToday !== null && (
-            <span className="rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-bold tabular-nums text-accent">
+            <span className="rounded-full bg-white/[0.10] px-2.5 py-1 text-[11px] font-bold tabular-nums text-fg">
               今日あと {overview.remainingToday} レッスン
             </span>
           )}
@@ -112,7 +112,7 @@ function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
               {num !== undefined && (
                 <span
                   className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px] font-black tabular-nums ${
-                    readyCount > 0 ? "bg-accent text-on-accent" : "bg-white/[0.08] text-fg-3"
+                    readyCount > 0 ? "bg-white/[0.14] text-fg" : "bg-white/[0.08] text-fg-3"
                   }`}
                 >
                   {num}
@@ -132,13 +132,13 @@ function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
                     disabled={!ready}
                     onClick={() => void open(lesson)}
                     className={`flex w-full items-center gap-3 px-3 py-3 text-left ${
-                      ready ? "pressable bg-accent/[0.07]" : "cursor-default"
+                      ready ? "pressable bg-white/[0.04]" : "cursor-default"
                     } ${i > 0 ? "border-t border-white/[0.07]" : ""}`}
                   >
                     {/* 押せるものはアクセントの丸い再生ボタン、準備中は灰色の錠(押せる/押せないを色と形で分ける) */}
                     <span
                       className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
-                        ready ? "bg-accent text-on-accent shadow-glow-sm" : "bg-white/[0.05] text-fg-faint"
+                        ready ? "bg-white/[0.14] text-fg" : "bg-white/[0.05] text-fg-faint"
                       }`}
                     >
                       <Icon name={ready ? "play" : "lock"} className="h-4 w-4" />
@@ -147,15 +147,15 @@ function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
                       <span className={`block truncate text-[15px] font-bold ${ready ? "text-fg" : "text-fg-3"}`}>{lesson.title}</span>
                     </span>
                     {p && p.bestStars > 0 && (
-                      <span className="flex shrink-0 gap-0.5 text-accent" aria-label={`星${p.bestStars}`}>
+                      <span className="flex shrink-0 gap-0.5 text-fg" aria-label={`星${p.bestStars}`}>
                         {[0, 1, 2].map((k) => (
                           <Icon key={k} name="star" filled={k < p.bestStars} className="h-3.5 w-3.5" />
                         ))}
                       </span>
                     )}
-                    {p?.completed && <Icon name="check" className="h-5 w-5 shrink-0 text-accent" />}
+                    {p?.completed && <Icon name="check" className="h-5 w-5 shrink-0 text-fg-2" />}
                     {ready ? (
-                      <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-black text-accent">
+                      <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-black text-fg-2">
                         {p?.completed ? "もう一度" : "はじめる"}
                         <Icon name="chevron-right" className="h-4 w-4" />
                       </span>

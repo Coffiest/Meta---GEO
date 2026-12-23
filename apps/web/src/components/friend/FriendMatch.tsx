@@ -15,7 +15,7 @@ import {
 } from "@/lib/privateRoom";
 
 /**
- * ホームの「フレンド対戦」ボタン。意匠は Play / High Roller と全く同じ(オーナー指示)。
+ * ホームの「フレンド対戦」ボタン。主役の Play を立てるため、無彩色の面にする(オーナー指示 2026-12-23)。
  * 押すと下からシートが出て、「ルームを作成」「ルームに入室」を選ぶ。
  */
 export function FriendMatchButton({ onEnter }: { onEnter: (intent: PrivateIntent) => void }) {
@@ -33,13 +33,13 @@ export function FriendMatchButton({ onEnter }: { onEnter: (intent: PrivateIntent
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t("friend.title")}
-          className="line-fill-btn flex w-full items-center gap-4 px-5 py-4 text-left"
+          className="hero-btn hero-btn-plain flex w-full items-center gap-4 px-5 py-4 text-left"
         >
           <span className="min-w-0 flex-1">
             <span className="block text-[19px] font-black leading-none tracking-[-0.02em]">{t("friend.title")}</span>
-            <span className="mt-1.5 block truncate text-[12px] font-bold uppercase tracking-[0.08em] opacity-70">{t("friend.sub")}</span>
+            <span className="mt-1.5 block truncate text-[12px] font-bold uppercase tracking-[0.02em] text-fg-3">{t("friend.sub")}</span>
           </span>
-          <Icon name="arrow-right" className="line-fill-arrow h-5 w-5 shrink-0" />
+          <Icon name="arrow-right" className="h-5 w-5 shrink-0 text-fg-3" />
         </button>
       </motion.div>
       <AnimatePresence>
@@ -148,7 +148,7 @@ function ChoiceRow({ icon, title, desc, onClick }: { icon: "plus" | "group"; tit
       onClick={onClick}
       className="pressable-lg flex w-full items-center gap-3.5 rounded-2xl bg-white/[0.06] px-4 py-3.5 text-left ring-1 ring-inset ring-white/10"
     >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/15 text-accent">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.10] text-fg">
         <Icon name={icon} className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
