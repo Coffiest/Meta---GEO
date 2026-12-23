@@ -718,7 +718,7 @@ function GameScreen({
       <header className="relative flex items-center justify-between gap-2 px-3 pt-[calc(env(safe-area-inset-top)+4px)] pb-1.5 shrink-0">
         <button
           onClick={() => setStructureOpen(true)}
-          className="glass-panel pressable flex h-9 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-2xl px-2.5 text-left text-fg"
+          className="table-glass pressable flex h-9 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-full px-2.5 text-left text-fg"
         >
           <span className="shrink-0 text-[8px] font-black uppercase tracking-[0.18em] text-n-9 tabular-nums">
             LV{level?.level ?? "-"}

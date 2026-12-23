@@ -128,7 +128,7 @@ const BADGE_TONE_CLASS: Record<SeatBadgeTone, string> = {
   // 同時に満たす段を選んである(明るくすると文字が、暗くするとバッジが読めなくなる)。
   raise: "bg-crimson-600 text-white ring-line-strong",
   call: "bg-mint-700 text-white ring-line-strong",
-  fold: "bg-surface text-fg-3 ring-line",
+  fold: "table-glass text-fg-2 ring-transparent",
 };
 
 export interface SeatViewProps {
@@ -513,20 +513,19 @@ export function Seat({
             </div>
             {/* 名札。幅は席の幅を下限に、中身(点数表示の桁)に合わせて広がる。点数表示に切り替えても数字が枠からはみ出さない(オーナー指示)。 */}
             <div
-              className={`relative -mt-2 flex min-w-full flex-col items-center whitespace-nowrap rounded-[14px] px-2 pb-1.5 pt-2.5 text-center transition-[box-shadow] duration-200 ${
-                folded ? "bg-surface/80 border border-line-strong/30" : "glass-panel"
-              } ${isActingSeat ? "ring-1 ring-accent/60" : ""}`}
+              className="table-glass relative -mt-2 flex min-w-full flex-col items-center whitespace-nowrap rounded-[14px] px-2 pb-1.5 pt-2.5 text-center"
             >
+              {isActingSeat && <span aria-hidden className="turn-pulse" />}
               {/* 名前は小さく控えめに、スタックはいちばん大きく太く(卓で最も読む数字)。 */}
-              <div className={`${size === "lg" ? "text-[12px]" : "text-[10.5px]"} flex max-w-full items-baseline gap-1 font-medium leading-tight text-fg-2`}>
+              <div className={`${size === "lg" ? "text-[12px]" : "text-[10.5px]"} relative flex max-w-full items-baseline gap-1 font-semibold leading-tight text-fg`}>
                 <span className={`${size === "lg" ? "max-w-[96px]" : "max-w-[72px]"} truncate`}>{name}</span>
                 {/* chess.com と同じく、名前の横にレートを括弧で出す。 */}
-                {rating != null && <span className="shrink-0 tabular-nums text-fg-3">({rating})</span>}
+                {rating != null && <span className="shrink-0 tabular-nums text-fg-2">({rating})</span>}
               </div>
               {(() => {
                 const label = compactStack(stack, bigBlind, displayMode);
                 // 点数表示で桁が多いときだけ一段小さくして、席の幅に収める。
-                const cls = `${size === "lg" ? "text-[16px]" : "text-[14px]"} block font-black leading-none tracking-[-0.02em] text-fg tabular-nums`;
+                const cls = `${size === "lg" ? "text-[16px]" : "text-[14px]"} relative block font-black leading-none tracking-[-0.02em] text-fg tabular-nums`;
                 return onStackTap ? (
                   // 自席のスタックはタップでbb表示⇄点数表示を切り替えられる(卓上の全金額に反映)。
                   <button
@@ -542,17 +541,17 @@ export function Seat({
                 );
               })()}
               {hud && (
-                <div className="mt-1 flex gap-1.5 text-[9px] font-semibold leading-none tabular-nums text-fg-3">
+                <div className="relative mt-1 flex gap-1.5 text-[9px] font-semibold leading-none tabular-nums text-fg-2">
                   <span>
-                    VPIP <span className="text-fg-2">{Math.round(hud.vpip * 100)}</span>
+                    VPIP <span className="text-fg">{Math.round(hud.vpip * 100)}</span>
                   </span>
                   <span>
-                    PFR <span className="text-fg-2">{Math.round(hud.pfr * 100)}</span>
+                    PFR <span className="text-fg">{Math.round(hud.pfr * 100)}</span>
                   </span>
                 </div>
               )}
               {away && status !== "allIn" && (
-                <div className="flex items-center gap-1 text-[9px] font-bold text-fg-2">
+                <div className="relative flex items-center gap-1 text-[9px] font-bold text-fg-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-n-5" />
                   {t("seat.away")}
                 </div>
@@ -590,7 +589,7 @@ export function Seat({
                 initial={{ opacity: 0, scale: 0.6 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.6 }}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full glass-panel py-0.5 pl-0.5 pr-2.5 text-[12px] font-bold text-fg tabular-nums"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full table-glass py-0.5 pl-0.5 pr-2.5 text-[12px] font-bold text-fg tabular-nums"
               >
                 <ChipIcon size={17} />
                 {formatAmount(streetContribution, bigBlind, displayMode)}

@@ -59,7 +59,7 @@ export function BlindLevelBanner({
             animate={{ opacity: 1, scaleX: 1, scaleY: 1, y: 0, filter: "blur(0px)" }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, scaleX: 0.5, scaleY: 0.7, y: -10, filter: "blur(6px)" }}
             transition={reduce ? FADE : CAPSULE_SPRING}
-            className="pointer-events-auto mt-2 flex flex-col items-center rounded-full bg-black/70 px-5 py-2 shadow-e3 ring-1 ring-white/10 backdrop-blur-xl"
+            className="pointer-events-auto mt-2 flex flex-col items-center rounded-full glass-sheet px-5 py-2"
             aria-live="polite"
           >
             <span className="text-[11px] font-black uppercase tracking-[0.18em] text-fg-3">Blind Level Up</span>

@@ -720,6 +720,60 @@ textarea:focus-visible,
   position: absolute;
 }
 
+/* ── 卓の上のガラス ── ヘッダー・名札・ベット額・ポット(オーナー指示 2026-12-23: プレイ中も後ろを透かす)。
+   フェルトや等高線が透けて見える薄さにし、後ろを少し暗くして文字を読ませる。
+   発熱対策: ぼかしは小さい面にだけ弱く掛け、ぼかしの値そのものは動かさない。 */
+.table-glass {
+  background: rgb(17 19 20 / 0.4);
+  backdrop-filter: blur(5px) saturate(150%) brightness(0.78);
+  -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(0.78);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(232 228 211 / 0.2),
+    inset 0 1px 0.5px rgb(232 228 211 / 0.32),
+    inset 0 0 10px rgb(232 228 211 / 0.05),
+    0 6px 14px -6px rgb(0 0 0 / 0.55);
+}
+.table-bg .glass-bar {
+  background: rgb(26 28 30 / 0.36);
+  backdrop-filter: blur(5px) saturate(150%) brightness(1.3);
+  -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(1.3);
+}
+
+/* 手番の席の名札。ティールの面がゆっくり明滅する。動かすのは重ねた面の不透明度だけ(描き直しが起きない)。 */
+.turn-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: rgb(var(--accent) / 0.5);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(var(--accent)),
+    0 0 18px 2px rgb(var(--accent) / 0.75);
+  animation: turn-pulse 0.75s ease-in-out infinite alternate;
+}
+@keyframes turn-pulse {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-pulse {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .table-glass,
+  .table-bg .glass-bar {
+    background: rgb(var(--n-3));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 /* ── チェックボックス(レ点を描き進める) ───────────────────────────
    出典: uiverse.io by PriyanshuGupta28。
    ONになった瞬間にレ点のパスを stroke-dashoffset で描き進める。塗りの切り替えではなく
@@ -892,8 +946,8 @@ textarea:focus-visible,
   overflow: hidden;
   color: #fff;
   background-color: var(--af-bg);
-  /* 色ガラス。後ろがわずかに透ける(ぼかしは卓の発熱対策で付けない)。 */
-  background-color: color-mix(in srgb, var(--af-bg) 80%, transparent);
+  /* 色ガラス。後ろがわずかに透ける(ぼかしは下のバーが掛けている)。 */
+  background-color: color-mix(in srgb, var(--af-bg) 62%, transparent);
 }
 /* 押した瞬間に左端から塗りが広がる面。幅の transition なので、指を離せば同じ経路で戻る
    (往復の経路を対称にする、というきまりに沿う)。 */
@@ -950,7 +1004,7 @@ textarea:focus-visible,
    - 元は明るい地に黒い文字の前提なので、暗い面では光を弱める(--gb-l)。そのままだと文字が読めない。
    - 斜めの光の帯は文字の上ではなく下に敷く(同じく読みやすさのため)。
    - 元の外側の箱と影の要素は無くし、影は box-shadow にまとめる。1つの要素で済むので、どのボタンにも付けられる。
-   - 卓の画面では背景をぼかさない(常に動く画面なので発熱を避ける)。 */
+   - 卓の画面の下のバーの中では、バーと二重にぼかさない。 */
 @property --gb-rim {
   syntax: "<angle>";
   inherits: false;
@@ -1029,7 +1083,8 @@ textarea:focus-visible,
   backdrop-filter: blur(1px) brightness(2);
   -webkit-backdrop-filter: blur(1px) brightness(2);
 }
-.table-bg .glass-btn {
+/* 下のバーの中のボタンは、バー自身がもうぼかしているので重ねない。 */
+.table-bg .glass-bar .glass-btn {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }

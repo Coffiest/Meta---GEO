@@ -286,8 +286,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
 
   return createPortal(
     <motion.div
-      className="fixed inset-0 z-[80] flex flex-col overflow-hidden"
-      style={{ background: SHEET_BG }}
+      className="table-bg fixed inset-0 isolate z-[80] flex flex-col"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={FADE}
