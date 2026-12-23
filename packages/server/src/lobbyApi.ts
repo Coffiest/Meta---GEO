@@ -38,7 +38,7 @@ import { eliteFrameOf, qualifiesForTier } from "@meta-geo/engine";
 import { deleteAuthUser, verifyAccessToken, type VerifiedUser } from "./auth.js";
 import { geoAccessForVerified } from "./geoAccess.js";
 import { activeGames } from "./activeGames.js";
-import { touchPresence } from "./presence.js";
+import { playerPresence, touchPresence } from "./presence.js";
 import { liveStatus } from "./liveStatus.js";
 import {
   deletePushSubscription,
@@ -425,12 +425,27 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
       }
       const target = await prisma.user.findUnique({
         where: { id: targetUserId },
-        select: { id: true, displayName: true, avatarKey: true, isBot: true, rating: true },
+        select: {
+          id: true,
+          displayName: true,
+          avatarKey: true,
+          isBot: true,
+          rating: true,
+          lastLoginAt: true,
+          tournamentEntries: {
+            orderBy: { tournament: { createdAt: "desc" } },
+            take: 1,
+            select: { tournament: { select: { createdAt: true, finishedAt: true } } },
+          },
+        },
       });
       if (!target) {
         sendJson(res, 404, { error: "not found" });
         return true;
       }
+      // オンライン/最終ログインは、誰に対しても同じ規則で決める。
+      const lastPlayed = target.tournamentEntries[0]?.tournament;
+      const presence = playerPresence(target.id, [target.lastLoginAt, lastPlayed?.finishedAt ?? lastPlayed?.createdAt]);
       // 自動プレイヤーは擬似スタッツで通常プレイヤーと同じ形で応答する。
       // ここで404を返すと、応答の違いそのものが「相手が自動プレイヤーである」ことの手掛かりになる。
       if (target.isBot) {
@@ -442,7 +457,7 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
         synthetic.rrRating.totalRankedPlayers = rankedPlayers;
         // レートは自動の席も実際の値(同じ計算で動いている)。
         synthetic.rating = Math.round(target.rating);
-        sendJson(res, 200, synthetic);
+        sendJson(res, 200, { ...synthetic, ...presence });
         return true;
       }
       const [stats, rr, frames, tendencies] = await Promise.all([
@@ -460,6 +475,7 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
         stats: { ...stats, ...omitModelOnly(tendencies) },
         rrRating: rr,
         rating: Math.round(target.rating),
+        ...presence,
       });
       return true;
     }

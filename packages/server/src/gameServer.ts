@@ -20,6 +20,7 @@ import { decideStrongBotAction, randomPersona, type BotPersona } from "./botStra
 import { computeRevealedSeats, SHOWDOWN_REVEAL_STEP_MS, showdownOrder } from "./showdown.js";
 import { HandActionClock } from "./actionClock.js";
 import { activeGames } from "./activeGames.js";
+import { touchSeated } from "./presence.js";
 import { forgetPhaseScope, recordPhase, type ProgressPhase } from "./diagnostics.js";
 
 const NEXT_HAND_DELAY_MS = 3500;
@@ -1132,6 +1133,13 @@ export class TableSession implements GameSession {
     try {
       this.hand = this.tournament.startNextHand();
       this.clock = new HandActionClock();
+      // 接続が切れている人は「オンライン」に数えない。
+      touchSeated(
+        this.hand
+          .getPublicState()
+          .seats.filter((s) => !this.humansBySeat.has(s.seatIndex) || this.humansBySeat.get(s.seatIndex)?.socket)
+          .map((s) => s.playerId),
+      );
     } catch (err) {
       console.error(`[sng] beginNextHand failed (attempt ${attempt}):`, err);
       this.phase("nextHandFailed", {

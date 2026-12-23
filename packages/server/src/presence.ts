@@ -81,3 +81,35 @@ export async function presenceSnapshot(
     users,
   };
 }
+
+/**
+ * プレイヤー詳細に出す「オンライン / オフライン」と「最終ログイン」(オーナー指示 2026-12-23)。
+ *
+ * 誰に対しても同じ規則で決める(相手の種別で分岐しない):
+ *  - オンライン = 直近5分にアプリを開いていたか、卓に着いてハンドが配られた人。
+ *  - 最終ログイン = 見えた時刻・配られた時刻・保存済みの最終ログイン・最後に出たトーナメントのうち、いちばん新しいもの。
+ * 管理者画面の人数や /health の playing には影響しない(配られた記録は別に持つ)。
+ */
+const dealtAt = new Map<string, number>();
+
+/** ハンドが始まるたびに、配られた席の全員ぶん呼ぶ。 */
+export function touchSeated(userIds: Iterable<string>): void {
+  const now = Date.now();
+  for (const id of userIds) dealtAt.set(id, now);
+  if (dealtAt.size > 5000) for (const [id, at] of dealtAt) if (now - at > KEEP_MS) dealtAt.delete(id);
+}
+
+export interface PlayerPresence {
+  online: boolean;
+  /** ISO。記録が1つも無ければ null(画面は「--」)。 */
+  lastLoginAt: string | null;
+}
+
+export function playerPresence(userId: string, stored: (Date | null | undefined)[]): PlayerPresence {
+  const live = Math.max(seen.get(userId)?.lastSeenAt ?? 0, dealtAt.get(userId) ?? 0);
+  const last = Math.max(live, ...stored.map((d) => d?.getTime() ?? 0));
+  return {
+    online: live > 0 && Date.now() - live <= ACTIVE_WINDOW_MS,
+    lastLoginAt: last > 0 ? new Date(last).toISOString() : null,
+  };
+}

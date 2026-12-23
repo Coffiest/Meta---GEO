@@ -44,6 +44,7 @@ import { computeRevealedSeats, SHOWDOWN_REVEAL_STEP_MS, showdownOrder } from "./
 import { HandActionClock } from "./actionClock.js";
 import { forgetPhaseScope, recordPhase, type ProgressPhase } from "./diagnostics.js";
 import { activeGames } from "./activeGames.js";
+import { touchSeated } from "./presence.js";
 import { liveStatus } from "./liveStatus.js";
 
 const NEXT_HAND_DELAY_MS = 3000;
@@ -813,6 +814,13 @@ export class MttSession implements GameSession {
     try {
       rt.hand = mtt.startNextHandOnTable(tableId);
       rt.clock = new HandActionClock();
+      // 接続が切れている人は「オンライン」に数えない。
+      touchSeated(
+        mtt
+          .getTableOccupancy(tableId)
+          .map((o) => o.playerId)
+          .filter((id) => !this.humans.has(id) || this.humans.get(id)?.socket),
+      );
     } catch (err) {
       console.error(`[mtt] pumpTable failed on table ${tableId} (attempt ${attempt}):`, err);
       this.phase(tableId, "nextHandFailed", {

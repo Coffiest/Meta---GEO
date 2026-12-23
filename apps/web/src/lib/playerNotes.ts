@@ -68,6 +68,10 @@ export interface PublicPlayerProfile {
   rrRating: RRRatingSummary;
   /** レート(chess.com と同じ単位)。古いサーバーの応答には無い。 */
   rating?: number;
+  /** いまアプリを開いているか、卓に着いているか。古いサーバーの応答には無い(「--」で出す)。 */
+  online?: boolean;
+  /** 最終ログイン(ISO)。 */
+  lastLoginAt?: string | null;
 }
 
 // --- 自動プレイヤー用の擬似スタッツ ---
@@ -150,13 +154,16 @@ export async function fetchPlayerProfile(accessToken: string, userId: string): P
   return (await res.json()) as PublicPlayerProfile;
 }
 
-/** 自分が相手につけたメモ&マーキングを取得。 */
-export async function fetchPlayerNote(accessToken: string, userId: string): Promise<PlayerNote> {
-  const res = await fetch(`${SERVER_URL}/api/lobby/player-note?userId=${encodeURIComponent(userId)}`, {
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
-  if (!res.ok) return { color: null, note: "" };
-  return (await res.json()) as PlayerNote;
+/** 自分が相手につけたメモ&マーキングを取得。読めなければ null(空と区別する。空だと思って上書きすると、前のメモが消える)。 */
+export async function fetchPlayerNote(accessToken: string, userId: string): Promise<PlayerNote | null> {
+  try {
+    const res = await fetch(`${SERVER_URL}/api/lobby/player-note?userId=${encodeURIComponent(userId)}`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    return res.ok ? ((await res.json()) as PlayerNote) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** 複数相手のマーキング&メモをまとめて取得(テーブル上の全席のマーキング描画用)。 */
@@ -173,18 +180,22 @@ export async function fetchPlayerNotes(
   return (await res.json()) as Record<string, PlayerNote>;
 }
 
-/** メモ&マーキングを保存。 */
+/** メモ&マーキングを保存。保存できたら true。画面を閉じる途中でも届くよう keepalive で送る。 */
 export async function savePlayerNote(
   accessToken: string,
   targetUserId: string,
   color: PlayerNoteColor | null,
   note: string,
-): Promise<PlayerNote> {
-  const res = await fetch(`${SERVER_URL}/api/lobby/player-note`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ targetUserId, color, note }),
-  });
-  if (!res.ok) return { color, note };
-  return (await res.json()) as PlayerNote;
+): Promise<boolean> {
+  try {
+    const res = await fetch(`${SERVER_URL}/api/lobby/player-note`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ targetUserId, color, note }),
+      keepalive: true,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
