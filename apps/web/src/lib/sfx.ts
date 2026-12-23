@@ -11,6 +11,16 @@ export type SfxKind = "move" | "chip" | "fold" | "turn" | "win" | "end";
 let ctx: AudioContext | null = null;
 let unlocked = false;
 
+/** 音が鳴り終わったら音の装置を止める。動かしたままだと、無音でも端末が音声の処理を続けて電池を使う(発熱対策)。 */
+const IDLE_MS = 1500;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+function sleepWhenIdle(c: AudioContext): void {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (c.state === "running") void c.suspend().catch(() => undefined);
+  }, IDLE_MS);
+}
+
 function audio(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!ctx) {
@@ -25,13 +35,16 @@ if (typeof window !== "undefined") {
   // 音を出せる状態に戻す。1回だけでなく、触れるたびに確かめる(アプリを裏に回したり、
   // iPhone で最初の pointerdown が音の許可として数えられなかったりすると、止まったまま二度と鳴らなかった)。
   const unlock = () => {
+    if (!sfxEnabled()) return;
     const c = audio();
     if (c && c.state !== "running") void c.resume().catch(() => undefined);
+    if (c) sleepWhenIdle(c);
     unlocked = true;
   };
   for (const ev of ["pointerdown", "touchend", "click", "keydown"]) window.addEventListener(ev, unlock, { capture: true, passive: true });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && unlocked) unlock();
+    else if (document.visibilityState === "hidden" && ctx?.state === "running") void ctx.suspend().catch(() => undefined);
   });
 }
 
@@ -88,6 +101,7 @@ export function playSfx(kind: SfxKind): void {
   if (!sfxEnabled()) return;
   const c = audio();
   if (!c) return;
+  sleepWhenIdle(c);
   if (c.state !== "running") {
     // 止まっていたら戻してから鳴らす(戻せなければ鳴らさない)。
     void c

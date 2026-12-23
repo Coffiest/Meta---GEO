@@ -3,8 +3,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { mergeOpenRaiseByBucket, mergeOpenRaiseOptions, OPEN_RAISE_BUCKET, type HandClassMatrixResult, type TreeNode } from "@/lib/geoApi";
 import { handName } from "@/lib/trainer";
-import { OpponentRange } from "@/components/range/RangePair";
-import type { RangeView } from "@/lib/rangeView";
 import { bucketColor, bucketOrderIndex } from "./colors";
 import {
   CardChip,
@@ -121,10 +119,7 @@ export function GeoSolutionPanels({
   bucketLabels,
   mergeOpenRaise,
   positions,
-  opponents,
 }: {
-  /** 見比べる相手のレンジ(読み込み中は undefined)。 */
-  opponents: RangeView[] | undefined;
   node: TreeNode | null;
   matrix: HandClassMatrixResult | null;
   bucketLabels: Record<string, string>;
@@ -164,7 +159,7 @@ export function GeoSolutionPanels({
   const topPart = selParts.reduce<Part | null>((b, p) => (!b || p.frac > b.frac ? p : b), null);
 
   return (
-    <div className="grid gap-3 grid-cols-[minmax(0,1fr)] [grid-template-areas:'m'_'o'_'d'_'t'] lg:items-start lg:gap-4 lg:[grid-template-areas:'m_t'_'o_d'] lg:grid-cols-[minmax(0,1fr)_minmax(380px,520px)]">
+    <div className="grid gap-3 grid-cols-[minmax(0,1fr)] [grid-template-areas:'m'_'d'_'t'] lg:items-start lg:gap-4 lg:[grid-template-areas:'m_t'_'m_d'] lg:grid-cols-[minmax(0,1fr)_minmax(380px,520px)] lg:grid-rows-[auto_1fr]">
       {/* 右上: Overview / Table / Equity chart と Actions */}
       <div style={{ gridArea: "t" }}>
         <PanelTabs tabs={["Overview", "Table", "Equity chart"]} active={topTab} onPick={setTopTab} />
@@ -252,11 +247,6 @@ export function GeoSolutionPanels({
             );
           })}
         </div>
-      </div>
-
-      {/* 相手のレンジ(自分の表のすぐ下に並べて見比べる。オーナー指示) */}
-      <div style={{ gridArea: "o" }} className="lg:rounded-xl lg:bg-[#1b1b1d] lg:p-2">
-        <OpponentRange views={opponents} sel={hand} onPick={setHand} emptyText="この場面の、相手の集計はまだ無い。" />
       </div>
 
       {/* 右下: Hands / Summary / Filters / Blockers */}

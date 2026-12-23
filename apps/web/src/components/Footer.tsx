@@ -45,7 +45,7 @@ function TabButton({ item, active }: { item: FooterNavItem; active: boolean }) {
   const content = (
     <>
       <Icon name={item.icon} className="h-[22px] w-[22px]" />
-      <span className="text-[8.5px] font-semibold leading-none">{item.label}</span>
+      <span className={`text-[8.5px] font-semibold leading-none ${item.label.length > 9 ? "tracking-[-0.06em]" : ""}`}>{item.label}</span>
     </>
   );
   const className = `flex h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 transition-colors duration-300 ${

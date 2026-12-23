@@ -213,13 +213,9 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
 
   return (
     <div className="min-h-screen text-fg overflow-x-hidden">
-      {/* 背景のごく淡いアクセントの光。ゆっくり呼吸させて動きを添える(静けさは崩さない)。 */}
+      {/* 背景のごく淡い光。動かさない(無限に続く動きは、画面を閉じたあとも裏で回り続けて電池を使っていた)。 */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-        <motion.div
-          className="absolute -top-40 -right-28 h-80 w-80 rounded-full bg-white/[0.05] blur-3xl"
-          animate={reduce ? undefined : { scale: [1, 1.18, 1], opacity: [0.45, 0.75, 0.45] }}
-          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
-        />
+        <div className="absolute -top-40 -right-28 h-80 w-80 rounded-full bg-white/[0.03] blur-3xl" />
         <div className="absolute -bottom-40 -left-24 h-72 w-72 rounded-full bg-white/[0.03] blur-3xl" />
       </div>
 
@@ -496,17 +492,13 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
 
         {/* 流れるキーワード帯 */}
         <div className="relative mt-10 -mx-6 overflow-hidden border-y border-line py-2.5">
-          <motion.div
-            className="flex w-max gap-7 whitespace-nowrap px-6"
-            animate={reduce ? undefined : { x: ["0%", "-50%"] }}
-            transition={{ duration: 24, ease: "linear", repeat: Infinity }}
-          >
+          <div className={`flex w-max gap-7 whitespace-nowrap px-6 ${reduce ? "" : "keyword-marquee"}`}>
             {[...KEYWORDS, ...KEYWORDS].map((k, i) => (
               <span key={i} className="text-[11px] font-bold tracking-[0.28em] text-fg-3">
                 {k}
               </span>
             ))}
-          </motion.div>
+          </div>
         </div>
 
         {/* 機能インデックス(何ができるか) */}

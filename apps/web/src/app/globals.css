@@ -449,7 +449,7 @@ textarea:focus-visible,
 .chart-pulse-ring {
   transform-box: fill-box;
   transform-origin: center;
-  animation: chart-pulse-ring 1.8s cubic-bezier(0.16, 0.6, 0.4, 1) infinite;
+  animation: chart-pulse-ring 1.8s cubic-bezier(0.16, 0.6, 0.4, 1) 3 both;
 }
 
 /* ============================================================================
@@ -460,18 +460,16 @@ textarea:focus-visible,
    ============================================================================ */
 /* 見出し末尾やターミナルプロンプト末尾に置く、点滅する矩形カーソル。steps(1)でON/OFFを
    はっきり切り替える(フェードにしない方が端末らしい)。 */
-@keyframes term-cursor-blink {
-  0%, 45% { opacity: 1; }
-  50%, 95% { opacity: 0; }
-  100% { opacity: 1; }
-}
 .term-cursor {
   display: inline-block;
   width: 0.5rem;
   height: 1.6rem;
   border-radius: 1px;
   vertical-align: -0.28rem;
-  animation: term-cursor-blink 1.1s steps(1) infinite;
+}
+/* 点滅は components/effects/CursorBlink.tsx が html の印を付け外しして出す(無限アニメーションは発熱するので使わない)。 */
+html[data-blink] .term-cursor {
+  opacity: 0;
 }
 
 /* "$ コマンド"のタイプライター表示(TermPrompt)。全面モノスペースなので、文字数分の
@@ -655,13 +653,16 @@ textarea:focus-visible,
   position: relative;
   display: flex;
   border-radius: 1rem;
-  background: rgb(255 255 255 / 0.06);
-  backdrop-filter: blur(12px) saturate(170%);
-  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  /* iPhone のガラスと同じく、面はほぼ無色で、厚みは縁の光だけで見せる。後ろの絵は少し明るくして透かす。 */
+  background: linear-gradient(to bottom, rgb(232 228 211 / 0.07), rgb(232 228 211 / 0.02));
+  backdrop-filter: blur(0.8px) brightness(1.9);
+  -webkit-backdrop-filter: blur(0.8px) brightness(1.9);
   box-shadow:
-    inset 1px 1px 4px rgb(255 255 255 / 0.2),
-    inset -1px -1px 6px rgb(0 0 0 / 0.3),
-    0 4px 12px rgb(0 0 0 / 0.15);
+    inset 0 0 0 0.5px rgb(232 228 211 / 0.22),
+    inset 1px 1.5px 0.5px -0.5px rgb(255 255 255 / 0.55),
+    inset -1px -1.5px 0.5px -0.5px rgb(255 255 255 / 0.3),
+    inset 0 0 10px rgb(232 228 211 / 0.06),
+    0 6px 16px -4px rgb(0 0 0 / 0.4);
   overflow: hidden;
 }
 .glass-tabs > :not(.glass-tabs-glider) {
@@ -675,10 +676,13 @@ textarea:focus-visible,
   left: 0;
   z-index: 1;
   border-radius: inherit;
-  background: linear-gradient(135deg, rgb(192 192 192 / 0.16), rgb(224 224 224 / 0.42));
+  background: linear-gradient(to bottom, rgb(232 228 211 / 0.2), rgb(232 228 211 / 0.1));
   box-shadow:
-    0 0 18px rgb(192 192 192 / 0.22),
-    inset 0 0 10px rgb(255 255 255 / 0.22);
+    inset 0 0 0 0.5px rgb(232 228 211 / 0.3),
+    inset 1px 1.5px 0.5px -0.5px rgb(255 255 255 / 0.8),
+    inset -1px -1.5px 0.5px -0.5px rgb(255 255 255 / 0.4),
+    inset 0 0 8px rgb(232 228 211 / 0.1),
+    0 2px 8px rgb(0 0 0 / 0.25);
   transition:
     transform 0.5s cubic-bezier(0.37, 1.95, 0.66, 0.56),
     opacity 0.3s ease-in-out,
@@ -688,11 +692,12 @@ textarea:focus-visible,
 /* 画面の下に浮くメニュー。中身がこの下を流れるので、影を深くして浮かせる。 */
 .glass-tabs-float {
   border-radius: 1.65rem;
-  backdrop-filter: blur(10px) saturate(180%) brightness(0.6);
-  -webkit-backdrop-filter: blur(10px) saturate(180%) brightness(0.6);
+  backdrop-filter: blur(6px) saturate(180%) brightness(0.62);
+  -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(0.62);
   box-shadow:
-    inset 1px 1px 4px rgb(255 255 255 / 0.24),
-    inset -1px -1px 6px rgb(0 0 0 / 0.3),
+    inset 0 0 0 0.5px rgb(232 228 211 / 0.24),
+    inset 1px 1.5px 0.5px -0.5px rgb(255 255 255 / 0.55),
+    inset -1px -1.5px 0.5px -0.5px rgb(255 255 255 / 0.3),
     0 12px 32px -8px rgb(0 0 0 / 0.7);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -722,11 +727,10 @@ textarea:focus-visible,
 
 /* ── 卓の上のガラス ── ヘッダー・名札・ベット額・ポット(オーナー指示 2026-12-23: プレイ中も後ろを透かす)。
    フェルトや等高線が透けて見える薄さにし、後ろを少し暗くして文字を読ませる。
-   発熱対策: ぼかしは小さい面にだけ弱く掛け、ぼかしの値そのものは動かさない。 */
+   発熱対策: 対局中の画面では backdrop-filter を1枚も使わない。輪や明滅が動くたびに全部のぼかしが
+   計算し直され、端末が熱くなる(実際に起きた)。後ろは無地のフェルトと等高線なので、塗りの薄さだけで透けて見える。 */
 .table-glass {
-  background: rgb(17 19 20 / 0.4);
-  backdrop-filter: blur(5px) saturate(150%) brightness(0.78);
-  -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(0.78);
+  background: rgb(17 19 20 / 0.5);
   box-shadow:
     inset 0 0 0 0.5px rgb(232 228 211 / 0.2),
     inset 0 1px 0.5px rgb(232 228 211 / 0.32),
@@ -734,12 +738,12 @@ textarea:focus-visible,
     0 6px 14px -6px rgb(0 0 0 / 0.55);
 }
 .table-bg .glass-bar {
-  background: rgb(26 28 30 / 0.36);
-  backdrop-filter: blur(5px) saturate(150%) brightness(1.3);
-  -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(1.3);
+  background: rgb(26 28 30 / 0.5);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-/* 手番の席の名札。ティールの面がゆっくり明滅する。動かすのは重ねた面の不透明度だけ(描き直しが起きない)。 */
+/* 手番の席の名札。ティールの面がゆっくり明滅する。動かすのは重ねた面の不透明度だけ。 */
 .turn-pulse {
   position: absolute;
   inset: 0;
@@ -749,28 +753,13 @@ textarea:focus-visible,
   box-shadow:
     inset 0 0 0 1.5px rgb(var(--accent)),
     0 0 18px 2px rgb(var(--accent) / 0.75);
-  animation: turn-pulse 0.75s ease-in-out infinite alternate;
-}
-@keyframes turn-pulse {
-  from {
-    opacity: 0.12;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .turn-pulse {
-    animation: none;
-    opacity: 0.8;
-  }
+  /* 明滅は components/effects/TurnPulse.tsx。動きを減らす設定では、この濃さで止まる。 */
+  opacity: 0.8;
 }
 @media (prefers-reduced-transparency: reduce) {
   .table-glass,
   .table-bg .glass-bar {
     background: rgb(var(--n-3));
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 
@@ -1069,11 +1058,7 @@ textarea:focus-visible,
 .glass-btn:is([class*="bg-white/"], .bg-surface, .bg-surface-2, .bg-surface-3, .bg-n-4, .glass-panel, [class*="bg-[#252528]"]) {
   background-color: rgb(232 228 211 / 0.07);
 }
-.glass-btn,
-.hero-btn {
-  backdrop-filter: blur(2px) brightness(1.4);
-  -webkit-backdrop-filter: blur(2px) brightness(1.4);
-}
+/* 小さいボタンは数が多いので、ぼかしを掛けない(発熱対策)。塗りが薄いので後ろはそのまま透ける。 */
 /* 大きい面は、等高線がガラスの向こうに見えるよう、ぼかしを弱めて後ろを明るくする。 */
 .hero-btn {
   backdrop-filter: blur(0.6px) brightness(3);
@@ -1082,11 +1067,6 @@ textarea:focus-visible,
 .hero-btn-plain {
   backdrop-filter: blur(1px) brightness(2);
   -webkit-backdrop-filter: blur(1px) brightness(2);
-}
-/* 下のバーの中のボタンは、バー自身がもうぼかしているので重ねない。 */
-.table-bg .glass-bar .glass-btn {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 /* 黒い文字を載せるティールの面は、元の強さのまま(明るくなるほど文字は読みやすい)。 */
 .glass-btn.bg-accent,
@@ -1172,7 +1152,6 @@ textarea:focus-visible,
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-btn,
   .hero-btn {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -1436,5 +1415,15 @@ textarea:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .allin-tremble {
     animation: none;
+  }
+}
+
+/* ログイン画面の流れるキーワード帯。画面を閉じれば必ず止まるよう CSS で動かす。 */
+.keyword-marquee {
+  animation: keyword-marquee 24s linear infinite;
+}
+@keyframes keyword-marquee {
+  to {
+    transform: translateX(-50%);
   }
 }

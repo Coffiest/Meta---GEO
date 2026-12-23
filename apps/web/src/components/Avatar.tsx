@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { onTick } from "@/lib/ticker";
 import { animalFromSeed, animalOf, animalSrc } from "@/lib/animalAvatars";
 
-/** リングの再描画間隔(ms)。10fpsあれば秒読みのリングとして十分滑らかに見える。 */
-const RING_PAINT_INTERVAL_MS = 100;
+/** 輪を描き直す間隔(共通の時計の何回に1回か)。1秒に4回で、円弧は1回に約1px しか動かない。 */
+const RING_EVERY_TICKS = 2;
 
 /**
  * 残り持ち時間をアバターの周囲を一周する円弧で表現するリング(SunVy Poker方式)。
@@ -12,45 +13,37 @@ const RING_PAINT_INTERVAL_MS = 100;
  * 重要(端末の発熱対策): 以前はrequestAnimationFrameのたびにsetStateしていたため、
  * 手番が回っている間ずっと毎秒60回のReact再描画が走り、スマートフォンが異常に発熱していた。
  * 現在はReactのstateを一切使わず、ref経由でSVG属性とテキストを直接書き換える。
- * 更新も10fpsに間引く(見た目は変わらない)。
+ * requestAnimationFrame も回さない(書き換えなくても画面を毎秒60〜120回描き直させるため)。共通の時計に乗せる。
  */
 function CountdownRing({ endsAt, durationMs, size }: { endsAt: number; durationMs: number; size: number }) {
   const arcRef = useRef<SVGCircleElement | null>(null);
   const secondsRef = useRef<HTMLDivElement | null>(null);
-  const rafRef = useRef<number>(0);
 
   const stroke = 2.5;
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
 
   useEffect(() => {
-    let lastPaintAt = -Infinity;
     let lastSeconds = -1;
-    const tick = (ts: number) => {
-      const remaining = Math.max(0, endsAt - Date.now());
-      if (ts - lastPaintAt >= RING_PAINT_INTERVAL_MS) {
-        lastPaintAt = ts;
-        const fraction = durationMs > 0 ? Math.min(1, remaining / durationMs) : 0;
-        const color = fraction > 0.5 ? "#1fae70" : fraction > 0.2 ? "#f59e0b" : "#e5484d";
-        const arc = arcRef.current;
-        if (arc) {
-          arc.setAttribute("stroke-dashoffset", String(circumference * (1 - fraction)));
-          arc.setAttribute("stroke", color);
-        }
-        const seconds = Math.ceil(remaining / 1000);
-        const node = secondsRef.current;
-        if (node) {
-          if (seconds !== lastSeconds) {
-            node.textContent = String(seconds);
-            lastSeconds = seconds;
-          }
-          node.style.color = color;
-        }
+    return onTick((now, tick) => {
+      if (tick % RING_EVERY_TICKS !== 0) return;
+      const remaining = Math.max(0, endsAt - now);
+      const fraction = durationMs > 0 ? Math.min(1, remaining / durationMs) : 0;
+      const seconds = Math.ceil(remaining / 1000);
+      if (seconds === 0 && lastSeconds === 0) return;
+      const color = fraction > 0.5 ? "#1fae70" : fraction > 0.2 ? "#f59e0b" : "#e5484d";
+      const arc = arcRef.current;
+      if (arc) {
+        arc.setAttribute("stroke-dashoffset", String(circumference * (1 - fraction)));
+        arc.setAttribute("stroke", color);
       }
-      if (remaining > 0) rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
+      const node = secondsRef.current;
+      if (node) {
+        if (seconds !== lastSeconds) node.textContent = String(seconds);
+        node.style.color = color;
+      }
+      lastSeconds = seconds;
+    });
   }, [endsAt, durationMs, circumference]);
 
   const initialSeconds = Math.ceil(Math.max(0, endsAt - Date.now()) / 1000);

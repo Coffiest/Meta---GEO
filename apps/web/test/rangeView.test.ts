@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   actorsOf,
-  geoOpponentSpot,
   HAND_NAMES,
   opponentScenes,
   SCENE_STACK_FALLBACK,
@@ -70,24 +69,5 @@ describe("相手のレンジ(棋譜解析・レッスンの場面)", () => {
         expect(found.length, `${stack}/${scene}`).toBeGreaterThan(0);
         expect(found[0]!.cells.some((c) => c.length > 0), `${stack}/${scene}`).toBe(true);
       }
-  });
-});
-
-describe("相手の場面の選び方(GEO)", () => {
-  const order = ["UTG", "HJ", "CO", "BTN", "SB", "BB"];
-  const f = (position: string) => ({ position, bucket: "fold" });
-  const pre = [f("UTG"), f("HJ"), { position: "CO", bucket: "raise2-5" }, f("BTN"), f("SB"), { position: "BB", bucket: "call" }];
-  it("今の街の相手のベットを優先し、無ければ前の街へ戻る", () => {
-    expect(geoOpponentSpot("BB", [{ street: "preflop", line: pre.slice(0, 5) }], order, "raise2-5")).toEqual({
-      street: "preflop", line: pre.slice(0, 2), pos: "CO", take: "raise2-5",
-    });
-    const flop = [{ position: "BB", bucket: "checkOrCall" }, { position: "CO", bucket: "bet20-40" }];
-    expect(geoOpponentSpot("BB", [{ street: "preflop", line: pre }, { street: "flop", line: flop }], order, "x")).toMatchObject({ street: "flop", pos: "CO", take: "bet20-40" });
-    expect(geoOpponentSpot("BB", [{ street: "preflop", line: pre }, { street: "flop", line: [] }], order, "x")).toMatchObject({ street: "preflop", pos: "CO" });
-  });
-  it("誰も参加していなければ、オープンへの BB の対応", () => {
-    expect(geoOpponentSpot("CO", [{ street: "preflop", line: pre.slice(0, 2) }], order, "raise2-5")).toEqual({
-      street: "preflop", line: [...pre.slice(0, 2), { position: "CO", bucket: "raise2-5" }, f("BTN"), f("SB")], pos: "BB",
-    });
   });
 });

@@ -1209,9 +1209,9 @@ export function Lobby({
     { key: "home", label: "Home", icon: "home", onClick: () => setTab("home") },
     { key: "stats", label: "Stats", icon: "stats", onClick: () => setTab("stats") },
     { key: "history", label: "History", icon: "history", onClick: () => setTab("history") },
-    { key: "leaderboard", label: "Leaderboard", icon: "trophy", onClick: () => setTab("leaderboard") },
-    { key: "lesson", label: "Lesson", icon: "lesson", onClick: () => setTab("lesson") },
     { key: "database", label: "Database", icon: "db", href: "/geo" },
+    { key: "lesson", label: "Lesson", icon: "lesson", onClick: () => setTab("lesson") },
+    { key: "leaderboard", label: "Leaderboard", icon: "trophy", onClick: () => setTab("leaderboard") },
   ];
 
   return (

@@ -1,3 +1,4 @@
+import { CursorBlink } from "@/components/effects/CursorBlink";
 import { PricingSheetProvider } from "@/components/PricingSheet";
 import { CheckoutReturn } from "@/components/CheckoutReturn";
 import { TrialOfferPopup } from "@/components/TrialOfferPopup";
@@ -194,6 +195,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* 環境光。個々の部品ではなく空間そのものを発光させることで、テーマの「アート」を
             全画面に一度に効かせる。操作には干渉しない(pointer-events: none)。 */}
         <div className="aura" aria-hidden="true" />
+        <CursorBlink />
         {/* クローラー向けのブランド見出し。アプリ本体はクライアント描画でサーバーHTMLに本文が
             乗らないため、ブランド名(カナ・英字・大文字)と概要をサーバー描画のテキストとして必ず含める。
             視覚的には隠す(sr-only)がDOMには存在し、実体を正確に説明する正当なテキスト。 */}

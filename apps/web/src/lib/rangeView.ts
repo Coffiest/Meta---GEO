@@ -233,36 +233,3 @@ export function matrixRange(
 }
 
 const PASSIVE = new Set(["call", "checkOrCall"]);
-
-export type GeoOpponentSpot = {
-  street: "preflop" | "flop" | "turn" | "river";
-  /** その相手の決定の直前までの、この街の手順。 */
-  line: LineStep[];
-  pos: string;
-  /** 相手が選んだ行動。無ければ「これからの対応」。 */
-  take?: string;
-};
-
-/**
- * GEO の手順から、見比べる相手の決定を選ぶ。今の街で最後にベット・レイズした相手 → 今の街で最後に行動した相手 →
- * 前の街、の順に探す。誰も参加していなければ、自分がオープンしたときの BB の対応。
- */
-export function geoOpponentSpot(
-  me: string,
-  streets: { street: GeoOpponentSpot["street"]; line: LineStep[] }[],
-  preflopOrder: string[],
-  openBucket: string,
-): GeoOpponentSpot | null {
-  const folded = new Set(streets.flatMap((s) => s.line.filter((x) => x.bucket === "fold").map((x) => x.position)));
-  for (const { street, line } of [...streets].reverse()) {
-    const mine = line.map((s, i) => ({ ...s, i })).filter((s) => s.position !== me && !folded.has(s.position));
-    const hit = mine.filter((s) => !PASSIVE.has(s.bucket)).pop() ?? mine.pop();
-    if (hit) return { street, line: line.slice(0, hit.i), pos: hit.position, take: hit.bucket };
-  }
-  const now = streets[streets.length - 1];
-  const at = preflopOrder.indexOf(me);
-  const lastPos = preflopOrder[preflopOrder.length - 1];
-  if (!now || now.street !== "preflop" || at < 0 || !lastPos || lastPos === me) return null;
-  const between = preflopOrder.slice(at + 1, -1).map((position) => ({ position, bucket: "fold" }));
-  return { street: "preflop", line: [...now.line, { position: me, bucket: openBucket }, ...between], pos: lastPos };
-}

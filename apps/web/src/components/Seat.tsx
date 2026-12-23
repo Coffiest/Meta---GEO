@@ -1,5 +1,6 @@
 "use client";
 
+import { TurnPulse } from "@/components/effects/TurnPulse";
 import { formatEquity } from "@/lib/runoutEquity";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { CLASSIFICATION_META, type Classification } from "@/lib/classification";
@@ -281,7 +282,7 @@ export function Seat({
             animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
             exit={{ opacity: 0, scale: 0.9, x: "-50%" }}
             transition={SPRING_SNAPPY}
-            className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 w-max max-w-[170px] break-words rounded-[14px] border border-line-strong/[0.06] bg-surface/80 px-3 py-1.5 text-center text-[12px] font-semibold leading-[1.35] text-fg backdrop-blur-[6px] shadow-e3"
+            className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 w-max max-w-[170px] break-words rounded-[14px] border border-line-strong/[0.06] bg-surface/95 px-3 py-1.5 text-center text-[12px] font-semibold leading-[1.35] text-fg shadow-e3"
           >
             {chatBubble}
             {/* 尻尾: 本体と同じ白の菱形を回転して縁取り2辺+影で自然に接続する */}
@@ -515,7 +516,7 @@ export function Seat({
             <div
               className="table-glass relative -mt-2 flex min-w-full flex-col items-center whitespace-nowrap rounded-[14px] px-2 pb-1.5 pt-2.5 text-center"
             >
-              {isActingSeat && <span aria-hidden className="turn-pulse" />}
+              {isActingSeat && <TurnPulse />}
               {/* 名前は小さく控えめに、スタックはいちばん大きく太く(卓で最も読む数字)。 */}
               <div className={`${size === "lg" ? "text-[12px]" : "text-[10.5px]"} relative flex max-w-full items-baseline gap-1 font-semibold leading-tight text-fg`}>
                 <span className={`${size === "lg" ? "max-w-[96px]" : "max-w-[72px]"} truncate`}>{name}</span>

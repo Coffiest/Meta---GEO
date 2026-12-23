@@ -59,8 +59,9 @@
     - **タブの切り替え・フッターのメニュー・プラン選びは、すべて同じガラスの切り替え(オーナー支給の Uiverse「slimy-chipmunk-97」)。** 素材は `globals.css` の `.glass-tabs`、部品は `components/ui/SegmentedTabs.tsx`(自分で並べるときは `GlassGlider`)。その場限りの切り替えを新しく作らない。
     - **ポップアップはすべて `components/ui/Modal.tsx` の部品で作る(オーナー指示 2026-12-23。iOS と同じ見え方・動き)。** 下から出る `Sheet`(+`SheetHeader` / `SheetBody`。つまみを引く・外を押す・×・Esc で閉じる。`size="large"` はほぼ全画面)と、中央の小さい確認 `AlertDialog`。素材は `.glass-sheet`。その場限りの `fixed inset-0` のモーダルを新しく作らない。
     - 読み込みのトランプの輪(`Loader`)は小さくまとめる(札の幅 md 20px / lg 28px)。大きくしない。
-    - **プレイ中もガラスは後ろが透けて見えること(オーナー指示 2026-12-23)。** ヘッダー・名札・ベット額・ポットは `.table-glass`、下のバーは `.table-bg .glass-bar`。発熱対策として、ぼかしは小さい面に弱く(5px)だけ掛け、ぼかしの値は動かさない。
+    - **プレイ中もガラスは後ろが透けて見えること(オーナー指示 2026-12-23)。** ヘッダー・名札・ベット額・ポットは `.table-glass`、下のバーは `.table-bg .glass-bar`。透けさせるのは半透明の塗りだけで行い、**プレイ中の面に `backdrop-filter`(ぼかし)を付けない**(1か所が動くたびに全部のぼかしを計算し直し、端末が熱くなっていた)。
     - **手番の席(全員共通)の名札はティールに明滅させる(`.turn-pulse`。オーナー指示 2026-12-23)。** 動かすのは不透明度だけ。
+    - **発熱対策(オーナー指示 2026-12-23): ずっと続く動きを、CSS の `infinite`・framer-motion の `repeat: Infinity`・`requestAnimationFrame` の回しっぱなしで作らない。** 画面が毎秒60〜120回描き直される。続く動きは共通の時計 `lib/ticker.ts`(毎秒8回・裏では止まる)に乗せる(手番の明滅 `TurnPulse`・残り時間の輪・点滅カーソル `CursorBlink`)。framer-motion の `repeat: Infinity` は、画面を閉じたあとも裏で回り続ける不具合も起きた。音の装置(`lib/sfx.ts`)は鳴り終わったら止める。
     - `border border-line` だけのボタンを新しく作らない。
   - **ホームに置くボタンは Play(主役)と Friend Match(`.hero-btn-plain`)だけ(オーナー指示 2026-12-23)。** High Roller / Super High Roller / 「シェアしてゴールドをゲット！」のボタンは削除した。戻さない(サーバーの仕組みとアイコンの枠は残っている)。
   - アクセント面に乗せる文字は **ほぼ黒(`#08090A`、7.4:1)** にする。`#00AEBB` の上のアイボリーはコントラスト比 2.1:1 で不合格。
@@ -155,7 +156,7 @@ Ten Four Poker(トーナメント版)— TenFourPoker(tenfour-poker.com)を参�
 - ルールは「いつ出すか(when)/ 何を言うか(summary・body)/ バッジ(grade)」を持つ。サーバーが決定ごとに1件当てはめ(`packages/db/src/reviewStrategy.ts` の `attachArticles`)、画面は id で文章を引く。バッジの優先は **Notion > 知識ベース > GTO**。プリフロップのバッジ付きルールは `keepGto`(GTO の表がある局面では表を優先)。
 - md を書き換えたら `pnpm --filter @meta-geo/engine run knowledge` で生成物を作り直す(忘れるとテストが落ちる)。
 - **解説の言葉は `packages/engine/knowledge/terminology.md`(用語集)に揃える。** 「大1枚+小1枚」「つながらない」のような説明ではなく、「ハイ+ローのオフスート」「ツーギャッパー」のような日本語のポーカー用語で書く。用語集に無い言葉を使うなら先に用語集へ足す。
-- **レンジ表は、必ず自分と相手を上下に並べて同時に見せる(オーナー指示 2026-12-23。特訓・棋譜解析・レッスン・データベースのすべて)。** 部品は `components/range/RangePair.tsx`(自分の表が別にある所は `OpponentRange`)、中身を作るのは `lib/rangeView.ts` の1か所。相手がすでに行動していればその行動をした手だけ、まだ誰も参加していなければ自分のオープンへの対応(BB が先頭。席は切り替えられる)。マスの高さは2つの表が1画面に収まるように決める。片方だけの表を新しく作らない。
+- **レンジ表は、必ず自分と相手を上下に並べて同時に見せる(オーナー指示 2026-12-23。特訓・棋譜解析・レッスン)。** 部品は `components/range/RangePair.tsx`(自分の表が別にある所は `OpponentRange`)、中身を作るのは `lib/rangeView.ts` の1か所。相手がすでに行動していればその行動をした手だけ、まだ誰も参加していなければ自分のオープンへの対応(BB が先頭。席は切り替えられる)。マスの高さは2つの表が1画面に収まるように決める。片方だけの表を新しく作らない。**例外: データベースの画面(`/geo` の GTO・GEO)は、指定されたレンジだけを出す(オーナー指示 2026-12-23)。**
 - **解説の専門用語には点線の下線を引き、タップで意味を出す(オーナー指示 2026-10-22)。** 辞書は `apps/web/src/lib/reviewGlossary.ts`、描くのは `components/review/TermText.tsx`(吹き出し・「詳しく見る」の台詞・要点・本文)。同じ用語は文章ごとに最初の1回だけ。terminology.md に用語を足したら辞書にも足す(`test/reviewGlossary.test.ts` が落ちる)。解説に新しい専門用語を使うときも辞書に足す。
 - **GTO の評価が付かない局面(「解析の対象外」)の解説は `packages/engine/knowledge/spots.md`。** 局面ごとに「対象外になる条件」と既定の解説がある。どの決定にも必ず解説を出す(優先順: バレル/スポットの表 → 記事のルール → プリフロップの GTO の一般論 → Notion の知識 → spots.md)。
 - **15bb 以下・誰も参加していない局面のオープンは、パワーナンバーで格付けする(オーナー指示)。** 表と判定は `packages/engine/src/review/powerNumber.ts`(出典: poker-nyuumon.com/power-number)。有効M =(開始時のスタック ÷ その時点のポット[SB+BB+アンティ])× 後ろに控えている人数。有効M が表の数字より小さければオールイン、∞ はいつでも、空欄は有効M が 3 未満のときだけ。`attachPowerNumbers` が決定に載せ、`applyNotionGrades` が GTO・記事より優先して格付けを置き換える。画面は解説の「詳しく見る」に同じ数字・同じ色の表(`PowerNumberTable`。画像は使わず部品で描く)を出す。

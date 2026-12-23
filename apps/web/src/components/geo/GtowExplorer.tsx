@@ -1,7 +1,5 @@
 "use client";
 
-import { OpponentRange } from "@/components/range/RangePair";
-import { trainerOpponentRanges } from "@/lib/rangeView";
 import { AnimatePresence } from "framer-motion";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
@@ -320,7 +318,7 @@ export function GtowExplorer({
         </p>
       ) : (
         // スマホ: 表 → 内訳 → 行動の板 の縦並び(開いてすぐ表が見えるように。オーナー指示)。PC: GTO Wizard と同じく左に表、右に行動の板と内訳。表は画面の高さに収める。
-        <div className="grid gap-3 grid-cols-[minmax(0,1fr)] [grid-template-areas:'m'_'o'_'d'_'t'] lg:items-start lg:gap-4 lg:[grid-template-areas:'m_t'_'o_d'] lg:grid-cols-[minmax(0,1fr)_minmax(380px,520px)]">
+        <div className="grid gap-3 grid-cols-[minmax(0,1fr)] [grid-template-areas:'m'_'d'_'t'] lg:items-start lg:gap-4 lg:[grid-template-areas:'m_t'_'m_d'] lg:grid-cols-[minmax(0,1fr)_minmax(380px,520px)] lg:grid-rows-[auto_1fr]">
           {/* 行動の板(不透明の色の板。左上に行動、左下に頻度、右下にコンボ数)。見るためのもので押せない。行動は上の席の帯で選ぶ。 */}
           <div style={{ gridArea: "t" }}>
           <PanelTabs tabs={["Overview", "Table", "Equity chart"]} active={topTab} onPick={setTopTab} />
@@ -408,11 +406,6 @@ export function GtowExplorer({
               );
             })}
           </div>
-          </div>
-
-          {/* 相手のレンジ(自分の表のすぐ下に並べて見比べる。オーナー指示)。 */}
-          <div style={{ gridArea: "o" }} className="lg:rounded-xl lg:bg-[#1b1b1d] lg:p-2">
-            <OpponentRange views={trainerOpponentRanges(data!, pa, stack)} sel={hand} onPick={setHand} />
           </div>
 
           {/* 手札ごとの内訳(GTO Wizard の Hands / Summary)。表の手を押して選ぶ。 */}

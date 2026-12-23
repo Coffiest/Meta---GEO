@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { ANIMAL_AVATARS, animalKey } from "@/lib/animalAvatars";
 import { Avatar } from "./Avatar";
@@ -85,7 +85,6 @@ export function Onboarding({
   const [processing, setProcessing] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const reduce = useReducedMotion();
   const { t } = useI18n();
   // アイコン(絵か写真)は必須(オーナー指示。人型の共通アイコンは廃止)。
   const canSubmit = name.trim().length > 0 && !!avatarKey && !saving && !processing;
@@ -109,10 +108,8 @@ export function Onboarding({
     <div className="min-h-screen overflow-x-hidden text-fg">
       {/* 背景のごく淡いアクセントの光(ログイン画面と統一) */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-        <motion.div
+        <div
           className="absolute -top-40 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl"
-          animate={reduce ? undefined : { scale: [1, 1.18, 1], opacity: [0.4, 0.7, 0.4] }}
-          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
         />
       </div>
 
@@ -158,24 +155,13 @@ export function Onboarding({
               className="relative flex h-[108px] w-[108px] items-center justify-center transition-transform pressable"
               aria-label="アイコン画像を選択"
             >
-              {/* ゆっくり回る破線のアクセントリング(注目を集める幾何モチーフ) */}
-              <motion.svg
+              {/* 破線のアクセントリング(注目を集める幾何モチーフ) */}
+              <svg
                 viewBox="0 0 108 108"
                 className="absolute inset-0 h-full w-full text-fg-3"
-                animate={reduce ? undefined : { rotate: 360 }}
-                transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
               >
-                <circle
-                  cx="54"
-                  cy="54"
-                  r="52"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeDasharray="3 7"
-                  strokeLinecap="round"
-                />
-              </motion.svg>
+                <circle cx="54" cy="54" r="52" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 7" strokeLinecap="round" />
+              </svg>
               <Avatar avatarKey={avatarKey} displayName={name} size={84} />
               <div className="absolute -bottom-0.5 -right-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-n-4 text-white ring-2 ring-canvas">
                 <Icon name="folder" className="h-3.5 w-3.5" />
