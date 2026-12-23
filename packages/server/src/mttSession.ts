@@ -33,6 +33,7 @@ import {
   buildSeatAction,
   ensureBotUsers,
   scheduleStagedRunout,
+  chatLimit,
   sanitizeChatText,
   safeStringify,
   snapshotHandForDiag,
@@ -70,10 +71,10 @@ export const MTT_MIN_PLAYERS_TO_START = 4;
 export const MTT_TABLE_SEAT_COUNT = 6;
 export const MTT_BUY_IN = 2000;
 /**
- * チャットとタイムバンクは High Roller / Super High Roller の SNG だけ(オーナー確定仕様)。MTT には無い。
+ * 卓のチャットは全部の大会で使える(オーナー指示 2026-12-23)。タイムバンクは High Roller / Super High Roller の SNG だけ。
  * タイムバンクを止めるときは、自動プレイヤーの「延長して考える」演出も一緒に止める(人間と違いが出ないように)。
  */
-const MTT_CHAT = false;
+const MTT_CHAT = true;
 const MTT_TIME_BANK = false;
 /** 最初の登録から、ボット補充して4人で開始するまでのマッチング時間(15秒)。 */
 export const MTT_MATCH_WINDOW_MS = 15_000;
@@ -579,6 +580,10 @@ export class MttSession implements GameSession {
       if (!human || human.currentTableId === null || !text) return;
       const seatIndex = this.seatIndexOf(userId);
       if (seatIndex === null) return;
+      if (!chatLimit.allow(userId)) {
+        socket.emit("chatRejected");
+        return;
+      }
       const tableId = human.currentTableId;
       const msg: ChatMessage = { seatIndex, userId, displayName: human.displayName, text, ts: Date.now() };
       const log = this.chatLogByTable.get(tableId) ?? [];

@@ -18,6 +18,7 @@ import {
 import { authAvailable, verifyAccessToken } from "./auth.js";
 import { activeGames } from "./activeGames.js";
 import { friendWatch } from "./friendWatch.js";
+import { RateLimiter } from "./rateLimiter.js";
 import { readJsonBodyLimited } from "./httpBody.js";
 import { networkHash } from "./lobbyApi.js";
 import { playerPresence } from "./presence.js";
@@ -75,19 +76,6 @@ export function sanitizeDmText(raw: unknown): string | null {
   return text.length > 0 ? text : null;
 }
 
-/** 1人あたりの回数の上限(コードの総当たりと連投を防ぐ)。 */
-export class RateLimiter {
-  private readonly hits = new Map<string, number[]>();
-  constructor(private readonly max: number, private readonly windowMs: number) {}
-  allow(key: string, now = Date.now()): boolean {
-    const recent = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);
-    const ok = recent.length < this.max;
-    if (ok) recent.push(now);
-    this.hits.set(key, recent);
-    if (this.hits.size > 2000) for (const [k, v] of this.hits) if (v.every((t) => now - t >= this.windowMs)) this.hits.delete(k);
-    return ok;
-  }
-}
 const codeLimit = new RateLimiter(10, 60_000);
 const dmLimit = new RateLimiter(20, 30_000);
 

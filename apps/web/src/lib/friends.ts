@@ -183,6 +183,11 @@ export async function setAllowWatch(allowWatch: boolean): Promise<void> {
   await reloadFriends();
 }
 
+/** 新しい会話を上に。まだ話していないフレンドも、下に並べて選べるようにする。 */
+export function sortChats(d: FriendsData | null): Friend[] {
+  return [...(d?.friends ?? [])].sort((a, b) => (b.lastMessage?.at ?? "").localeCompare(a.lastMessage?.at ?? ""));
+}
+
 export interface WatchTarget {
   userId: string;
   displayName: string;

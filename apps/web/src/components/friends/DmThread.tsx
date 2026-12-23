@@ -20,7 +20,7 @@ export function dmTime(iso: string): string {
  * フレンド1人との会話。箱いっぱいに広がり、下に入力欄を置く。
  * ヘッダーの吹き出しと、対局中のチャットのシートの両方で使う。
  */
-export function DmThread({ userId }: { userId: string }) {
+export function DmThread({ userId, className = "h-[440px]" }: { userId: string; className?: string }) {
   const { t } = useI18n();
   const [messages, setMessages] = useState<DmMessage[] | null>(null);
   const [more, setMore] = useState(false);
@@ -83,7 +83,7 @@ export function DmThread({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="flex h-[440px] min-h-0 flex-col">
+    <div className={`flex min-h-0 flex-col ${className}`}>
       <div ref={box} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2">
         {more && (
           <button type="button" onClick={() => void older()} className="pressable mx-auto mb-2 block min-h-[36px] text-[12px] font-bold text-accent">

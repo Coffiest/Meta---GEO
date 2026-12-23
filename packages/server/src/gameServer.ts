@@ -19,6 +19,7 @@ import { lastAggressorSeat } from "./bot.js";
 import { decideStrongBotAction, randomPersona, type BotPersona } from "./botStrategy/index.js";
 import { computeRevealedSeats, SHOWDOWN_REVEAL_STEP_MS, showdownOrder } from "./showdown.js";
 import { HandActionClock } from "./actionClock.js";
+import { RateLimiter } from "./rateLimiter.js";
 import { friendWatch, type WatchableSession } from "./friendWatch.js";
 import { activeGames } from "./activeGames.js";
 import { touchSeated } from "./presence.js";
@@ -335,6 +336,9 @@ export interface ChatMessage {
 }
 
 /** チャット本文の正規化(前後空白除去・改行を空白化・最大120文字)。空なら null。 */
+/** 卓のチャットの連投を止める(1人あたり10秒に5回まで)。DM は friendsApi.ts。 */
+export const chatLimit = new RateLimiter(5, 10_000);
+
 export function sanitizeChatText(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const text = raw.replace(/\s+/g, " ").trim().slice(0, 120);
@@ -727,10 +731,13 @@ export class TableSession implements GameSession {
       this.io.to(this.roomId).emit("players", { players: this.playersPayload() });
     });
     socket.on("chat", (payload: { text?: string }) => {
-      // チャットは High Roller / Super High Roller の卓だけ。
       if (!this.tierConfig.chat) return;
       const text = sanitizeChatText(payload?.text);
       if (!text) return;
+      if (!chatLimit.allow(human.userId)) {
+        socket.emit("chatRejected");
+        return;
+      }
       const msg: ChatMessage = { seatIndex, userId: human.userId, displayName: human.displayName, text, ts: Date.now() };
       this.chatLog.push(msg);
       if (this.chatLog.length > 50) this.chatLog.shift();

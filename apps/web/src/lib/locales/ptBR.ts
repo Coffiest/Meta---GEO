@@ -163,7 +163,6 @@ export const ptBR: Record<string, string> = {
   "settings.title": "Configurações",
   "settings.handHistory": "Histórico de mãos deste jogo",
   "settings.blindStructure": "Ver estrutura de blinds",
-  "settings.chatLog": "Histórico do chat",
   "settings.leave": "Descartar fichas e sair do jogo",
   "settings.leaveConfirm": "Você vai descartar suas fichas e sair. Isso não pode ser desfeito.",
   "settings.leaveDo": "Sair",

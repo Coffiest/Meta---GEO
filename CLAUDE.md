@@ -204,6 +204,14 @@ Ten Four Poker(トーナメント版)— TenFourPoker(tenfour-poker.com)を参�
 - 自動で埋めた席も人間と同じ形で扱う(ルームの情報・卓のペイロードに種別を出さない)。
 - **例外(オーナー指示 2026-11-05): フレンド対戦の自動の席の名前は「ボット1」「ボット2」…**(`gameServer.ts` の `ensureFriendBotUsers`)。通常の対戦の名前とは絶対に重ならない(`test/friendBotNames.test.ts`)。通常の対戦では今までどおり自動の席だと分からないようにする。
 
+## フレンド・DM・プレイを見る・卓のチャット(オーナー確定 2026-12-23)
+
+- **入口はホームのヘッダーのボタン1つ**(`components/friends/FriendsButton.tsx`。吹き出しは `ui/Modal.tsx` の `Popover`。中は「フレンド」と「DM」のタブ)。サーバーは `packages/server/src/friendsApi.ts`(`/api/friends/*`)、DB は `packages/db/src/friends.ts`、画面の共通の状態は `lib/friends.ts` の `useFriends`。
+- **以前の「招待コード」は「フレンドコード」**(同じコード)。申請 → 承認。QR(カメラ・保存した画像)でも読める。招待の特典は、始めて7日以内の人だけ(`referral.ts` の `notNew`)。
+- DM は文字だけ・フレンドだけ・90日で消す。ブロックするとフレンドも外れる。
+- **プレイを見る**(`packages/server/src/friendWatch.ts`)は、動画ではなく相手の卓の情報をそのまま映す。師匠・弟子の関係は作らない。決まり: レートの付く卓でも見られる / **見えるのはその人の手札だけ** / **自分も同じ大会に出ている間(リエントリーできる間も)は見られない** / 1度に1人だけ / 見られている本人に人数と名前を出す / 「フレンドに自分のプレイを見せる」(`User.allowWatch`、既定オン)で切れる。フレンド対戦の「観戦だけの人には手札を見せない」の例外はこれだけ。**`yourCards` を送る所を足したら、`friendWatch.sendCards` も必ず一緒に呼ぶ。** 見ている人のソケットに操作のハンドラを付けない。
+- **卓のチャットは全部の大会で無料で使える**(タイムバンクは今までどおり High Roller 系だけ)。1人10秒に5回まで(`chatLimit`)。端末ごとに隠せる。シート(`GameChatSheet.tsx`)で「この卓」と「フレンド」(DM)を切り替える。
+
 ## Lesson タブ(バリィ先生のレッスン)
 
 - 一覧は `components/lesson/LessonTab.tsx`、中身は `data/lessons.ts`(カリキュラム)と `data/lessonRules.ts` など、画面は `components/lesson/LessonPlayer.tsx`。無料・シルバーは1日3レッスン(開始時に数える。同じ日のやり直しは数えない。日本時間0時に戻る)、ゴールド以上は無制限、「ルール説明」は無制限。進み具合はサーバー(`LessonProgress`、`/api/lessons`)。アプリ内に出典・引用は出さない。バリィはくだけた普通の口調(関西弁はラフくんだけ)。

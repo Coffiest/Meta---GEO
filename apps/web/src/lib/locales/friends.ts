@@ -232,6 +232,12 @@ const ROWS: Record<string, [string, string, string, string, string, string, stri
   "friends.watch.REPLACED": ["別の画面でプレイを見始めたため、終わりました。", "You started watching on another screen.", "다른 화면에서 보기 시작해 종료되었습니다.", "你在其他页面开始了观看。", "你在其他頁面開始了觀看。", "Você começou a assistir em outra tela.", "Empezaste a ver en otra pantalla."],
   "friends.watch.NOT_FRIENDS": ["フレンドではないため、見られません。", "You're not friends, so you can't watch.", "친구가 아니어서 볼 수 없습니다.", "不是好友，无法观看。", "不是好友，無法觀看。", "Vocês não são amigos.", "No sois amigos."],
   "friends.toHome": ["ホームへ", "Home", "홈으로", "返回首页", "回首頁", "Início", "Inicio"],
+  "chat.table": ["この卓", "This table", "이 테이블", "本桌", "本桌", "Esta mesa", "Esta mesa"],
+  "chat.show": ["この端末で卓のチャットを表示する", "Show table chat on this device", "이 기기에서 테이블 채팅 표시", "在此设备上显示牌桌聊天", "在此裝置上顯示牌桌聊天", "Mostrar o chat da mesa neste aparelho", "Mostrar el chat de la mesa en este dispositivo"],
+  "chat.empty": ["まだ会話がありません。同じ卓の全員に届きます。", "No messages yet. Everyone at the table can see them.", "아직 대화가 없습니다. 같은 테이블의 모두에게 보입니다.", "还没有消息，同桌所有人都能看到。", "還沒有訊息，同桌所有人都能看到。", "Nenhuma mensagem ainda. Todos na mesa podem ver.", "Aún no hay mensajes. Los ve toda la mesa."],
+  "chat.hidden": ["卓のチャットを隠しています。", "Table chat is hidden.", "테이블 채팅을 숨겼습니다.", "已隐藏牌桌聊天。", "已隱藏牌桌聊天。", "O chat da mesa está oculto.", "El chat de la mesa está oculto."],
+  "chat.placeholder": ["卓の全員へ", "Message the table", "테이블 전체에게", "发给全桌", "傳給全桌", "Para toda a mesa", "Para toda la mesa"],
+  "chat.limit": ["続けて送りすぎです。少し待ってください。", "Too many messages. Please wait a moment.", "너무 많이 보냈습니다. 잠시 기다려 주세요.", "发送过于频繁，请稍候。", "傳送過於頻繁，請稍候。", "Muitas mensagens. Aguarde um pouco.", "Demasiados mensajes. Espera un momento."],
   "friends.profile": ["プレイヤー情報", "Player info", "플레이어 정보", "玩家信息", "玩家資訊", "Informações do jogador", "Información del jugador"],
   "invite.error.notNew": [
     "招待の特典は、始めてから7日以内の人だけが対象です。",

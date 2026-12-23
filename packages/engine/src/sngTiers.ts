@@ -41,7 +41,7 @@ export const SNG_TIERS: Record<SngTier, SngTierConfig> = {
     startingStack: 15_000,
     levelDurationMs: 150_000,
     autoFill: true,
-    chat: false,
+    chat: true,
     timeBank: false,
     requirement: null,
   },

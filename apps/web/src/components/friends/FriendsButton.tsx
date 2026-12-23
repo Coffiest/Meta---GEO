@@ -11,6 +11,7 @@ import {
   requestFriend,
   respondFriend,
   setAllowWatch,
+  sortChats,
   useFriends,
   watchFromHome,
   type Friend,
@@ -136,8 +137,7 @@ function FriendsPanel({
 
   const unread = data?.friends.reduce((n, f) => n + f.unread, 0) ?? 0;
   const withCount = (label: string, n: number) => (n > 0 ? `${label} (${n > 99 ? "99+" : n})` : label);
-  // 新しい会話を上に。まだ話していないフレンドも、下に並べて選べるようにする。
-  const chats = [...(data?.friends ?? [])].sort((a, b) => (b.lastMessage?.at ?? "").localeCompare(a.lastMessage?.at ?? ""));
+  const chats = sortChats(data);
 
   return (
     <>
@@ -267,7 +267,7 @@ function FriendsPanel({
 }
 
 /** 会話の一覧の1行。最後の1通と時刻、読んでいない数。 */
-function ChatRow({ friend, onOpen }: { friend: Friend; onOpen: () => void }) {
+export function ChatRow({ friend, onOpen }: { friend: Friend; onOpen: () => void }) {
   const { t } = useI18n();
   const last = friend.lastMessage;
   return (

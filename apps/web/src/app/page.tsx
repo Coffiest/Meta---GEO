@@ -21,7 +21,8 @@ import { Lobby } from "@/components/Lobby";
 import { BlindStructureSheet } from "@/components/BlindStructureSheet";
 import { TournamentResultScreen, fetchResultSnapshot, type ResultStatsSnapshot } from "@/components/TournamentResultScreen";
 import { GameHandHistorySheet } from "@/components/GameHandHistorySheet";
-import { ChatLogSheet } from "@/components/ChatLogSheet";
+import { GameChatSheet } from "@/components/GameChatSheet";
+import { CountBadge } from "@/components/friends/FriendsButton";
 import { PlayerDetailModal } from "@/components/PlayerDetailModal";
 import { CoachTour, TOUR_DONE_EVENT, hasTourBeenSeen } from "@/components/CoachTour";
 import { ReportErrorButton } from "@/components/ReportErrorButton";
@@ -178,20 +179,23 @@ function SettingsPopover({
   onShowStructure,
   onShowHistory,
   onShowChatLog,
+  unread = 0,
   onClose,
 }: {
   onShowStructure: () => void;
   onShowHistory: () => void;
-  /** チャットの無い卓(参加費1,000の SNG・MTT)では渡さない。 */
+  /** 卓のチャットとフレンドの DM。プレイを見ている間は渡さない。 */
   onShowChatLog?: () => void;
+  /** まだ読んでいない DM の数。 */
+  unread?: number;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const rows: { icon: IconName; label: string; run: () => void }[] = [
+  const rows: { icon: IconName; label: string; badge?: number; run: () => void }[] = [
     { icon: "history", label: t("settings.handHistory"), run: onShowHistory },
     { icon: "layers", label: t("settings.blindStructure"), run: onShowStructure },
-    ...(onShowChatLog ? [{ icon: "chat" as const, label: t("settings.chatLog"), run: onShowChatLog }] : []),
+    ...(onShowChatLog ? [{ icon: "chat" as const, label: t("seat.chat"), badge: unread, run: onShowChatLog }] : []),
   ];
   return (
     <>
@@ -218,6 +222,7 @@ function SettingsPopover({
           >
             <Icon name={r.icon} className="h-5 w-5 shrink-0 text-fg-2" />
             {r.label}
+            {Boolean(r.badge) && <CountBadge n={r.badge!} className="ml-auto" />}
           </button>
         ))}
       </motion.div>
@@ -411,8 +416,11 @@ function GameScreen({
   const watchers = watchTarget ? [] : friends?.watchers ?? [];
   const [watchersOpen, setWatchersOpen] = useState(false);
   const { t } = useI18n();
-  /** チャットは High Roller / Super High Roller の卓だけ(サーバーが卓ごとに可否を送る)。 */
-  const chatEnabled = tournamentInfo?.chat === true && !watchTarget;
+  /** 卓のチャットが使えるか(フレンド対戦で切っているときだけ使えない)。 */
+  const chatAvailable = tournamentInfo?.chat === true && !watchTarget;
+  const [chatShown, setChatShown] = useState(() => typeof window === "undefined" || window.localStorage.getItem("tableChatHidden") !== "1");
+  const chatEnabled = chatAvailable && chatShown;
+  const unreadDm = watchTarget ? 0 : friends?.friends.reduce((n, f) => n + f.unread, 0) ?? 0;
   /** 自動で卓を埋めない卓(6人そろったら開始)。 */
   const isEliteGame = gameKey === "sng_hr" || gameKey === "sng_shr";
   // フレンド対戦の待合(スタート前)。盤面がまだ無い間は、参加者を入った順に卓へ座らせて見せる。
@@ -773,10 +781,11 @@ function GameScreen({
           />}
           <button
             onClick={() => setSettingsOpen((v) => !v)}
-            className="glass-btn shrink-0 h-9 w-9 rounded-full glass-panel flex items-center justify-center text-n-10 pressable transition-transform"
+            className="glass-btn relative shrink-0 h-9 w-9 rounded-full glass-panel flex items-center justify-center text-n-10 pressable transition-transform"
             aria-label={t("settings.title")}
           >
             <Icon name="settings" className="h-4 w-4" />
+            {unreadDm > 0 && <CountBadge n={unreadDm} className="pointer-events-none absolute -right-1 -top-1" />}
           </button>
         </div>
         <AnimatePresence>
@@ -784,7 +793,8 @@ function GameScreen({
           <SettingsPopover
             onShowStructure={() => setStructureOpen(true)}
             onShowHistory={() => setHistoryOpen(true)}
-            onShowChatLog={chatEnabled ? () => setChatLogOpen(true) : undefined}
+            onShowChatLog={watchTarget ? undefined : () => setChatLogOpen(true)}
+            unread={unreadDm}
             onClose={() => setSettingsOpen(false)}
           />
         )}
@@ -880,12 +890,12 @@ function GameScreen({
                 value={chatDraft}
                 onChange={(e) => setChatDraft(e.target.value)}
                 maxLength={120}
-                placeholder="メッセージを入力…"
+                placeholder={t("chat.placeholder")}
                 className="input-inset flex-1 rounded-full px-4 py-2.5 text-sm text-fg outline-none placeholder:text-fg-faint"
               />
               <button
                 type="submit"
-                aria-label="送信"
+                aria-label={t("friends.dmSend")}
                 className="glass-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-4 text-white transition-transform pressable"
               >
                 <Icon name="arrow-right" className="h-[18px] w-[18px]" />
@@ -959,7 +969,7 @@ function GameScreen({
             className="mx-auto mb-2 max-w-md rounded-2xl bg-crimson-500/10 ring-1 ring-crimson-500/40 px-4 py-2 text-center"
           >
             <p className="text-xs text-crimson-300">
-              {actionError ?? (joinError === "TIER_LOCKED" ? t("tier.lockedError") : joinError)}
+              {(actionError === "CHAT_LIMIT" ? t("chat.limit") : actionError) ?? (joinError === "TIER_LOCKED" ? t("tier.lockedError") : joinError)}
             </p>
             <ReportErrorButton
               scope={actionError ? "table:action" : "table:join"}
@@ -1125,13 +1135,25 @@ function GameScreen({
 
       <AnimatePresence>
         {chatLogOpen && (
-          <ChatLogSheet
-            messages={filteredChatLog}
-            yourSeatIndex={yourSeatIndex}
-            players={players}
-            myDisplayName={displayName}
-            myAvatarKey={avatarKey}
-            onSend={sendChat}
+          <GameChatSheet
+            table={
+              chatAvailable
+                ? {
+                    messages: filteredChatLog,
+                    players,
+                    myUserId: yourSeatIndex !== null ? players[yourSeatIndex]?.userId ?? null : null,
+                    shown: chatShown,
+                    limited: actionError === "CHAT_LIMIT",
+                    onShownChange: (shown) => {
+                      setChatShown(shown);
+                      window.localStorage.setItem("tableChatHidden", shown ? "0" : "1");
+                    },
+                    onSend: sendChat,
+                    onPlayerTap: setTappedPlayer,
+                  }
+                : null
+            }
+            friends={friends}
             onClose={() => setChatLogOpen(false)}
           />
         )}

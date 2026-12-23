@@ -1,7 +1,8 @@
 import type { Socket } from "socket.io";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FriendWatch, type WatchableSession } from "../src/friendWatch.js";
-import { RateLimiter, sanitizeDmText } from "../src/friendsApi.js";
+import { sanitizeDmText } from "../src/friendsApi.js";
+import { RateLimiter } from "../src/rateLimiter.js";
 
 /** フレンドの「プレイを見る」の決まり(friendWatch.ts の冒頭)。 */
 function fakeSocket() {

@@ -163,7 +163,6 @@ export const zhHant: Record<string, string> = {
   "settings.title": "設定",
   "settings.handHistory": "本場手牌紀錄",
   "settings.blindStructure": "查看盲注結構",
-  "settings.chatLog": "聊天紀錄",
   "settings.leave": "放棄籌碼並離開遊戲",
   "settings.leaveConfirm": "將放棄籌碼並離開，此操作無法復原。",
   "settings.leaveDo": "離開",

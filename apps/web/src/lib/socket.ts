@@ -123,7 +123,7 @@ export interface TournamentInfo {
   /** 初期スタックとレベル時間(ブラインド表の表示用)。 */
   startingStack?: number;
   levelDurationMs?: number;
-  /** この卓でチャットが使えるか(High Roller / Super High Roller だけ)。 */
+  /** この卓でチャットが使えるか(フレンド対戦で切っているときだけ使えない)。 */
   chat?: boolean;
 }
 
@@ -782,6 +782,11 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
       setData((d) => ({ ...d, level: payload.level, levelEndsAt: payload.endsAt ?? null })),
     );
     socket.on("tournamentInfo", (payload: TournamentInfo) => setData((d) => ({ ...d, tournamentInfo: payload })));
+    // 続けて送りすぎた。
+    socket.on("chatRejected", () => {
+      setData((d) => ({ ...d, actionError: "CHAT_LIMIT" }));
+      setTimeout(() => setData((d) => (d.actionError === "CHAT_LIMIT" ? { ...d, actionError: null } : d)), 3000);
+    });
     socket.on("chatLog", (payload: { messages: ChatMessage[] }) =>
       setData((d) => ({ ...d, chatLog: payload.messages })),
     );

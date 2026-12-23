@@ -11,7 +11,7 @@ describe("SNG の階層", () => {
   });
 
   it("チャット・タイムバンクは High Roller / Super High Roller だけ。自動で卓が埋まるのは参加費1,000だけ", () => {
-    expect(SNG_TIERS.regular).toMatchObject({ chat: false, timeBank: false, autoFill: true });
+    expect(SNG_TIERS.regular).toMatchObject({ chat: true, timeBank: false, autoFill: true });
     expect(SNG_TIERS.highRoller).toMatchObject({ chat: true, timeBank: true, autoFill: false });
     expect(SNG_TIERS.superHighRoller).toMatchObject({ chat: true, timeBank: true, autoFill: false });
   });
