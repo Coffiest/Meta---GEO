@@ -64,6 +64,55 @@ function connect(): void {
     void reloadFriends();
   });
   socket.on("friendsChanged", () => void reloadFriends());
+  socket.on("dm", (e: { userId: string; message: DmMessage }) => receiveDm(e.userId, e.message));
+}
+
+export interface DmMessage {
+  id: string;
+  mine: boolean;
+  text: string;
+  at: string;
+}
+const dmListeners = new Set<(userId: string, message: DmMessage) => void>();
+/** いま開いている会話の相手。開いている間に届いたものは、読んだことにする。 */
+let openThread: string | null = null;
+
+function receiveDm(userId: string, message: DmMessage): void {
+  for (const l of dmListeners) l(userId, message);
+  const known = data?.friends.some((f) => f.userId === userId);
+  if (!data || !known) return void reloadFriends();
+  const seen = message.mine || openThread === userId;
+  if (!message.mine && seen) void api("/read", { userId }).catch(() => undefined);
+  set({
+    ...data,
+    friends: data.friends.map((f) =>
+      f.userId === userId ? { ...f, unread: seen ? f.unread : f.unread + 1, lastMessage: { text: message.text, at: message.at, mine: message.mine } } : f,
+    ),
+  });
+}
+
+/** 会話を開いている間だけ呼んでおく。戻り値で閉じる。 */
+export function openDm(userId: string, onMessage: (message: DmMessage) => void): () => void {
+  openThread = userId;
+  const listener = (from: string, message: DmMessage) => from === userId && onMessage(message);
+  dmListeners.add(listener);
+  return () => {
+    dmListeners.delete(listener);
+    if (openThread === userId) openThread = null;
+  };
+}
+
+/** 新しい方から50件。before を渡すと、それより前の50件。 */
+export async function fetchDms(userId: string, before?: string): Promise<DmMessage[]> {
+  const q = new URLSearchParams({ userId, ...(before ? { before } : {}) });
+  const { messages } = await api<{ messages: DmMessage[] }>(`/messages?${q.toString()}`);
+  if (data) set({ ...data, friends: data.friends.map((f) => (f.userId === userId ? { ...f, unread: 0 } : f)) });
+  return messages;
+}
+
+export async function sendDm(userId: string, text: string): Promise<DmMessage> {
+  const { message } = await api<{ message: DmMessage }>("/messages", { userId, text });
+  return message;
 }
 
 /** ログイン中の一覧。使っている画面がある間だけつなぐ。 */

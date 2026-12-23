@@ -23,11 +23,13 @@ import { Icon, type IconName } from "../Icon";
 import { PlayerDetailModal } from "../PlayerDetailModal";
 import { PlayerName } from "../PlayerName";
 import { AlertDialog, Popover } from "../ui/Modal";
+import { SegmentedTabs } from "../ui/SegmentedTabs";
+import { DmThread, dmTime } from "./DmThread";
 import { QrCode, QrScanner, qrImage } from "./QrCode";
 
 /**
  * ヘッダーのフレンドのボタン。押すと吹き出しが開き、フレンドの一覧と追加ができる(オーナー指示 2026-12-23)。
- * 数字は、まだ答えていない申請の数。
+ * 数字は、まだ答えていない申請と、まだ読んでいない DM の数。
  */
 export function FriendsButton({ accessToken }: { accessToken: string }) {
   const { t } = useI18n();
@@ -35,7 +37,7 @@ export function FriendsButton({ accessToken }: { accessToken: string }) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
-  const waiting = data?.incoming.length ?? 0;
+  const waiting = (data?.incoming.length ?? 0) + (data?.friends.reduce((n, f) => n + f.unread, 0) ?? 0);
 
   // 友だちのリンク(QR を含む)から来た人には、コードを入れた状態で追加の画面を出す。申請は本人が押して送る。
   // 初めての人には、使い方の案内が終わってから出す。
@@ -95,8 +97,31 @@ export function CountBadge({ n, className = "" }: { n: number; className?: strin
 function FriendsPanel({ data, accessToken, inviteCode }: { data: FriendsData | null; accessToken: string; inviteCode: string | null }) {
   const { t } = useI18n();
   const [adding, setAdding] = useState(inviteCode !== null);
+  const [tab, setTab] = useState<"friends" | "dm">("friends");
+  const [thread, setThread] = useState<Friend | null>(null);
   const [detail, setDetail] = useState<FriendPerson | null>(null);
   const [removing, setRemoving] = useState<Friend | null>(null);
+
+  if (thread) {
+    return (
+      <>
+        <PanelHeader
+          title={<PlayerName userId={thread.userId} name={thread.displayName} />}
+          onBack={() => setThread(null)}
+          trailing={<RoundButton icon="user" label={t("friends.profile")} onClick={() => setDetail(thread)} />}
+        />
+        <DmThread key={thread.userId} userId={thread.userId} />
+        <AnimatePresence>
+          {detail && <PlayerDetailModal key="detail" target={detail} accessToken={accessToken} onClose={() => setDetail(null)} />}
+        </AnimatePresence>
+      </>
+    );
+  }
+
+  const unread = data?.friends.reduce((n, f) => n + f.unread, 0) ?? 0;
+  const withCount = (label: string, n: number) => (n > 0 ? `${label} (${n > 99 ? "99+" : n})` : label);
+  // 新しい会話を上に。まだ話していないフレンドも、下に並べて選べるようにする。
+  const chats = [...(data?.friends ?? [])].sort((a, b) => (b.lastMessage?.at ?? "").localeCompare(a.lastMessage?.at ?? ""));
 
   return (
     <>
@@ -105,9 +130,28 @@ function FriendsPanel({ data, accessToken, inviteCode }: { data: FriendsData | n
         {...(adding ? { onBack: () => setAdding(false) } : {})}
         trailing={!adding && <RoundButton icon="user-plus" label={t("friends.add")} onClick={() => setAdding(true)} />}
       />
+      {!adding && (
+        <SegmentedTabs
+          className="mx-4 mb-2 shrink-0"
+          ariaLabel={t("friends.title")}
+          items={[
+            { key: "friends", label: withCount(t("friends.tab.friends"), data?.incoming.length ?? 0) },
+            { key: "dm", label: withCount(t("friends.tab.dm"), unread) },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
         {adding ? (
           <AddFriend code={data?.code ?? null} initial={inviteCode ?? ""} />
+        ) : tab === "dm" ? (
+          data &&
+          (chats.length === 0 ? (
+            <p className="px-4 py-12 text-center text-[13px] leading-relaxed text-fg-2">{t("friends.dmEmpty")}</p>
+          ) : (
+            chats.map((f) => <ChatRow key={f.userId} friend={f} onOpen={() => setThread(f)} />)
+          ))
         ) : (
           data && (
             <>
@@ -139,6 +183,7 @@ function FriendsPanel({ data, accessToken, inviteCode }: { data: FriendsData | n
               )}
               {data.friends.map((f) => (
                 <PersonRow key={f.userId} person={f} onAvatar={() => setDetail(f)}>
+                  <RoundButton icon="chat" label={t("friends.dmStart")} onClick={() => setThread(f)} />
                   <RoundButton icon="more" label={t("friends.remove")} onClick={() => setRemoving(f)} />
                 </PersonRow>
               ))}
@@ -178,6 +223,27 @@ function FriendsPanel({ data, accessToken, inviteCode }: { data: FriendsData | n
         {detail && <PlayerDetailModal key="detail" target={detail} accessToken={accessToken} onClose={() => setDetail(null)} />}
       </AnimatePresence>
     </>
+  );
+}
+
+/** 会話の一覧の1行。最後の1通と時刻、読んでいない数。 */
+function ChatRow({ friend, onOpen }: { friend: Friend; onOpen: () => void }) {
+  const { t } = useI18n();
+  const last = friend.lastMessage;
+  return (
+    <button type="button" onClick={onOpen} className="pressable-lg flex w-full items-center gap-3 border-b border-line py-2.5 text-left last:border-b-0">
+      <Avatar avatarKey={friend.avatarKey} displayName={friend.displayName} size={42} userId={friend.userId} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14px] font-bold text-fg">
+          <PlayerName userId={friend.userId} name={friend.displayName} />
+        </span>
+        <span className={`block truncate text-[12px] ${friend.unread > 0 ? "font-bold text-fg" : "text-fg-3"}`}>{last ? last.text : t("friends.dmStart")}</span>
+      </span>
+      <span className="flex shrink-0 flex-col items-end gap-1">
+        {last && <span className="text-[10.5px] tabular-nums text-fg-3">{dmTime(last.at)}</span>}
+        {friend.unread > 0 && <CountBadge n={friend.unread} />}
+      </span>
+    </button>
   );
 }
 

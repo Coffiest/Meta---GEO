@@ -313,9 +313,9 @@ select:focus-visible,
 textarea:focus-visible,
 [role="button"]:focus-visible,
 [tabindex]:focus-visible {
+  /* 角丸は変えない(カプセル形の入力欄やボタンが、選んだ瞬間に四角く変わってしまうため)。 */
   outline: 2px solid rgb(var(--accent));
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 ::-webkit-scrollbar {
@@ -921,7 +921,9 @@ html[data-blink] .term-cursor {
   box-shadow: inset 2px 4px 10px rgb(0 0 0 / 0.55);
   transition: box-shadow 0.2s ease;
 }
-.input-inset:focus {
+.input-inset:focus,
+.input-inset:focus-visible {
+  outline: none;
   box-shadow: inset 2px 4px 10px rgb(0 0 0 / 0.55), 0 0 0 2px rgb(var(--accent) / 0.5);
 }
 
