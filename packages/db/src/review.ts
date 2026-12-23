@@ -17,10 +17,9 @@ import { getVsOpenCallRange } from "./preflopVsOpenBaseline.js";
 import { bandOfStack } from "./preflopEvModel.js";
 import {
   classifyDecision,
-  detectGeoExploit,
   gtoAccuracyPct,
   isMistake,
-  EXPLOIT,
+  GEO_MIN_SAMPLES,
   type Classification,
   type DifficultActionKind,
   type GtoActionEV,
@@ -466,8 +465,10 @@ export async function analyzeHand(handId: string, heroUserId: string): Promise<R
 }
 
 /**
- * heroの各分類済み決定について、GEO母集団(n≥minGeoSamples)の同一スポットの解を引いて decision.geo に
- * 格納し、エクスプロイトが成立していれば分類を「芸術的」に上書きする。
+ * heroの各分類済み決定について、GEO母集団(n≥GEO_MIN_SAMPLES)の同一スポットの解を引いて decision.geo に
+ * 格納する。**見せるだけで、バッジは変えない。** GEO の頻度はその席の全ハンドの合計で、GTO の頻度は自分の1ハンドの
+ * もの。以前はこの2つを引き算して「母集団の偏りを突いた」と絶妙手に上書きしていたため、GTO が 100% 降りる手
+ * (例: 20bb・UTG の T6s)でリンプしただけで「!!」が付き、解説の「降りよう」と食い違っていた。
  * GEO集計は全ハンド走査で高コストなため、heroのみ・解析対象(analyzable・分類済み)の決定に限定して呼ぶ。
  * fetchRawHandsの短TTLキャッシュにより、同一レビュー内の多数の決定はDB往復を共有する。
  */
@@ -490,23 +491,10 @@ async function enrichHeroDecisionsWithGeo(
       console.error("[review] GEO node fetch failed:", err);
       geoNode = null;
     }
-    if (!geoNode || geoNode.sampleSize < EXPLOIT.minGeoSamples) continue;
+    if (!geoNode || geoNode.sampleSize < GEO_MIN_SAMPLES) continue;
     const options = geoNode.options.map((o) => ({ bucket: o.bucket, frequency: o.frequency }));
     d.geo = { sampleSize: geoNode.sampleSize, options, matrix: geoNode.matrix };
-    // エクスプロイト成立 → 最上位評価「芸術的」に上書き(全ストリート対象)。
-    if (
-      detectGeoExploit({
-        gtoActions: d.gtoActions,
-        geoOptions: options,
-        chosenBucket: d.actionTaken.bucket,
-        evLossBb: d.evLossBb ?? 0,
-      })
-    ) {
-      d.classification = "artistic";
-    }
   }
-  // GEOの「芸術的」より Notion の評価を優先する(ポストフロップは Notion で判定する方針)。
-  applyNotionGrades(decisions);
 }
 
 /** 解析結果を HandReview / ReviewDecision に永続化(upsert)する。 */
@@ -765,8 +753,7 @@ export async function analyzeTournamentForHero(
     if (isNonReviewableHand(analyzed.decisions)) continue;
     const stillSolving = await applySavedSolverResults(h.id, heroUserId, analyzed.decisions);
     anySolving = anySolving || stillSolving;
-    // GEO母集団解(n≥5000)を引いて decision.geo に格納し、エクスプロイト成立なら「芸術的」に上書き(heroのみ)。
-    // summarize より前に行い、要約件数・GTO精度に芸術的の上書きを反映する。
+    // GEO母集団解(n≥5000)を引いて decision.geo に格納する(heroのみ。バッジは変えない)。
     await enrichHeroDecisionsWithGeo(h.id, extractHand.seats.length, analyzed.decisions);
     // 解析するのは自分の決定だけ。相手の手札は分からない前提なので、相手のアクションには
     // 評価を付けない(オーナー確定)。これで1トーナメントの解析量も相手の人数分だけ減る。

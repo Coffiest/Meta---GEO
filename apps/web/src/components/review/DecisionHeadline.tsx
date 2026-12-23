@@ -11,35 +11,14 @@ import { GtowRangeTable } from "@/components/review/GtowRangeTable";
 import { GeoRange } from "@/components/review/GeoPopulation";
 import { TermSegments, TermText } from "@/components/review/TermText";
 import { splitTermsMany } from "@/lib/reviewGlossary";
-import { REVIEW_KNOWLEDGE } from "@/data/reviewKnowledge";
 import { useSpeaker } from "@/lib/speakerContext";
-import { articleRuleById, fillTemplate, isFallbackRule, type TemplateVars } from "@/lib/articleRules";
-import { handCategory, handLabel } from "@/lib/handCategory";
-import { preflopComment } from "@/lib/preflopComment";
-import { barrelComment } from "@/lib/barrelComment";
-import { spotComment } from "@/lib/spotComment";
-import { coachComment } from "@/lib/coachComment";
-import { EMPTY_FACTS, factsForDecision, matchKnowledge, type KnowledgeContext } from "@/lib/reviewKnowledge";
+import { handLabel } from "@/lib/handCategory";
+import { EMPTY_FACTS, factsForDecision, type KnowledgeContext } from "@/lib/reviewKnowledge";
+import { selectReviewNote } from "@/lib/reviewNote";
 import { Loader } from "@/components/ui/Loader";
-import { CLASSIFICATION_META, outOfScopeLabel, type Classification } from "@/lib/classification";
+import { CLASSIFICATION_META, type Classification } from "@/lib/classification";
 import { FADE, SPRING_MOVE, SPRING_SHEET, SPRING_THROW } from "@/lib/motion";
 import type { ReviewedDecision } from "@/lib/reviewApi";
-
-/**
- * バッジが付いた手に、当たる解説が無いときのバリィの一言(格付けごと)。
- * chess.com の局後検討と同じく、どの手でもコーチの台詞が必ず上に出るようにする。
- */
-const GRADE_LINE: Record<Classification, string> = {
-  artistic: "絶妙手！なかなか見つけられない一手だよ。",
-  best: "最善の一手だよ。この場面でいちばんいい選択だね。",
-  great: "Great！ここはこの一手しかない場面だったよ。",
-  excellent: "良い手だね。最善とほとんど変わらないよ。",
-  good: "悪くない手だよ。もう少しいい選択肢もあったけどね。",
-  book: "定石どおりの手だね。",
-  inaccuracy: "ちょっともったいない手かも。もう少しいい選択肢があったよ。",
-  mistake: "ここは悪手だね。ほかの選択肢を考えてみよう。",
-  blunder: "ここは大きく損をしちゃう手だよ。次は気をつけようね。",
-};
 
 /** 見出しの「○○手です」(chess.com の「絶妙手です」に当たる)。 */
 const GRADE_SENTENCE: Record<Classification, string> = {
@@ -65,8 +44,7 @@ const GRADE_SENTENCE: Record<Classification, string> = {
  * 全画面のシートで開く(オーナー指示)。
  *
  * バッジはサーバーが決めた格付け(プリフロップはGTOのEV損、ポストフロップはNotionの評価)。
- * 台詞はオーナーの知識から局面の条件に当たったものを1件引く。評価が付いた理由の解説が
- * 必ず先に来る(`reviewKnowledge.ts` の戦略加点)。当たるものが無ければ格付けごとの一言。
+ * 台詞は、そのバッジを決めた判定の理由。理由の文章が無ければ格付けごとの一言(`lib/reviewNote.ts`)。
  * GTOのEV損は「GTO −0.40bb」と根拠を明記して、Notionの評価が付いた手にも出す。
  * ソルバー待ちの間はバッジと解説を先に出し、EV損の位置に「GTO解析中」を出す。
  * 絶妙手はバッジを小さく弾ませて目立たせる(`ArtisticPop`)。
@@ -95,67 +73,18 @@ export function DecisionHeadline({
   );
   const c = decision.classification;
   const solving = c === null && decision.outOfScopeReason === "solving";
-  // ダブル/トリプルバレル・プローブ・ドンク・チェックレイズの表で評価した手(チェック/コール/フォールドを含む)は、
-  // 場合分けから台詞を組み立てる。
-  const barrel = decision.strategy?.barrel;
-  const spot = decision.strategy?.spot;
-  // 知識ベース(GTO Wizard の記事など)のルール。サーバーが決定に当てはめたものを id で引く。
-  // バッジの無い決定(マルチウェイ等)でも、当たっていれば解説だけは出す。
-  const vars = templateVarsOf(decision, context, notation);
-  const article = articleRuleById(decision.article?.id);
-  const articleNote = article
-    ? {
-        title: fillTemplate(article.title, vars),
-        summary: fillTemplate(article.summary, vars),
-        body: fillTemplate(article.body, vars),
-        sourceUrl: article.sourceUrl ?? undefined,
-      }
-    : undefined;
-  // 解説の優先順(どの決定にも必ず何か出す。「解析の対象外だよ」だけで終わらせない):
-  //  バレル/スポットの表 → バッジを決めた理由そのものの知識 → 記事のルール → プリフロップの GTO の一般論 → Notion の知識 → 局面の既定の解説(spots.md)
-  //
-  // 注意: バッジ(classification)と解説(note)は別々のロジックで選ばれており、「バッジを決めた
-  // システムと無関係な解説」が出ると、バッジと解説が食い違う(例: バッジは絶妙手なのに解説は
-  // 「打ちすぎ」)。これを防ぐため、Notionの9段階表(strategy.grade)がバレル/スポットの表無しで
-  // バッジを決めている場合は、その判定理由(strategyTag/strategyReason)に当たる知識を記事より
-  // 先に見る(オーナー指摘で発覚した不具合の修正)。
-  const note = ((): Note | undefined => {
-    if (solving) return undefined;
-    // コーチのルール(ポットコミット・オッズ・ポラライズ・ブロックベット・リバーの MDF など)。バッジの付く判定は
-    // どの解説よりも先に出す(格付けもこれで決まっている)。解説だけの判定は、表の解説が無いときに出す。
-    const coach = decision.coach ? coachComment(decision.coach) : undefined;
-    if (coach && decision.coach?.grade) return coach;
-    // 15bb 以下のオープンは、パワーナンバーの判定(格付けもこれ)。表を一緒に見せる。
-    if (decision.powerNumber) return powerNumberComment(decision.powerNumber);
-    if (c && barrel) return barrelComment(barrel, context?.board);
-    if (c && spot) return spotComment(spot, context?.board);
-    if (coach) return coach;
-    // strategy.grade がバレル/スポットの表を介さずバッジを決めた手(シンバリュー・オーバーペアジャム・
-    // Cベットなど)は、その判定理由ぴったりの知識があればそれを最優先する。
-    const strategyDecided = c !== null && decision.strategy?.grade === c;
-    const strategyKnowledge = strategyDecided && context ? matchKnowledge(decision, REVIEW_KNOWLEDGE, facts)[0] : undefined;
-    if (strategyKnowledge) return strategyKnowledge;
-    // 絶妙手・大悪手は言い切りが強く、無関係な解説だと特に食い違いが目立つ(オーナー指摘)。
-    // 判定理由ぴったりの知識が無いなら、無関係な記事に流れず格付けの一言にする。
-    if (strategyDecided && (c === "artistic" || c === "blunder")) return undefined;
-    // 記事のバッジが実際の表示バッジと食い違うなら、その記事は別の(上書きされた)判定の話をしている
-    // ということなので使わない。
-    if (articleNote && !isFallbackRule(article) && (article?.grade == null || article.grade === c)) return articleNote;
-    // プリフロップは、その手とレンジを名指しする GTO の一般論を、Notion の一般的な一言より先に出す。
-    const preflop = preflopComment(decision, vars);
-    const knowledge = context ? matchKnowledge(decision, REVIEW_KNOWLEDGE, facts)[0] : undefined;
-    // 絶妙手なのにコーチ/strategy表のどちらの裏付けも無い(GTO/GEOの生の判定だけで付いた)場合も、
-    // 無関係な知識・記事がバッジと食い違う話をしないよう、具体的な解説より格付けの一言を優先する。
-    if (c === "artistic" && !strategyDecided) return undefined;
-    return preflop ?? knowledge ?? articleNote;
-  })();
+  // バッジと食い違わない解説の選び方は `lib/reviewNote.ts`。
+  const { line, note } = useMemo(
+    () => selectReviewNote(decision, { context, facts, notation }),
+    [decision, context, facts, notation]
+  );
   // GTO Wizard の解で判定したプリフロップは、そのレンジの 13×13 の表を「詳しく見る」にも「レンジを見る」にも出す(オーナー指示)。
   const gtowTable = decision.gtowScene ? (
     <GtowRangeTable scene={decision.gtowScene} stack={decision.gtowStack ?? 70} hand={handLabel(context?.heroHoleCards ?? []) ?? undefined} />
   ) : undefined;
   const [sheet, setSheet] = useState<"detail" | "range" | null>(null);
   const points = note?.points;
-  const hasDetail = !!points?.length || !!(note?.title && note.body) || !!note?.extra;
+  const hasDetail = !!points?.length || !!(note?.title && note.body) || !!gtowTable;
   const hasRange = !!gtowTable || !!decision.geo;
   const meta = c ? CLASSIFICATION_META[c] : null;
   // GTOのEV損は、バッジの根拠(プリフロップ=GTO / ポストフロップ=Notion)に関わらず出す。
@@ -163,18 +92,6 @@ export function DecisionHeadline({
   const evLoss = c ? decision.evLossBb : null;
   // Notionの評価はすぐ出るが、GTOのEV損はソルバー待ち。バッジと解説を先に出し、EV損は後から埋まる。
   const gtoPending = c !== null && decision.outOfScopeReason === "solving";
-
-  // マルチウェイ(3人以上)のポストフロップは、ヘッズアップの解説に「1段階下がる」を添える(オーナー指示。判定は変えない)。
-  const multiway = decision.street !== "preflop" && !decision.analyzable;
-  const line = note
-    ? multiway && !note.summary.includes("マルチウェイ")
-      ? `ヘッズアップなら、${note.summary}ただしマルチウェイではベットサイズと頻度が1段階下がるよ！`
-      : note.summary
-    : c
-      ? GRADE_LINE[c]
-      : solving
-        ? "いまソルバーで解析しているよ。終わったら自動で出てくるからね。"
-        : `この手は解析の対象外だよ。理由: ${outOfScopeLabel(decision.outOfScopeReason, decision.analyzable)}`;
 
   return (
     <div>
@@ -230,7 +147,7 @@ export function DecisionHeadline({
           points={points}
           body={note?.body}
           sourceUrl={note?.sourceUrl}
-          extra={note?.extra ?? gtowTable}
+          extra={note?.powerNumberHand ? <PowerNumberTable highlight={note.powerNumberHand} /> : gtowTable}
         />
       </ReviewSheet>
       <ReviewSheet open={sheet === "range"} onClose={() => setSheet(null)} title={`${notation} のレンジ`}>
@@ -241,72 +158,6 @@ export function DecisionHeadline({
       </ReviewSheet>
     </div>
   );
-}
-
-/** 吹き出しに出す解説の形(表・記事・Notion・一般論のどれから来ても同じ)。 */
-interface Note {
-  title?: string;
-  summary: string;
-  body?: string;
-  points?: { label: string; text: string }[];
-  sourceUrl?: string;
-  /** 「詳しく見る」の中に出す図(パワーナンバー表など)。 */
-  extra?: ReactNode;
-}
-
-const PN_SOURCE = "https://poker-nyuumon.com/power-number/";
-
-/** パワーナンバーの判定を、バリィの台詞と「詳しく見る」の本文・表にする。 */
-function powerNumberComment(p: NonNullable<ReviewedDecision["powerNumber"]>): Note {
-  const pnText = p.pn === "inf" ? "∞" : p.pn === "-" ? "–(空欄)" : String(p.pn);
-  const effM = p.effectiveM.toFixed(1);
-  const verdict = p.correct === "push" ? "オールイン" : "フォールド";
-  const compare =
-    p.pn === "inf"
-      ? "∞ だから、どんな有効M でもオールイン"
-      : p.pn === "-"
-        ? `空欄のマスは有効M が 3 未満のときだけオールイン。有効M は ${effM} だから${verdict}`
-        : `有効M ${effM} ${p.correct === "push" ? "<" : "≧"} ${pnText} だから${verdict}`;
-  const summary = p.followed
-    ? `${p.handClass} のパワーナンバーは ${pnText}。${compare}。表どおりの正解だよ!`
-    : `${p.handClass} のパワーナンバーは ${pnText}。${compare}が正解だったよ。`;
-  return {
-    title: "パワーナンバーで判定(15bb 以下)",
-    summary,
-    points: [
-      { label: "手札", text: `${p.handClass}(パワーナンバー ${pnText})` },
-      { label: "M", text: `${p.m.toFixed(1)}(スタック ÷ ブラインドとアンティの合計)` },
-      { label: "有効M", text: `${effM}(M × 後ろの ${p.playersBehind} 人)` },
-      { label: "正解", text: verdict },
-    ],
-    body:
-      "15bb 以下で、自分より前に誰も参加していない(全員フォールドで回ってきた)ときは、パワーナンバーでオールインかフォールドかを決める。\n" +
-      "M = 持ちスタック ÷(SB + BB + アンティ)、有効M = M × 後ろに控えている人数。有効M が表の数字より小さければオールイン、そうでなければフォールド。\n" +
-      "表の右上はスーテッド、対角はペア、左下はオフスート。∞ はいつでもオールイン、空欄は有効M が 3 未満のときだけオールイン。後ろの人数が少ないほど(BTN・SB ほど)広くオールインできるよ。",
-    sourceUrl: PN_SOURCE,
-    extra: <PowerNumberTable highlight={p.handClass} />,
-  };
-}
-
-/** 解説の置き換え語(`{hand}` など)の、この決定での値。 */
-function templateVarsOf(d: ReviewedDecision, context: KnowledgeContext | undefined, notation: string): TemplateVars {
-  const v: TemplateVars = {};
-  const hole = context?.heroHoleCards ?? [];
-  const hand = handLabel(hole);
-  const cat = handCategory(hole);
-  if (hand) v.hand = hand;
-  if (cat) v.handCategory = cat;
-  const pos = notation.split(" ")[0];
-  if (pos) v.pos = pos;
-  v.effBb = d.effStackBb.toFixed(0);
-  const facing = d.facingSizeBb ?? 0;
-  if (facing > 0) {
-    v.facingBb = facing.toFixed(1);
-    // potBb は相手のベット込みのポット。コール後のポット = potBb + コール額。
-    v.potOdds = String(Math.round((facing / (d.potBb + facing)) * 100));
-  }
-  if (d.potBb > 0) v.spr = (d.effStackBb / d.potBb).toFixed(1);
-  return v;
 }
 
 /**

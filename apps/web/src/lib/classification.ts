@@ -93,3 +93,8 @@ export function outOfScopeLabel(reason: string | null, analyzable: boolean): str
       return "未対応スポット";
   }
 }
+
+/** バッジが「直したい手」の側(緩手・悪手・大悪手)か。 */
+export function isNegativeGrade(c: Classification): boolean {
+  return c === "inaccuracy" || c === "mistake" || c === "blunder";
+}

@@ -91,6 +91,7 @@ describe("プリフロップの一般論", () => {
       d({
         heroPos: "BB",
         facingSizeBb: 1.5,
+        classification: "book",
         actionTaken: { kind: "call", bucket: "call", toAmount: 250 },
         gtoActions: [
           { bucket: "call", frequency: 0.7, evBb: 1 },
@@ -103,7 +104,7 @@ describe("プリフロップの一般論", () => {
   });
 
   it("GTO どおりなら褒める", () => {
-    const n = preflopComment(d({ actionTaken: { kind: "fold", bucket: "fold", toAmount: null } }), { pos: "UTG" })!;
+    const n = preflopComment(d({ classification: "book", actionTaken: { kind: "fold", bucket: "fold", toAmount: null } }), { pos: "UTG" })!;
     expect(n.summary).toContain("定石どおり");
   });
 });

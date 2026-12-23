@@ -1,3 +1,4 @@
+import { isNegativeGrade } from "./classification";
 import type { ReviewedDecision } from "./reviewApi";
 
 /**
@@ -57,8 +58,21 @@ export function preflopComment(
   const heroFreqG = groups.find((g) => g.group === heroGroup)?.frequency ?? 0;
   const close = second !== undefined && first.frequency - second.frequency <= 0.1;
 
+  // 良し悪しはバッジ(格付け)に合わせる。頻度だけで言い分けると、GTO が混ぜる手(例: 62% 降りて 38% 開く)で
+  // バッジは定石手なのに台詞は「フォールドしよう」になる(実際に起きた)。
+  const c = d.classification;
+  const negative = c !== null && isNegativeGrade(c);
+  const inTop = heroGroup === first.group || (close && heroGroup === second!.group);
   let summary: string;
-  if (close && (heroGroup === first.group || heroGroup === second!.group)) {
+  if (c !== null && !negative && !inTop) {
+    summary =
+      heroFreqG >= 0.01
+        ? `${subject}は、GTOでは${name(first.group)}${pct(first.frequency)}・${name(heroGroup)}${pct(heroFreqG)}で混ぜるハンドだよ。${name(heroGroup)}を選んだのも定石どおりだね。`
+        : `${subject}は、GTOでは${name(first.group)}がいちばん多いけど、${name(heroGroup)}でもほとんど差が無いハンドだよ。定石どおりだね。`;
+  } else if (negative && inTop) {
+    // GTO の多い手と同じ種類なのに悪い評価(サイズの違いなど)。サイズには触れない約束なので、バッジどおりの一言に任せる。
+    return undefined;
+  } else if (close && inTop) {
     summary = `${subject}は、GTOでは${name(first.group)}と${name(second!.group)}のどちらもありのハンドだよ。${name(heroGroup)}を選んだのは定石どおりだね。`;
   } else if (close) {
     summary = `${subject}は、GTOでは${name(first.group)}と${name(second!.group)}のどちらかが推奨されているよ。${name(heroGroup)}ではなく、どちらかを選ぼうね。`;
