@@ -53,7 +53,9 @@
   - **配色(オーナー指示 2026-12-23 で全面見直し)**: 主役は Electric Teal `#00AEBB`(ホームの Play のティール)。それが目立つように、地は色味のないほぼ黒 `#08090A`、文字は Warm Ivory `#E8E4D3`。純黒・純白は使わない(Tailwind の `white` / `black` は差し替えてある)。カードの階層は無彩色で `#111314` → `#212426`(カード。地との差 1.28)→ `#2E3234` → `#3E4346`。**地やカードに緑・青の色味を戻さない**(ティールが埋もれる)。
   - **アクセントカラーは `#00AEBB`**。UIのアクセントはこの1色に統一し、**ゴールドはUIのアクセントとして使わない**。
     - **ティールを使ってよいのは、画面にいちばん大事な1つのボタンの塗り・押せる文字リンク・進み具合の棒・グラフ・スライダー・ブランド名の「ART」だけ(オーナー指示 2026-12-23)。** 見出しの小さなラベル・飾りのアイコン・数字・札・選択中の印には使わない(`text-fg-2` / `text-fg-3`、選択中のチップはアイボリーの塗り `bg-fg text-canvas`、切り替えは `bg-surface-3 text-fg`)。プラスの収支・成功は `text-mint-400`。
-  - **ボタンは枠線だけにしない(オーナー指示 2026-12-23)。** 主役は `.hero-btn` / `Button` の primary(ティールの塗り+黒い文字)、それ以外は無彩色の面(`bg-white/[0.12] text-fg`)、消す・BAN などは `bg-crimson-500/20 text-crimson-300`。`border border-line` だけのボタンを新しく作らない。
+  - **押すボタンはすべてガラスのボタンにする(オーナー指示 2026-12-23。オーナー支給の Uiverse「massive-snail-29」)。** 素材の実体は `globals.css` の `.glass-btn` の1か所。色は持たないので、役割の色を下地に付けて使う: 主役は `glass-btn bg-accent text-on-accent`(ホームの大きいボタンは `.hero-btn`)、それ以外は `glass-btn bg-white/[0.12] text-fg`、消す・BAN は `glass-btn bg-crimson-500/20 text-crimson-300`、選択中のチップは `glass-btn bg-fg text-canvas`。角丸は常にカプセル形(正方形なら丸)になる。FOLD / CALL / RAISE(`.action-fill-btn`)も同じ素材。
+    - **付けないもの**: 一覧の行・カード・レンジ表のマス・切り替え(セグメント)の中の選択肢・タブバー・文字だけのリンク・スイッチ。プラン選び(金属色)と加入ボタン(虹色の枠)・棋譜解析の星のボタン(緑)はオーナー確定の見た目のまま。
+    - 卓の画面では背景をぼかさない(発熱対策。`.table-bg .glass-btn`)。`border border-line` だけのボタンを新しく作らない。
   - **ホームに置くボタンは Play(主役)と Friend Match(`.hero-btn-plain`)だけ(オーナー指示 2026-12-23)。** High Roller / Super High Roller / 「シェアしてゴールドをゲット！」のボタンは削除した。戻さない(サーバーの仕組みとアイコンの枠は残っている)。
   - アクセント面に乗せる文字は **ほぼ黒(`#08090A`、7.4:1)** にする。`#00AEBB` の上のアイボリーはコントラスト比 2.1:1 で不合格。
   - **背景は等高線の絵(`.aura`。オーナー支給の Uiverse「breezy-turkey-82」。クレジットは `globals.css` と `scripts/contour/source.html` に残す)。覆わない。** 元のコードは SVG フィルタで描くため重く、動かない絵なので `scripts/contour/`(`shot.js` → `bake.py`)で `public/bg/contour_v1.webp` に焼いて使う(発熱対策)。濃さは `--contour`。地の色は `html` だけに持たせ、`body` やページの一番外側の箱に不透明な `bg-canvas` を付けない(付けると z-index:-1 の絵が隠れる)。

@@ -57,7 +57,7 @@ export function PrivateLobbyBar({
                 type="button"
                 onClick={onOpenSettings}
                 aria-label={t("friend.settings")}
-                className="pressable flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-2xl bg-white/[0.12] text-fg-2 shadow-e1"
+                className="glass-btn pressable flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-2xl bg-white/[0.12] text-fg-2 shadow-e1"
               >
                 <Icon name="settings" className="h-5 w-5" />
               </button>
@@ -71,7 +71,7 @@ export function PrivateLobbyBar({
                   setBusy(false);
                   if (!res.ok) setError(res.message);
                 }}
-                className={`pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl text-[15px] font-black tracking-[0.08em] transition-colors ${
+                className={`glass-btn pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl text-[15px] font-black tracking-[0.08em] transition-colors ${
                   canStart ? "bg-accent text-on-accent shadow-glow" : "bg-white/[0.05] text-fg-3"
                 }`}
               >
@@ -82,7 +82,7 @@ export function PrivateLobbyBar({
             <button
               type="button"
               onClick={onLeave}
-              className="pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl bg-white/[0.12] text-[13px] font-bold text-fg-2 shadow-e1"
+              className="glass-btn pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl bg-white/[0.12] text-[13px] font-bold text-fg-2 shadow-e1"
             >
               {t("friend.leave")}
             </button>
@@ -120,7 +120,7 @@ export function RoomCodeChip({ code }: { code: string }) {
       type="button"
       onClick={copy}
       aria-label={`${t("friend.code")} ${code} ${t("friend.copy")}`}
-      className="pressable flex shrink-0 items-center gap-2 rounded-2xl bg-white/[0.12] py-1.5 pl-3 pr-1.5"
+      className="glass-btn pressable flex shrink-0 items-center gap-2 rounded-2xl bg-white/[0.12] py-1.5 pl-3 pr-1.5"
     >
       <span className="text-left">
         <span className="block text-[9px] font-black tracking-[0.12em] text-fg-3">{t("friend.code")}</span>
@@ -173,7 +173,7 @@ export function PrivateMemberSheet({
           if (res.ok) onClose();
           else setError(res.message);
         }}
-        className="pressable mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-crimson-500/15 text-[14px] font-bold text-crimson-300 ring-1 ring-inset ring-crimson-500/40"
+        className="glass-btn pressable mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-crimson-500/15 text-[14px] font-bold text-crimson-300 ring-1 ring-inset ring-crimson-500/40"
       >
         {t("friend.kick")}
       </button>
@@ -203,7 +203,7 @@ export function PrivateSettingsSheet({
     <Sheet onClose={onClose} label={t("friend.settings")}>
       <div className="mb-4 flex items-center gap-2">
         <h2 className="min-w-0 flex-1 truncate text-[18px] font-black tracking-tight text-fg">{t("friend.settings")}</h2>
-        <button type="button" onClick={onClose} aria-label={t("common.close")} className="pressable grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-fg-2">
+        <button type="button" onClick={onClose} aria-label={t("common.close")} className="glass-btn pressable grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-fg-2">
           <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
@@ -216,7 +216,7 @@ export function PrivateSettingsSheet({
           if (res.ok) onClose();
           else setError(res.message);
         }}
-        className="pressable mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
+        className="glass-btn pressable mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
       >
         {t("friend.save")}
       </button>
@@ -251,7 +251,7 @@ export function PrivateClosedNotice({ reason, message, onHome }: { reason: Priva
         <button
           type="button"
           onClick={onHome}
-          className="pressable mt-4 flex h-11 w-full items-center justify-center rounded-xl bg-accent text-[14px] font-black text-on-accent shadow-glow"
+          className="glass-btn pressable mt-4 flex h-11 w-full items-center justify-center rounded-xl bg-accent text-[14px] font-black text-on-accent shadow-glow"
         >
           {t("friend.dismiss")}
         </button>
@@ -293,7 +293,7 @@ export function PrivateWatchBar({
           <button
             type="button"
             onClick={onLeave}
-            className="pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl bg-white/[0.12] text-[13px] font-bold text-fg-2 shadow-e1"
+            className="glass-btn pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl bg-white/[0.12] text-[13px] font-bold text-fg-2 shadow-e1"
           >
             {t("friend.leave")}
           </button>
@@ -301,7 +301,7 @@ export function PrivateWatchBar({
             <button
               type="button"
               onClick={onReEntry}
-              className="pressable flex h-[50px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-accent text-[14px] font-black text-on-accent shadow-glow"
+              className="glass-btn pressable flex h-[50px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-accent text-[14px] font-black text-on-accent shadow-glow"
             >
               <Icon name="refresh" className="h-4 w-4" />
               {t("friend.reentry.yes")}
@@ -334,10 +334,10 @@ export function PrivateReentryPrompt({ endsAt, onYes, onNo }: { endsAt: number; 
         <p className="text-[16px] font-black text-fg">{t("friend.reentry.ask")}</p>
         <p className="mt-1 text-[12px] font-semibold tabular-nums text-fg-2">{t("friend.reentry.left", { n: left })}</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onNo} className="pressable h-11 rounded-xl bg-white/[0.12] text-[13px] font-bold text-fg-2">
+          <button type="button" onClick={onNo} className="glass-btn pressable h-11 rounded-xl bg-white/[0.12] text-[13px] font-bold text-fg-2">
             {t("friend.reentry.no")}
           </button>
-          <button type="button" onClick={onYes} className="pressable h-11 rounded-xl bg-accent text-[14px] font-black text-on-accent shadow-glow">
+          <button type="button" onClick={onYes} className="glass-btn pressable h-11 rounded-xl bg-accent text-[14px] font-black text-on-accent shadow-glow">
             {t("friend.reentry.yes")}
           </button>
         </div>
@@ -371,7 +371,7 @@ export function PrivateBustedSheet({
         <button
           type="button"
           onClick={onWatch}
-          className="pressable flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-white/[0.12] text-[14px] font-bold text-fg"
+          className="glass-btn pressable flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-white/[0.12] text-[14px] font-bold text-fg"
         >
           <Icon name="eye" className="h-4 w-4" />
           {t("friend.watch")}
@@ -380,7 +380,7 @@ export function PrivateBustedSheet({
           <button
             type="button"
             onClick={onReEntry}
-            className="pressable flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-accent text-[14px] font-black text-on-accent shadow-glow"
+            className="glass-btn pressable flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-accent text-[14px] font-black text-on-accent shadow-glow"
           >
             <Icon name="refresh" className="h-4 w-4" />
             {t("friend.reentry.yes")}
@@ -447,14 +447,14 @@ export function PrivateStandingsSheet({
             <button
               type="button"
               onClick={() => void run(onDisband)}
-              className="pressable h-12 rounded-2xl bg-white/[0.12] text-[14px] font-bold text-fg-2"
+              className="glass-btn pressable h-12 rounded-2xl bg-white/[0.12] text-[14px] font-bold text-fg-2"
             >
               {t("friend.disband")}
             </button>
             <button
               type="button"
               onClick={() => void run(onRematch)}
-              className="pressable flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
+              className="glass-btn pressable flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
             >
               <Icon name="refresh" className="h-4 w-4" />
               {t("friend.rematch")}
@@ -466,7 +466,7 @@ export function PrivateStandingsSheet({
             <button
               type="button"
               onClick={onLeave}
-              className="pressable mt-2 flex h-12 w-full items-center justify-center rounded-2xl bg-white/[0.12] text-[14px] font-bold text-fg-2"
+              className="glass-btn pressable mt-2 flex h-12 w-full items-center justify-center rounded-2xl bg-white/[0.12] text-[14px] font-bold text-fg-2"
             >
               {t("friend.leave")}
             </button>

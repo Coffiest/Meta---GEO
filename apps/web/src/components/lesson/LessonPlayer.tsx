@@ -258,7 +258,7 @@ export function LessonPlayer({ lesson, accessToken, onClose }: { lesson: Lesson;
           type="button"
           onClick={onClose}
           aria-label="閉じる"
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.05] text-fg"
+          className="glass-btn flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.05] text-fg"
         >
           <Icon name="close" className="h-4 w-4" />
         </motion.button>
@@ -338,7 +338,7 @@ function NextButton({ label, onClick }: { label: string; onClick: () => void }) 
     <button
       type="button"
       onClick={onClick}
-      className="pressable-lg flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl bg-accent text-[16px] font-black text-on-accent shadow-glow"
+      className="glass-btn pressable-lg flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl bg-accent text-[16px] font-black text-on-accent shadow-glow"
     >
       {label}
       <Icon name="chevron-right" className="h-5 w-5" />
@@ -381,7 +381,7 @@ function BackNext({ label, onNext, onBack }: { label: string; onNext: () => void
         onClick={onBack ?? undefined}
         disabled={!onBack}
         aria-label="前へ"
-        className="pressable flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-fg disabled:opacity-30"
+        className="glass-btn pressable flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-fg disabled:opacity-30"
       >
         <Icon name="chevron-left" className="h-5 w-5" />
       </button>
@@ -437,14 +437,14 @@ function useQuizView(
           <button
             type="button"
             onClick={() => set("shown")}
-            className="pressable-lg h-14 rounded-2xl bg-white/[0.06] text-[15px] font-black text-fg ring-1 ring-white/10"
+            className="glass-btn pressable-lg h-14 rounded-2xl bg-white/[0.06] text-[15px] font-black text-fg ring-1 ring-white/10"
           >
             答えを見る
           </button>
           <button
             type="button"
             onClick={() => set("ask")}
-            className="pressable-lg h-14 rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
+            className="glass-btn pressable-lg h-14 rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
           >
             もう一度解く
           </button>
@@ -469,7 +469,7 @@ function useQuizView(
                 set("wrong");
               }
             }}
-            className="pressable-lg flex h-[60px] items-center justify-center rounded-2xl bg-surface-2 px-2 text-center text-[13px] font-bold leading-tight text-fg shadow-e1"
+            className="glass-btn pressable-lg flex h-[60px] items-center justify-center rounded-2xl bg-surface-2 px-2 text-center text-[13px] font-bold leading-tight text-fg shadow-e1"
           >
             {c}
           </button>
@@ -527,7 +527,7 @@ function useStaticScene(lesson: Lesson, phase: Phase, onNext: () => void, onBack
           onClick={onBack ?? undefined}
           disabled={!onBack}
           aria-label="前へ"
-          className="pressable flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-fg disabled:opacity-30"
+          className="glass-btn pressable flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-fg disabled:opacity-30"
         >
           <Icon name="chevron-left" className="h-5 w-5" />
         </button>
@@ -936,14 +936,14 @@ function useSpotView(
           <button
             type="button"
             onClick={() => set("shown")}
-            className="pressable-lg h-14 rounded-2xl bg-white/[0.06] text-[15px] font-black text-fg ring-1 ring-white/10"
+            className="glass-btn pressable-lg h-14 rounded-2xl bg-white/[0.06] text-[15px] font-black text-fg ring-1 ring-white/10"
           >
             答えを見る
           </button>
           <button
             type="button"
             onClick={() => set("ask")}
-            className="pressable-lg h-14 rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
+            className="glass-btn pressable-lg h-14 rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
           >
             もう一度解く
           </button>

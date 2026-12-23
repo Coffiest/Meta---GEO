@@ -112,7 +112,7 @@ export function ChatLogSheet({
             type="submit"
             disabled={!draft.trim()}
             aria-label="送信"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-4 text-white transition-transform pressable disabled:opacity-30"
+            className="glass-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-4 text-white transition-transform pressable disabled:opacity-30"
           >
             <Icon name="arrow-right" className="h-[18px] w-[18px]" />
           </button>

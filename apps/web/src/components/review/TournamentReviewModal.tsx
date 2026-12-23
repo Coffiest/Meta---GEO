@@ -342,7 +342,7 @@ export function TournamentReviewModal({
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={onClose}
-              className="ml-auto mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-n-9"
+              className="glass-btn ml-auto mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-n-9"
               aria-label="閉じる"
             >
               <Icon name="close" className="h-3.5 w-3.5" />
@@ -405,7 +405,7 @@ export function TournamentReviewModal({
                 <motion.button
                   whileTap={{ scale: 0.97 }}
                   onClick={openReview}
-                  className="pressable-lg flex h-[58px] w-full items-center justify-center gap-2 rounded-[20px] bg-accent text-[17px] font-black text-on-accent shadow-glow"
+                  className="glass-btn pressable-lg flex h-[58px] w-full items-center justify-center gap-2 rounded-[20px] bg-accent text-[17px] font-black text-on-accent shadow-glow"
                 >
                   <Icon name="refresh" className="h-4 w-4" />
                   局後検討
@@ -461,7 +461,7 @@ export function TournamentReviewModal({
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={onClose}
-            className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-n-9"
+            className="glass-btn mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-n-9"
             aria-label="結果画面へ戻る"
           >
             <Icon name="chevron-left" className="h-4 w-4" />
@@ -484,7 +484,7 @@ export function TournamentReviewModal({
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={onClose}
-            className="ml-auto mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-n-9"
+            className="glass-btn ml-auto mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-n-9"
             aria-label="閉じる"
           >
             <Icon name="close" className="h-3.5 w-3.5" />
@@ -599,7 +599,7 @@ export function TournamentReviewModal({
                   setView("replay");
                 }}
                 disabled={steps.length === 0}
-                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] bg-accent text-[17px] font-semibold text-on-accent shadow-glow disabled:opacity-40"
+                className="glass-btn flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] bg-accent text-[17px] font-semibold text-on-accent shadow-glow disabled:opacity-40"
               >
                 <Icon name="play" className="h-4 w-4" />
                 棋譜解析を開始

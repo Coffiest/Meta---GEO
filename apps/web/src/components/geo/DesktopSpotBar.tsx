@@ -83,7 +83,7 @@ export function DesktopSpotBar({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="pressable mt-2 flex items-center gap-1.5 self-start rounded-md bg-surface-2 px-2 py-1 text-[11px] font-bold text-fg"
+          className="glass-btn pressable mt-2 flex items-center gap-1.5 self-start rounded-md bg-surface-2 px-2 py-1 text-[11px] font-bold text-fg"
         >
           <Icon name="settings" className="h-3.5 w-3.5" />
           変更

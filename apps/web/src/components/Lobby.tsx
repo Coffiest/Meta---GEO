@@ -187,7 +187,7 @@ function GameStartButton({
           type="button"
           onClick={() => onJoin("sng")}
           aria-label={t("play.enter")}
-          className="hero-btn flex w-full items-center gap-4 px-5 py-6 text-left"
+          className="hero-btn flex w-full items-center gap-4 px-7 py-6 text-left"
         >
           <span className="min-w-0 flex-1">
             <span className="block text-[26px] font-black leading-none tracking-[-0.03em]">Play</span>
@@ -989,7 +989,7 @@ function HamburgerMenu({
                     <button
                       onClick={() => void runDelete()}
                       disabled={deleting}
-                      className="pressable flex-1 rounded-lg bg-crimson-600 py-2 text-[12px] font-bold text-white disabled:opacity-60"
+                      className="glass-btn pressable flex-1 rounded-lg bg-crimson-600 py-2 text-[12px] font-bold text-white disabled:opacity-60"
                     >
                       {deleting ? t("menu.deleteAccount.deleting") : t("menu.deleteAccount.confirm")}
                     </button>
@@ -999,7 +999,7 @@ function HamburgerMenu({
                         setDeleteError(null);
                       }}
                       disabled={deleting}
-                      className="pressable flex-1 rounded-lg bg-n-4 py-2 text-[12px] font-bold text-n-10"
+                      className="glass-btn pressable flex-1 rounded-lg bg-n-4 py-2 text-[12px] font-bold text-n-10"
                     >
                       {t("common.cancel")}
                     </button>

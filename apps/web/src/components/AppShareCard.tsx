@@ -55,14 +55,14 @@ export function AppShareCard() {
         <button
           onClick={shareToX}
           aria-label="Xでシェア"
-          className="pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-0 text-fg"
+          className="glass-btn pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-0 text-fg"
         >
           <Icon name="logo-x" className="h-4 w-4" />
         </button>
         <button
           onClick={() => void shareToInstagram()}
           aria-label="Instagramでシェア"
-          className="pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-0 text-fg"
+          className="glass-btn pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-0 text-fg"
         >
           {igCopied ? <Icon name="check" className="h-4 w-4 text-fg-2" /> : <Icon name="logo-instagram" className="h-4 w-4" />}
         </button>

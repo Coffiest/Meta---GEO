@@ -246,7 +246,7 @@ export function Onboarding({
           <button
             onClick={() => canSubmit && onSubmit({ displayName: name.trim(), avatarKey })}
             disabled={!canSubmit}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3.5 font-semibold text-on-accent shadow-glow pressable disabled:opacity-40"
+            className="glass-btn mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3.5 font-semibold text-on-accent shadow-glow pressable disabled:opacity-40"
           >
             <span>{saving ? t("onb.saving") : submitLabel}</span>
             {!saving && (

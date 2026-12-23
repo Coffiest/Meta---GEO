@@ -107,7 +107,7 @@ export function BoardCardPicker({
           whileTap={selected.length === cardsNeeded ? { scale: 0.97 } : undefined}
           onClick={() => selected.length === cardsNeeded && onConfirm(selected)}
           disabled={selected.length !== cardsNeeded}
-          className="pressable w-full mt-4 rounded-xl bg-accent text-on-accent font-bold py-3 disabled:opacity-30 disabled:pointer-events-none"
+          className="glass-btn pressable w-full mt-4 rounded-xl bg-accent text-on-accent font-bold py-3 disabled:opacity-30 disabled:pointer-events-none"
         >
           確定
         </motion.button>

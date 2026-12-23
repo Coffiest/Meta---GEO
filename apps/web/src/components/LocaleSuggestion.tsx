@@ -31,7 +31,7 @@ export function LocaleSuggestion() {
           <button
             type="button"
             onClick={() => setLocale(suggestion)}
-            className="pressable shrink-0 rounded-full bg-white/[0.12] px-3.5 py-1.5 text-[12px] font-black text-fg"
+            className="glass-btn pressable shrink-0 rounded-full bg-white/[0.12] px-3.5 py-1.5 text-[12px] font-black text-fg"
           >
             {translate(suggestion, "locale.switch")}
           </button>

@@ -67,13 +67,13 @@ const BASE =
   "disabled:cursor-not-allowed disabled:opacity-40";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "border border-transparent bg-accent text-on-accent font-black shadow-glow",
-  secondary: "border border-transparent bg-white/[0.12] text-fg font-black",
-  accent: "border border-transparent bg-accent text-on-accent font-black",
-  danger: "border border-transparent bg-crimson-500 text-white font-black",
+  primary: "glass-btn border border-transparent bg-accent text-on-accent font-black shadow-glow",
+  secondary: "glass-btn border border-transparent bg-white/[0.12] text-fg font-black",
+  accent: "glass-btn border border-transparent bg-accent text-on-accent font-black",
+  danger: "glass-btn border border-transparent bg-crimson-500 text-white font-black",
   // ghost だけは枠も塗りも持たない。高さを揃えるための padding だけ SIZES から受け取る。
   ghost: "border border-transparent bg-transparent text-fg-3 font-bold",
-  quiet: "border border-transparent bg-white/[0.08] text-fg-2 font-semibold",
+  quiet: "glass-btn border border-transparent bg-white/[0.08] text-fg-2 font-semibold",
 };
 
 const SIZES: Record<ButtonSize, string> = {

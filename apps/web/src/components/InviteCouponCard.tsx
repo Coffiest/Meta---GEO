@@ -147,7 +147,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
         <button
           type="button"
           onClick={() => copy(buildInviteUrl(summary.code), "link")}
-          className="pressable flex h-12 shrink-0 flex-col items-center justify-center rounded-xl bg-surface-2 px-3 text-[10.5px] font-black text-fg"
+          className="glass-btn pressable flex h-12 shrink-0 flex-col items-center justify-center rounded-xl bg-surface-2 px-3 text-[10.5px] font-black text-fg"
         >
           <Icon name={copied === "link" ? "check" : "copy"} className="mb-0.5 h-4 w-4" />
           {copied === "link" ? t("inviteCard.copied") : t("inviteCard.copy")}
@@ -155,7 +155,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
         <button
           type="button"
           onClick={() => void share()}
-          className="pressable flex h-12 shrink-0 flex-col items-center justify-center rounded-xl bg-white/[0.14] px-3 text-[10.5px] font-black text-fg"
+          className="glass-btn pressable flex h-12 shrink-0 flex-col items-center justify-center rounded-xl bg-white/[0.14] px-3 text-[10.5px] font-black text-fg"
         >
           <Icon name="share" className="mb-0.5 h-4 w-4" />
           {t("inviteCard.share")}
@@ -199,7 +199,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
                 type="button"
                 onClick={() => void useCoupon(c.code, c.code)}
                 disabled={busy != null}
-                className="pressable shrink-0 rounded-lg bg-white/[0.12] px-3 py-1.5 text-[12px] font-black text-fg disabled:opacity-40"
+                className="glass-btn pressable shrink-0 rounded-lg bg-white/[0.12] px-3 py-1.5 text-[12px] font-black text-fg disabled:opacity-40"
               >
                 {busy === c.code ? t("coupon.applying") : t("coupon.use")}
               </button>
@@ -227,7 +227,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
             type="button"
             onClick={() => void submitInput()}
             disabled={busy != null || input.trim().length === 0}
-            className="pressable shrink-0 rounded-xl bg-surface-2 px-3.5 text-[12px] font-black text-fg disabled:opacity-40"
+            className="glass-btn pressable shrink-0 rounded-xl bg-surface-2 px-3.5 text-[12px] font-black text-fg disabled:opacity-40"
           >
             {busy === "input" ? t("coupon.applying") : t("coupon.apply")}
           </button>

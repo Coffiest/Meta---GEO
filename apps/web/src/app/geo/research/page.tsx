@@ -109,7 +109,7 @@ export default function ResearchPage() {
         <Link
           href="/geo"
           aria-label="データベースへ戻る"
-          className="pressable flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-fg"
+          className="glass-btn pressable flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-fg"
         >
           <Icon name="chevron-left" className="h-4 w-4" />
         </Link>
@@ -146,7 +146,7 @@ export default function ResearchPage() {
               key={p.id}
               type="button"
               onClick={() => choosePreset(p.id)}
-              className={`pressable shrink-0 rounded-xl border px-3 py-2 text-left ${
+              className={`glass-btn pressable shrink-0 rounded-xl border px-3 py-2 text-left ${
                 presetId === p.id ? "border-transparent bg-fg text-canvas" : "border-transparent bg-surface"
               }`}
             >

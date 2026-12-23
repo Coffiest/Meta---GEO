@@ -69,7 +69,7 @@ function WaitToggle({
       aria-pressed={active}
       aria-label={ariaLabel ?? label}
       onClick={onClick}
-      className={`pressable flex h-[50px] flex-1 items-center justify-center gap-2 rounded-2xl text-[13px] font-bold shadow-e1 ring-1 ring-inset transition-colors duration-150 ${
+      className={`glass-btn pressable flex h-[50px] flex-1 items-center justify-center gap-2 rounded-2xl text-[13px] font-bold shadow-e1 ring-1 ring-inset transition-colors duration-150 ${
         active ? "bg-fg text-canvas ring-transparent" : "bg-surface text-fg ring-transparent"
       }`}
     >
@@ -340,7 +340,7 @@ export function ActionBar({
                         setRaiseInput(null);
                         setRaiseTo(preset.toAmount);
                       }}
-                      className={`pressable relative shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums transition-colors ${
+                      className={`glass-btn pressable relative shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums transition-colors ${
                         active ? "text-on-accent" : "bg-white/[0.12] text-fg-2"
                       }`}
                     >
@@ -379,7 +379,7 @@ export function ActionBar({
                 type="button"
                 onClick={() => stepRaise(-1)}
                 aria-label={t("action.betMinus")}
-                className="pressable relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.12] text-fg before:absolute before:-inset-1.5 before:content-['']"
+                className="glass-btn pressable relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.12] text-fg before:absolute before:-inset-1.5 before:content-['']"
               >
                 <Icon name="minus" className="h-4 w-4" />
               </button>
@@ -400,7 +400,7 @@ export function ActionBar({
                 type="button"
                 onClick={() => stepRaise(1)}
                 aria-label={t("action.betPlus")}
-                className="pressable relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.12] text-fg before:absolute before:-inset-1.5 before:content-['']"
+                className="glass-btn pressable relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.12] text-fg before:absolute before:-inset-1.5 before:content-['']"
               >
                 <Icon name="plus" className="h-4 w-4" />
               </button>

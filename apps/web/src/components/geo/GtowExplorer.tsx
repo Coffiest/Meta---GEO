@@ -242,7 +242,7 @@ export function GtowExplorer({
                     setHand(null);
                     setStackOpen(false);
                   }}
-                  className={`pressable h-11 rounded-xl text-[14px] font-black tabular-nums ${
+                  className={`glass-btn pressable h-11 rounded-xl text-[14px] font-black tabular-nums ${
                     stack === s ? "bg-fg text-canvas" : "bg-[#252528] text-[#e6e6e6]"
                   }`}
                 >
@@ -275,7 +275,7 @@ export function GtowExplorer({
             onClick={back}
             disabled={!pa}
             aria-label="1手もどる"
-            className="pressable mt-1 flex h-7 items-center justify-center rounded-md bg-[#323236] text-fg disabled:opacity-30"
+            className="glass-btn pressable mt-1 flex h-7 items-center justify-center rounded-md bg-[#323236] text-fg disabled:opacity-30"
           >
             <Icon name="chevron-left" className="h-4 w-4" />
           </button>
@@ -587,7 +587,7 @@ export function FiltersView({ filter, setFilter }: { filter: HandFilter; setFilt
           key={f.k}
           type="button"
           onClick={() => setFilter(f.k)}
-          className={`pressable rounded-md px-3 py-1.5 text-[13px] font-bold ${filter === f.k ? "bg-white text-[#1b1b1d]" : "bg-[#2a2a2d] text-[#cfcfcf]"}`}
+          className={`glass-btn pressable rounded-md px-3 py-1.5 text-[13px] font-bold ${filter === f.k ? "bg-white text-[#1b1b1d]" : "bg-[#2a2a2d] text-[#cfcfcf]"}`}
         >
           {f.label}
         </button>

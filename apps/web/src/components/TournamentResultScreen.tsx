@@ -398,7 +398,7 @@ export function TournamentResultScreen({
             type="button"
             onClick={() => void handleShare()}
             aria-label={t("result.shareX")}
-            className="pressable flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[11px] font-black text-fg-2"
+            className="glass-btn pressable flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[11px] font-black text-fg-2"
           >
             <Icon name="share" className="h-4 w-4" />
             {shared ? t("result.shareOpened") : t("result.share")}
@@ -407,7 +407,7 @@ export function TournamentResultScreen({
             type="button"
             onClick={onExit}
             aria-label={t("common.close")}
-            className="pressable flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-fg-2"
+            className="glass-btn pressable flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-fg-2"
           >
             <Icon name="close" className="h-4 w-4" />
           </button>
@@ -473,7 +473,7 @@ export function TournamentResultScreen({
         {tournamentId && (
           <button
             onClick={() => setReviewOpen(true)}
-            className="pressable-lg mt-5 flex w-full items-center justify-center gap-2.5 rounded-[20px] bg-accent py-[18px] text-[17px] font-black tracking-[-0.01em] text-on-accent shadow-glow"
+            className="glass-btn pressable-lg mt-5 flex w-full items-center justify-center gap-2.5 rounded-[20px] bg-accent py-[18px] text-[17px] font-black tracking-[-0.01em] text-on-accent shadow-glow"
           >
             <Icon name="graph-up" className="h-5 w-5" />
             {t("result.postGame")}
@@ -481,14 +481,14 @@ export function TournamentResultScreen({
         )}
 
         <div className={`grid gap-2 ${tournamentId ? "mt-2" : "mt-4"} ${onPlayAgain || showReEntry ? "grid-cols-2" : "grid-cols-1"}`}>
-          <button onClick={onExit} className="rounded-2xl bg-surface-2 py-3.5 text-[14px] font-black text-fg pressable">
+          <button onClick={onExit} className="glass-btn rounded-2xl bg-surface-2 py-3.5 text-[14px] font-black text-fg pressable">
             {t("result.back")}
           </button>
           {showReEntry ? (
             <button
               onClick={doReEntry}
               disabled={reEntering}
-              className="flex items-center justify-center gap-1.5 rounded-2xl bg-n-5 py-3.5 text-[14px] font-black text-white pressable disabled:opacity-90"
+              className="glass-btn flex items-center justify-center gap-1.5 rounded-2xl bg-n-5 py-3.5 text-[14px] font-black text-white pressable disabled:opacity-90"
             >
               {/* フレンド対戦は無料(参加費0)なので、引かれる額の演出は出さない。 */}
               {reEntering && (reEntryCost ?? 2000) > 0 ? (
@@ -504,7 +504,7 @@ export function TournamentResultScreen({
             onPlayAgain && (
               <button
                 onClick={onPlayAgain}
-                className="flex items-center justify-center gap-1.5 rounded-2xl bg-n-5 py-3.5 text-[14px] font-black text-white pressable"
+                className="glass-btn flex items-center justify-center gap-1.5 rounded-2xl bg-n-5 py-3.5 text-[14px] font-black text-white pressable"
               >
                 <Icon name="refresh" className="h-4 w-4" />
                 {t("result.playAgain")}
@@ -594,7 +594,7 @@ export function TournamentResultScreen({
               <button
                 onClick={() => void handleMilestoneShare()}
                 aria-label="到達をシェアする"
-                className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-fg"
+                className="glass-btn pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-fg"
               >
                 <Icon name="logo-x" className="h-4 w-4" />
               </button>

@@ -63,7 +63,7 @@ export function HeaderIconButton({
   href?: string;
 }) {
   const className =
-    "pressable relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-n-10";
+    "glass-btn pressable relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-n-10";
   if (href) {
     return (
       <a href={href} aria-label={ariaLabel} className={className}>

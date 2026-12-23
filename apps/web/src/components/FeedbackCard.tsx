@@ -134,7 +134,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                       <button
                         type="button"
                         onClick={reset}
-                        className="pressable flex-1 rounded-full py-3 text-[13px] font-bold text-fg bg-white/[0.12]"
+                        className="glass-btn pressable flex-1 rounded-full py-3 text-[13px] font-bold text-fg bg-white/[0.12]"
                       >
                         {t("feedback.done.again")}
                       </button>
@@ -144,7 +144,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                           onClose();
                           reset();
                         }}
-                        className="pressable flex-1 rounded-full bg-accent py-3 text-[13px] font-black text-on-accent shadow-glow"
+                        className="glass-btn pressable flex-1 rounded-full bg-accent py-3 text-[13px] font-black text-on-accent shadow-glow"
                       >
                         {t("common.close")}
                       </button>
@@ -162,7 +162,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                           role="radio"
                           aria-checked={kind === k}
                           onClick={() => setKind(k)}
-                          className={`pressable flex-1 rounded-full py-2 text-[12px] font-bold ${
+                          className={`glass-btn pressable flex-1 rounded-full py-2 text-[12px] font-bold ${
                             kind === k ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"
                           }`}
                         >
@@ -198,7 +198,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                         <button
                           type="button"
                           onClick={() => fileRef.current?.click()}
-                          className="pressable flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-xl bg-white/[0.12] text-fg-2"
+                          className="glass-btn pressable flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-xl bg-white/[0.12] text-fg-2"
                         >
                           <Icon name="camera" className="h-5 w-5" />
                           <span className="text-[9px] font-bold">{t("feedback.photo.add")}</span>
@@ -228,7 +228,7 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                       type="button"
                       onClick={() => void submit()}
                       disabled={!canSend}
-                      className="pressable mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 text-[14px] font-black text-on-accent shadow-glow disabled:opacity-40"
+                      className="glass-btn pressable mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 text-[14px] font-black text-on-accent shadow-glow disabled:opacity-40"
                     >
                       <Icon name="send" className="h-4 w-4" />
                       {sending ? t("feedback.sending") : t("feedback.send")}

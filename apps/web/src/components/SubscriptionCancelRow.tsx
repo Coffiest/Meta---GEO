@@ -71,7 +71,7 @@ export function SubscriptionCancelRow({ accessToken }: { accessToken: string }) 
             <button
               onClick={() => void run(false)}
               disabled={busy}
-              className="pressable flex-1 rounded-lg bg-crimson-600 py-2 text-[12px] font-bold text-white disabled:opacity-60"
+              className="glass-btn pressable flex-1 rounded-lg bg-crimson-600 py-2 text-[12px] font-bold text-white disabled:opacity-60"
             >
               {busy ? "処理中…" : "解除する"}
             </button>
@@ -81,7 +81,7 @@ export function SubscriptionCancelRow({ accessToken }: { accessToken: string }) 
                 setError(null);
               }}
               disabled={busy}
-              className="pressable flex-1 rounded-lg bg-n-4 py-2 text-[12px] font-bold text-n-10"
+              className="glass-btn pressable flex-1 rounded-lg bg-n-4 py-2 text-[12px] font-bold text-n-10"
             >
               やめる
             </button>

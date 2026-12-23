@@ -93,7 +93,7 @@ export function PasscodeModal({
             <button
               key={d}
               onClick={() => pushDigit(d)}
-              className="pressable cursor-pointer rounded-2xl glass-panel py-3 text-[20px] font-black text-fg"
+              className="glass-btn pressable cursor-pointer rounded-2xl glass-panel py-3 text-[20px] font-black text-fg"
             >
               {d}
             </button>
@@ -106,7 +106,7 @@ export function PasscodeModal({
           </button>
           <button
             onClick={() => pushDigit("0")}
-            className="pressable cursor-pointer rounded-2xl glass-panel py-3 text-[20px] font-black text-fg"
+            className="glass-btn pressable cursor-pointer rounded-2xl glass-panel py-3 text-[20px] font-black text-fg"
           >
             0
           </button>

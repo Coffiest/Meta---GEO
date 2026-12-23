@@ -14,7 +14,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
   const current = LOCALES.find((l) => l.code === locale);
   return (
     <label
-      className={`pressable relative inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 pl-3 pr-2.5 text-[12px] font-bold text-fg ${className}`}
+      className={`glass-btn pressable relative inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 pl-3 pr-2.5 text-[12px] font-bold text-fg ${className}`}
     >
       <span aria-hidden>{current?.label ?? locale}</span>
       <Icon name="chevron-down" className="h-3.5 w-3.5 text-fg-2" />

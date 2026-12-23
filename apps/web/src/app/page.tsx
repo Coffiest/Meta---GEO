@@ -242,7 +242,7 @@ function LeaveTableButton({ onLeave }: { onLeave: () => void }) {
         type="button"
         onClick={() => setConfirming(true)}
         aria-label={t("settings.leave")}
-        className="pressable shrink-0 h-9 w-9 rounded-full glass-panel flex items-center justify-center text-crimson-300"
+        className="glass-btn pressable shrink-0 h-9 w-9 rounded-full glass-panel flex items-center justify-center text-crimson-300"
       >
         <Icon name="chevron-left" className="h-4 w-4" />
       </button>
@@ -267,7 +267,7 @@ function LeaveTableButton({ onLeave }: { onLeave: () => void }) {
               <div className="mt-4 flex gap-2.5">
                 <button
                   onClick={() => setConfirming(false)}
-                  className="pressable flex-1 rounded-xl bg-n-4 text-n-10 text-sm font-bold py-2.5"
+                  className="glass-btn pressable flex-1 rounded-xl bg-n-4 text-n-10 text-sm font-bold py-2.5"
                 >
                   {t("settings.leaveCancel")}
                 </button>
@@ -278,7 +278,7 @@ function LeaveTableButton({ onLeave }: { onLeave: () => void }) {
                     setConfirming(false);
                     onLeave();
                   }}
-                  className="pressable flex-1 rounded-xl bg-crimson-600 text-white text-sm font-bold py-2.5"
+                  className="glass-btn pressable flex-1 rounded-xl bg-crimson-600 text-white text-sm font-bold py-2.5"
                 >
                   {t("settings.leaveDo")}
                 </button>
@@ -319,7 +319,7 @@ function SeatAsideToggle({
       onClick={onClick}
       aria-label={ariaLabel}
       aria-pressed={active}
-      className={`pressable flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 transition-colors ${
+      className={`glass-btn pressable flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 transition-colors ${
         active ? "bg-fg text-canvas" : "bg-surface-2 text-fg"
       }`}
     >
@@ -800,7 +800,7 @@ function GameScreen({
           />
           <button
             onClick={() => setSettingsOpen((v) => !v)}
-            className="shrink-0 h-9 w-9 rounded-full glass-panel flex items-center justify-center text-n-10 pressable transition-transform"
+            className="glass-btn shrink-0 h-9 w-9 rounded-full glass-panel flex items-center justify-center text-n-10 pressable transition-transform"
             aria-label={t("settings.title")}
           >
             <Icon name="settings" className="h-4 w-4" />
@@ -912,7 +912,7 @@ function GameScreen({
               <button
                 type="submit"
                 aria-label="送信"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-4 text-white transition-transform pressable"
+                className="glass-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-n-4 text-white transition-transform pressable"
               >
                 <Icon name="arrow-right" className="h-[18px] w-[18px]" />
               </button>
@@ -952,7 +952,7 @@ function GameScreen({
                       leaveGame();
                       onExit();
                     }}
-                    className="pressable mt-3 rounded-full bg-surface-2 px-4 py-1.5 text-[12px] font-bold text-fg"
+                    className="glass-btn pressable mt-3 rounded-full bg-surface-2 px-4 py-1.5 text-[12px] font-bold text-fg"
                   >
                     {t("tier.cancelWaiting")}
                   </button>
@@ -1020,7 +1020,7 @@ function GameScreen({
                   <button
                     type="button"
                     onClick={resync}
-                    className="pressable mt-2.5 w-full rounded-xl bg-white/[0.12] px-4 py-2 text-[12px] font-black text-fg"
+                    className="glass-btn pressable mt-2.5 w-full rounded-xl bg-white/[0.12] px-4 py-2 text-[12px] font-black text-fg"
                   >
                     今すぐ再同期する
                   </button>
@@ -1078,7 +1078,7 @@ function GameScreen({
                 <button
                   type="button"
                   onClick={onExit}
-                  className="pressable mt-3 w-full rounded-xl bg-accent px-4 py-2 text-[13px] font-black text-on-accent shadow-glow"
+                  className="glass-btn pressable mt-3 w-full rounded-xl bg-accent px-4 py-2 text-[13px] font-black text-on-accent shadow-glow"
                 >
                   ホームへ戻る
                 </button>
@@ -1295,7 +1295,7 @@ function LoadingScreen({ what = "読み込み中" }: { what?: string }) {
           </p>
           <Link
             href="/diagnostics"
-            className="pressable rounded-xl bg-white/[0.12] px-4 py-2 text-[12px] font-black text-fg"
+            className="glass-btn pressable rounded-xl bg-white/[0.12] px-4 py-2 text-[12px] font-black text-fg"
           >
             原因を診断する
           </Link>
@@ -1322,13 +1322,13 @@ function ResumeErrorScreen({ onRetry, onHome }: { onRetry: () => void; onHome: (
       <div className="flex items-center gap-2.5">
         <button
           onClick={onRetry}
-          className="rounded-xl bg-n-4 px-6 py-2.5 text-sm font-semibold text-white pressable"
+          className="glass-btn rounded-xl bg-n-4 px-6 py-2.5 text-sm font-semibold text-white pressable"
         >
           今すぐ再試行
         </button>
         <button
           onClick={onHome}
-          className="pressable rounded-xl bg-white/[0.12] px-6 py-2.5 text-sm font-semibold text-fg-2"
+          className="glass-btn pressable rounded-xl bg-white/[0.12] px-6 py-2.5 text-sm font-semibold text-fg-2"
         >
           ホーム画面へ
         </button>
@@ -1571,7 +1571,7 @@ export default function Page() {
         <p className="text-base font-bold text-fg">{t("app.profileFetchFailed")}</p>
         <p className="max-w-xs text-sm text-n-9">{reasonMsg}</p>
         <div className="flex flex-col items-center gap-2.5">
-          <button onClick={() => void reload()} className="rounded-xl bg-mint-700 text-white text-sm font-semibold px-6 py-2.5 pressable">
+          <button onClick={() => void reload()} className="glass-btn rounded-xl bg-mint-700 text-white text-sm font-semibold px-6 py-2.5 pressable">
             {t("app.retry")}
           </button>
           {reason === "unauthorized" && !embeddedAuthProblem && (

@@ -33,7 +33,7 @@ export function FriendMatchButton({ onEnter }: { onEnter: (intent: PrivateIntent
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t("friend.title")}
-          className="hero-btn hero-btn-plain flex w-full items-center gap-4 px-5 py-4 text-left"
+          className="hero-btn hero-btn-plain flex w-full items-center gap-4 px-7 py-4 text-left"
         >
           <span className="min-w-0 flex-1">
             <span className="block text-[19px] font-black leading-none tracking-[-0.02em]">{t("friend.title")}</span>
@@ -93,7 +93,7 @@ function SheetHeader({ title, onBack, onClose }: { title: string; onBack?: () =>
         </button>
       ) : null}
       <h2 className="min-w-0 flex-1 truncate text-[18px] font-black tracking-tight text-fg">{title}</h2>
-      <button type="button" onClick={onClose} aria-label={t("common.close")} className="pressable grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-fg-2">
+      <button type="button" onClick={onClose} aria-label={t("common.close")} className="glass-btn pressable grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-fg-2">
         <Icon name="close" className="h-4 w-4" />
       </button>
     </div>
@@ -124,7 +124,7 @@ function FriendSheet({ onClose, onEnter }: { onClose: () => void; onEnter: (inte
           <button
             type="button"
             onClick={() => onEnter({ mode: "create", settings })}
-            className="pressable mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
+            className="glass-btn pressable mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
           >
             {t("friend.makeTable")}
           </button>
@@ -193,7 +193,7 @@ function JoinForm({ onJoin }: { onJoin: (code: string, spectate: boolean) => voi
       <button
         type="submit"
         disabled={!ready}
-        className={`pressable mt-5 flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-black transition-colors ${
+        className={`glass-btn pressable mt-5 flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-black transition-colors ${
           ready ? "bg-accent text-on-accent shadow-glow" : "bg-white/[0.06] text-fg-3"
         }`}
       >
@@ -204,7 +204,7 @@ function JoinForm({ onJoin }: { onJoin: (code: string, spectate: boolean) => voi
         type="button"
         disabled={!ready}
         onClick={() => ready && onJoin(code, true)}
-        className={`pressable mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl text-[14px] font-bold transition-colors ${
+        className={`glass-btn pressable mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl text-[14px] font-bold transition-colors ${
           ready ? "bg-white/[0.12] text-fg" : "bg-white/[0.06] text-fg-3"
         }`}
       >
@@ -343,7 +343,7 @@ function Switch({ on, onToggle, label }: { on: boolean; onToggle: (on: boolean) 
 
 function Stepper({ value, onMinus, onPlus }: { value: string; onMinus?: () => void; onPlus?: () => void }) {
   const btn = (enabled: boolean) =>
-    `pressable grid h-8 w-8 place-items-center rounded-lg ${enabled ? "bg-white/[0.12] text-fg" : "bg-white/[0.03] text-fg-faint"}`;
+    `glass-btn pressable grid h-8 w-8 place-items-center rounded-lg ${enabled ? "bg-white/[0.12] text-fg" : "bg-white/[0.03] text-fg-faint"}`;
   return (
     <div className="flex items-center gap-2">
       <button type="button" onClick={onMinus} disabled={!onMinus} aria-label="-" className={btn(Boolean(onMinus))}>

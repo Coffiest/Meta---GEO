@@ -221,7 +221,7 @@ export function CoachTour({ onDone }: { onDone: () => void }) {
                   type="button"
                   onClick={() => go(-1)}
                   aria-label={t("tour.back")}
-                  className="pressable flex h-9 w-9 items-center justify-center rounded-full text-fg-2 bg-white/[0.12]"
+                  className="glass-btn pressable flex h-9 w-9 items-center justify-center rounded-full text-fg-2 bg-white/[0.12]"
                 >
                   <Icon name="chevron-left" className="h-4 w-4" />
                 </button>
@@ -229,7 +229,7 @@ export function CoachTour({ onDone }: { onDone: () => void }) {
               <button
                 type="button"
                 onClick={() => (isLast ? finish() : go(1))}
-                className="pressable flex h-9 items-center gap-1 rounded-full bg-accent px-4 text-[12px] font-black text-on-accent shadow-glow"
+                className="glass-btn pressable flex h-9 items-center gap-1 rounded-full bg-accent px-4 text-[12px] font-black text-on-accent shadow-glow"
               >
                 {isLast ? t("tour.start") : t("tour.next")}
                 {!isLast && <Icon name="chevron-right" className="h-3.5 w-3.5" />}

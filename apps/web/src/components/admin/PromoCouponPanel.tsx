@@ -144,7 +144,7 @@ function NumberChips({
           key={n}
           type="button"
           onClick={() => onChange(String(n))}
-          className={`pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums ${
+          className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums ${
             value === String(n) ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"
           }`}
         >
@@ -305,7 +305,7 @@ export function PromoCouponPanel({ passcode, accessToken }: { passcode: string; 
               key={t.label}
               type="button"
               onClick={() => set(t.form)}
-              className="pressable shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-[12px] font-bold text-fg-2"
+              className="glass-btn pressable shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-[12px] font-bold text-fg-2"
             >
               {t.label}
             </button>
@@ -395,7 +395,7 @@ export function PromoCouponPanel({ passcode, accessToken }: { passcode: string; 
             type="button"
             onClick={() => void issue()}
             disabled={busy}
-            className="pressable shrink-0 rounded-full bg-accent px-5 py-2.5 text-[13px] font-black text-on-accent shadow-glow disabled:opacity-40"
+            className="glass-btn pressable shrink-0 rounded-full bg-accent px-5 py-2.5 text-[13px] font-black text-on-accent shadow-glow disabled:opacity-40"
           >
             {busy ? "発行中…" : "発行する"}
           </button>
@@ -454,7 +454,7 @@ export function PromoCouponPanel({ passcode, accessToken }: { passcode: string; 
                       type="button"
                       onClick={() => void toggle(c)}
                       disabled={busy}
-                      className="pressable rounded-full bg-surface-2 px-3 py-1.5 text-[12px] font-bold text-fg-2 disabled:opacity-40"
+                      className="glass-btn pressable rounded-full bg-surface-2 px-3 py-1.5 text-[12px] font-bold text-fg-2 disabled:opacity-40"
                     >
                       {c.active ? "失効させる" : "再開する"}
                     </button>
@@ -463,7 +463,7 @@ export function PromoCouponPanel({ passcode, accessToken }: { passcode: string; 
                         type="button"
                         onClick={() => void remove(c)}
                         disabled={busy}
-                        className={`pressable rounded-full px-3 py-1.5 text-[12px] font-bold disabled:opacity-40 ${
+                        className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold disabled:opacity-40 ${
                           confirmDelete === c.id ? "bg-crimson-600 text-white" : "bg-surface-2 text-crimson-300"
                         }`}
                       >

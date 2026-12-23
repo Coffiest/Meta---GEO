@@ -113,7 +113,7 @@ export function TrialOfferPopup() {
                 setOpen(false);
                 openPricing();
               }}
-              className="pressable mt-5 w-full rounded-2xl bg-accent py-3.5 text-[15px] font-black text-on-accent shadow-glow"
+              className="glass-btn pressable mt-5 w-full rounded-2xl bg-accent py-3.5 text-[15px] font-black text-on-accent shadow-glow"
             >
               プランを見る
             </button>

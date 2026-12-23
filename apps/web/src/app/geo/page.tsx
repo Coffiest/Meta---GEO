@@ -863,7 +863,7 @@ function GeoDatabase({
               <button
                 type="button"
                 onClick={() => setPollTick((t) => t + 1)}
-                className="rounded-full bg-crimson-600 px-4 py-1.5 text-[12px] font-bold text-white pressable"
+                className="glass-btn rounded-full bg-crimson-600 px-4 py-1.5 text-[12px] font-bold text-white pressable"
               >
                 今すぐ再試行
               </button>
@@ -925,7 +925,7 @@ function GeoDatabase({
               <motion.button
                 whileTap={{ scale: 0.95 }}
                 onClick={retryBoard}
-                className="pressable rounded-full bg-accent text-on-accent text-[12px] font-bold px-5 py-2.5"
+                className="glass-btn pressable rounded-full bg-accent text-on-accent text-[12px] font-bold px-5 py-2.5"
               >
                 板面を選び直す
               </motion.button>
@@ -943,7 +943,7 @@ function GeoDatabase({
                   setDismissedStreet(null);
                   setPendingStreet(nextStreetOf(street));
                 }}
-                className="pressable rounded-full bg-accent text-on-accent text-[12px] font-bold px-5 py-2.5"
+                className="glass-btn pressable rounded-full bg-accent text-on-accent text-[12px] font-bold px-5 py-2.5"
               >
                 ボードを選択
               </motion.button>
@@ -966,7 +966,7 @@ function GeoDatabase({
           </h2>
           <Link
             href="/geo/research"
-            className="pressable flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1"
+            className="glass-btn pressable flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.10] text-fg">
               <Icon name="graph-up" className="h-[18px] w-[18px]" />

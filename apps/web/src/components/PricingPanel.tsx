@@ -326,7 +326,7 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
         {active && !byCoupon && (
           <button
             onClick={handleManage}
-            className="pressable mt-3 w-full rounded-full py-3 text-[13px] font-bold text-fg bg-white/[0.12]"
+            className="glass-btn pressable mt-3 w-full rounded-full py-3 text-[13px] font-bold text-fg bg-white/[0.12]"
           >
             契約を管理する(解約・支払い方法)
           </button>

@@ -204,7 +204,7 @@ function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
                   setLimitOpen(false);
                   openPricing("gold");
                 }}
-                className="pressable mt-4 h-12 w-full rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
+                className="glass-btn pressable mt-4 h-12 w-full rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
               >
                 プランを見る
               </button>

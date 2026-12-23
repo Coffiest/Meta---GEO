@@ -299,7 +299,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
           type="button"
           onClick={close}
           aria-label="閉じる"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-fg"
+          className="glass-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-fg"
         >
           <Icon name="close" className="h-4 w-4" />
         </motion.button>
@@ -367,7 +367,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
               <button
                 type="button"
                 onClick={close}
-                className="pressable-lg mt-4 h-12 w-full rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
+                className="glass-btn pressable-lg mt-4 h-12 w-full rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
               >
                 もどる
               </button>
@@ -514,18 +514,18 @@ function PausePanel({ d, onNext, onRetry }: { d: Decision; onNext: () => void; o
         </div>
 
         <div className="grid shrink-0 grid-cols-3 gap-1.5 bg-[#1b1b1d] p-2 pt-0">
-          <button type="button" onClick={onRetry} className="pressable h-11 rounded-xl bg-[#2a2a2d] text-[13px] font-black text-[#e6e6e6]">
+          <button type="button" onClick={onRetry} className="glass-btn pressable h-11 rounded-xl bg-[#2a2a2d] text-[13px] font-black text-[#e6e6e6]">
             もう一度
           </button>
           <button
             type="button"
             onClick={() => setShowRange((v) => !v)}
             aria-pressed={showRange}
-            className={`pressable h-11 rounded-xl text-[13px] font-black ${showRange ? "bg-[#e6e6e6] text-[#1b1b1d]" : "bg-[#2a2a2d] text-[#e6e6e6]"}`}
+            className={`glass-btn pressable h-11 rounded-xl text-[13px] font-black ${showRange ? "bg-[#e6e6e6] text-[#1b1b1d]" : "bg-[#2a2a2d] text-[#e6e6e6]"}`}
           >
             {showRange ? "表を閉じる" : "GTOを見る"}
           </button>
-          <button type="button" onClick={onNext} className="pressable h-11 rounded-xl bg-accent text-[13px] font-black text-on-accent">
+          <button type="button" onClick={onNext} className="glass-btn pressable h-11 rounded-xl bg-accent text-[13px] font-black text-on-accent">
             次へ
           </button>
         </div>

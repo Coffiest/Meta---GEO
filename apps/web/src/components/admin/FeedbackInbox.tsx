@@ -122,14 +122,14 @@ export function FeedbackInbox({ passcode, accessToken }: { passcode: string; acc
             <button
               type="button"
               onClick={() => setUnreadOnly(true)}
-              className={`pressable rounded-full px-3 py-1 text-[11px] font-bold ${unreadOnly ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"}`}
+              className={`glass-btn pressable rounded-full px-3 py-1 text-[11px] font-bold ${unreadOnly ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"}`}
             >
               未読のみ
             </button>
             <button
               type="button"
               onClick={() => setUnreadOnly(false)}
-              className={`pressable rounded-full px-3 py-1 text-[11px] font-bold ${!unreadOnly ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"}`}
+              className={`glass-btn pressable rounded-full px-3 py-1 text-[11px] font-bold ${!unreadOnly ? "bg-fg text-canvas" : "bg-surface-2 text-fg-2"}`}
             >
               すべて
             </button>
@@ -173,7 +173,7 @@ export function FeedbackInbox({ passcode, accessToken }: { passcode: string; acc
                   <button
                     type="button"
                     onClick={() => void markRead(f.id, !f.readAt)}
-                    className="pressable rounded-full px-2.5 py-1 font-bold text-fg-2 bg-white/[0.12]"
+                    className="glass-btn pressable rounded-full px-2.5 py-1 font-bold text-fg-2 bg-white/[0.12]"
                   >
                     {f.readAt ? "未読に戻す" : "既読にする"}
                   </button>
@@ -227,7 +227,7 @@ function GrantGoldButton({
       type="button"
       onClick={() => void grant()}
       disabled={state === "busy" || state === "done"}
-      className="pressable rounded-full bg-white/[0.12] px-2.5 py-1 font-bold text-fg disabled:opacity-50"
+      className="glass-btn pressable rounded-full bg-white/[0.12] px-2.5 py-1 font-bold text-fg disabled:opacity-50"
     >
       {state === "done" ? "付与済み" : state === "error" ? "失敗(再試行)" : "ゴールド1週間を付与"}
     </button>

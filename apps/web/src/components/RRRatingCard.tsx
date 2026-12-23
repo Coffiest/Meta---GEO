@@ -286,7 +286,7 @@ export function RRRatingCard({
             whileTap={{ scale: 0.9 }}
             onClick={() => setInfoOpen((v) => !v)}
             aria-label="トナメ偏差値について"
-            className="relative h-[26px] w-[26px] shrink-0 rounded-full bg-white/[0.12] before:absolute before:-inset-2.5 before:content-[''] flex items-center justify-center text-n-10"
+            className="glass-btn relative h-[26px] w-[26px] shrink-0 rounded-full bg-white/[0.12] before:absolute before:-inset-2.5 before:content-[''] flex items-center justify-center text-n-10"
           >
             <Icon name="info" className="h-3 w-3" />
           </motion.button>
@@ -351,7 +351,7 @@ export function RRRatingCard({
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onViewLeaderboard}
-          className="w-full h-11 rounded-full bg-white/[0.12] text-fg text-[13px] font-bold flex items-center justify-center"
+          className="glass-btn w-full h-11 rounded-full bg-white/[0.12] text-fg text-[13px] font-bold flex items-center justify-center"
         >
           ランキングを見る
         </motion.button>

@@ -73,7 +73,7 @@ export function InstallAppCard() {
         <button
           onClick={dismiss}
           aria-label="閉じる"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-n-2 text-fg-2 pressable"
+          className="glass-btn grid h-9 w-9 shrink-0 place-items-center rounded-full bg-n-2 text-fg-2 pressable"
         >
           <Icon name="close" className="h-[17px] w-[17px]" />
         </button>

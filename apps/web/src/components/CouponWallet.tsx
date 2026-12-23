@@ -187,7 +187,7 @@ export function CouponWallet({
           <button
             onClick={() => void applyCode(codeInput, "input")}
             disabled={busy != null || codeInput.trim().length === 0}
-            className="pressable shrink-0 rounded-xl bg-n-4 px-4 text-[13px] font-black text-white disabled:opacity-40"
+            className="glass-btn pressable shrink-0 rounded-xl bg-n-4 px-4 text-[13px] font-black text-white disabled:opacity-40"
           >
             {busy === "input" ? t("coupon.applying") : t("coupon.apply")}
           </button>
@@ -257,14 +257,14 @@ function CouponRow({
           <button
             onClick={onCopy}
             aria-label={t("coupon.copy")}
-            className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-n-9 bg-white/[0.12]"
+            className="glass-btn pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-n-9 bg-white/[0.12]"
           >
             {copied ? <CheckGlyph className="h-4 w-4 text-fg-2" /> : <CopyGlyph className="h-4 w-4" />}
           </button>
           <button
             onClick={onUse}
             disabled={disabled}
-            className="pressable shrink-0 rounded-lg bg-white/[0.14] px-3 py-2 text-[12px] font-black text-fg disabled:opacity-40"
+            className="glass-btn pressable shrink-0 rounded-lg bg-white/[0.14] px-3 py-2 text-[12px] font-black text-fg disabled:opacity-40"
           >
             {busy ? t("coupon.applying") : t("coupon.use")}
           </button>

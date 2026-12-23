@@ -511,7 +511,7 @@ export function GeoGuide({
             type="button"
             onClick={() => go(-1)}
             aria-label="戻る"
-            className="pressable flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-fg-2 bg-white/[0.12]"
+            className="glass-btn pressable flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-fg-2 bg-white/[0.12]"
           >
             <Icon name="chevron-left" className="h-5 w-5" />
           </button>
@@ -520,7 +520,7 @@ export function GeoGuide({
           <Link
             href="/"
             onClick={() => markGeoGuideSeen()}
-            className="pressable flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full bg-accent text-[14px] font-black text-on-accent shadow-glow"
+            className="glass-btn pressable flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full bg-accent text-[14px] font-black text-on-accent shadow-glow"
           >
             Playへ
             <Icon name="arrow-right" className="h-4 w-4" />
@@ -529,7 +529,7 @@ export function GeoGuide({
           <button
             type="button"
             onClick={() => go(1)}
-            className="pressable flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full bg-accent text-[14px] font-black text-on-accent shadow-glow"
+            className="glass-btn pressable flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full bg-accent text-[14px] font-black text-on-accent shadow-glow"
           >
             {isLast ? "使ってみる" : "次へ"}
             {!isLast && <Icon name="chevron-right" className="h-4 w-4" />}

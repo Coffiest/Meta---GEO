@@ -109,7 +109,7 @@ export function ReviewPaywall({
       <button
           type="button"
         onClick={() => openPricing()}
-        className="pressable mt-5 flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl bg-accent text-[17px] font-black text-on-accent shadow-glow"
+        className="glass-btn pressable mt-5 flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl bg-accent text-[17px] font-black text-on-accent shadow-glow"
       >
         さあプレミアム会員に
         <Icon name="chevron-right" className="h-5 w-5" />

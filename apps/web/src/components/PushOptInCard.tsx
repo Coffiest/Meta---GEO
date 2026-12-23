@@ -104,7 +104,7 @@ export function PushOptInCard({ accessToken }: { accessToken?: string }) {
             onClick={() => void handleEnable()}
             disabled={busy}
             aria-label={busy ? t("push.enabling") : t("push.enable")}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.12] text-fg pressable disabled:opacity-50"
+            className="glass-btn grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.12] text-fg pressable disabled:opacity-50"
           >
             <Icon name="check" className="h-[17px] w-[17px]" weight="bold" />
           </button>

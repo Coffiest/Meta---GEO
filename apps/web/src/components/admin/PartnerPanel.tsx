@@ -290,7 +290,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
           <button
             type="button"
             onClick={() => copy(firstDmText(window.location.origin), "first-dm")}
-            className="pressable mb-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-[12px] font-bold text-fg-2"
+            className="glass-btn pressable mb-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-[12px] font-bold text-fg-2"
           >
             <Icon name={copied === "first-dm" ? "check" : "send"} className="h-3.5 w-3.5" />
             {copied === "first-dm" ? "コピーしました" : "最初の DM の文面をコピー"}
@@ -342,7 +342,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
             type="button"
             onClick={() => void issue()}
             disabled={busy || !form.name.trim()}
-            className="pressable mt-2 w-full rounded-lg bg-n-4 px-3 py-2.5 text-[12px] font-black text-fg disabled:opacity-40"
+            className="glass-btn pressable mt-2 w-full rounded-lg bg-n-4 px-3 py-2.5 text-[12px] font-black text-fg disabled:opacity-40"
           >
             {busy ? "処理中…" : "コードを発行"}
           </button>
@@ -371,7 +371,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
                     type="button"
                     onClick={() => copy(p.code)}
                     aria-label={`コード ${p.code} をコピー`}
-                    className="pressable mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 py-1.5"
+                    className="glass-btn pressable mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 py-1.5"
                   >
                     <span className={`text-[13px] font-black tracking-[0.12em] ${p.active ? "text-fg" : "text-fg-3 line-through"}`}>
                       {p.code}
@@ -397,7 +397,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
                         type="button"
                         onClick={() => void markPaid(p)}
                         disabled={busy}
-                        className="pressable rounded-lg bg-white/[0.12] px-2.5 py-1 text-[11px] font-black text-fg disabled:opacity-40"
+                        className="glass-btn pressable rounded-lg bg-white/[0.12] px-2.5 py-1 text-[11px] font-black text-fg disabled:opacity-40"
                       >
                         {confirmPaid === p.id ? `${yen(p.balance.payable)} を振込済みにする` : "振込済みにする"}
                       </button>
@@ -405,21 +405,21 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
                     <button
                       type="button"
                       onClick={() => copy(codeDmText(window.location.origin, p), `code-dm:${p.id}`)}
-                      className="pressable rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-fg-2"
+                      className="glass-btn pressable rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-fg-2"
                     >
                       {copied === `code-dm:${p.id}` ? "コピーしました" : "コードを渡す文面"}
                     </button>
                     <button
                       type="button"
                       onClick={() => copy(`${window.location.origin}/partner/${p.statementToken}`, `statement:${p.id}`)}
-                      className="pressable rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-fg-2"
+                      className="glass-btn pressable rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-fg-2"
                     >
                       {copied === `statement:${p.id}` ? "コピーしました" : "明細URL"}
                     </button>
                     <button
                       type="button"
                       onClick={() => void downloadCsv(p)}
-                      className="pressable rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-fg-2"
+                      className="glass-btn pressable rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-bold text-fg-2"
                     >
                       台帳CSV
                     </button>
@@ -430,7 +430,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
                     type="button"
                     onClick={() => void toggle(p)}
                     disabled={busy}
-                    className={`pressable rounded-lg px-2.5 py-1.5 text-[11px] font-black disabled:opacity-40 ${
+                    className={`glass-btn pressable rounded-lg px-2.5 py-1.5 text-[11px] font-black disabled:opacity-40 ${
                       p.active ? "bg-surface-2 text-fg-2" : "bg-white/[0.10] text-fg"
                     }`}
                   >
@@ -442,7 +442,7 @@ export function PartnerPanel({ passcode, accessToken }: { passcode: string; acce
                       type="button"
                       onClick={() => void remove(p)}
                       disabled={busy}
-                      className={`pressable rounded-lg px-2.5 py-1.5 text-[11px] font-black disabled:opacity-40 ${
+                      className={`glass-btn pressable rounded-lg px-2.5 py-1.5 text-[11px] font-black disabled:opacity-40 ${
                         confirmDelete === p.id ? "bg-surface-2 text-fg ring-1 ring-line-strong" : "bg-surface-2 text-fg-2"
                       }`}
                     >

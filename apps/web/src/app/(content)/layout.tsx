@@ -43,7 +43,7 @@ export default function ContentLayout({ children }: { children: ReactNode }) {
             ))}
             <Link
               href="/"
-              className="ml-1 shrink-0 whitespace-nowrap rounded-full bg-accent px-4 py-3 text-[12px] font-black text-on-accent transition-transform pressable"
+              className="glass-btn ml-1 shrink-0 whitespace-nowrap rounded-full bg-accent px-4 py-3 text-[12px] font-black text-on-accent transition-transform pressable"
             >
               プレイ
             </Link>

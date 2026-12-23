@@ -734,7 +734,7 @@ export default function AdminPage() {
                   type="button"
                   onClick={() => void startGeoBackfill()}
                   disabled={geoBackfillBusy || geoBackfill?.running}
-                  className="shrink-0 rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable disabled:opacity-40"
+                  className="glass-btn shrink-0 rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable disabled:opacity-40"
                 >
                   {geoBackfill?.running ? "実行中…" : "再構築"}
                 </button>
@@ -743,7 +743,7 @@ export default function AdminPage() {
                   type="button"
                   onClick={() => void startGeoBackfill(false)}
                   disabled={geoBackfillBusy || geoBackfill?.running}
-                  className="shrink-0 rounded-lg px-3 py-2 text-[12px] font-black text-fg-2 pressable disabled:opacity-40 bg-white/[0.12]"
+                  className="glass-btn shrink-0 rounded-lg px-3 py-2 text-[12px] font-black text-fg-2 pressable disabled:opacity-40 bg-white/[0.12]"
                 >
                   全件
                 </button>
@@ -776,7 +776,7 @@ export default function AdminPage() {
                     type="button"
                     onClick={() => void researchBackfillRequest("POST")}
                     disabled={researchBackfill?.running}
-                    className="rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable disabled:opacity-40"
+                    className="glass-btn rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable disabled:opacity-40"
                   >
                     {researchBackfill?.running ? "実行中…" : "作り直す"}
                   </button>
@@ -823,7 +823,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => void loadStorage()}
-                  className="shrink-0 rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable"
+                  className="glass-btn shrink-0 rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable"
                 >
                   {storage ? "更新" : "表示"}
                 </button>
@@ -849,7 +849,7 @@ export default function AdminPage() {
                     setPosStatsOpen((v) => !v);
                     if (posStatsOpen && passcode) setPosStats(null);
                   }}
-                  className="shrink-0 rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable"
+                  className="glass-btn shrink-0 rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable"
                 >
                   {posStatsOpen ? "閉じる" : "内訳を見る"}
                 </button>
@@ -971,7 +971,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setTrendsOpen((v) => !v)}
-                  className="shrink-0 rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable"
+                  className="glass-btn shrink-0 rounded-lg bg-n-4 px-3 py-2 text-[12px] font-black text-white pressable"
                 >
                   {trendsOpen ? "閉じる" : "開く"}
                 </button>
@@ -983,14 +983,14 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => setOnlyFlagged(true)}
-                      className={`pressable rounded-full px-3 py-1 text-[11px] font-bold ${onlyFlagged ? "bg-n-4 text-white" : "bg-n-2 text-n-9"}`}
+                      className={`glass-btn pressable rounded-full px-3 py-1 text-[11px] font-bold ${onlyFlagged ? "bg-n-4 text-white" : "bg-n-2 text-n-9"}`}
                     >
                       要対応のみ
                     </button>
                     <button
                       type="button"
                       onClick={() => setOnlyFlagged(false)}
-                      className={`pressable rounded-full px-3 py-1 text-[11px] font-bold ${!onlyFlagged ? "bg-n-4 text-white" : "bg-n-2 text-n-9"}`}
+                      className={`glass-btn pressable rounded-full px-3 py-1 text-[11px] font-bold ${!onlyFlagged ? "bg-n-4 text-white" : "bg-n-2 text-n-9"}`}
                     >
                       軽微も含む
                     </button>
@@ -1044,7 +1044,7 @@ export default function AdminPage() {
                                   .then(() => loadTrends(passcode, onlyFlagged))
                                   .catch(() => setError("確認済みにできませんでした。"));
                               }}
-                              className="pressable shrink-0 rounded px-2 py-1 text-[10px] font-bold text-n-9 bg-white/[0.12]"
+                              className="glass-btn pressable shrink-0 rounded px-2 py-1 text-[10px] font-bold text-n-9 bg-white/[0.12]"
                             >
                               確認済み
                             </button>
@@ -1094,7 +1094,7 @@ export default function AdminPage() {
                     key={f.value}
                     onClick={() => setPlanFilter(f.value)}
                     aria-pressed={on}
-                    className={`pressable rounded-full px-3 py-1.5 text-[11px] font-black tabular-nums ${
+                    className={`glass-btn pressable rounded-full px-3 py-1.5 text-[11px] font-black tabular-nums ${
                       on ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
                     }`}
                   >
@@ -1150,7 +1150,7 @@ export default function AdminPage() {
                                 })
                               }
                               aria-label={`招待コード ${u.referralCode} をコピー`}
-                              className="pressable mt-1 inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1"
+                              className="glass-btn pressable mt-1 inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1"
                             >
                               <span className="text-[9.5px] font-bold text-fg-2">招待コード</span>
                               <span className="font-mono text-[12px] font-black tracking-[0.12em] text-fg">{u.referralCode}</span>
@@ -1194,21 +1194,21 @@ export default function AdminPage() {
                         <button
                           onClick={() => void grant(u.id, "week", 1)}
                           disabled={busy}
-                          className="pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors disabled:opacity-40 bg-white/[0.12]"
+                          className="glass-btn pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors disabled:opacity-40 bg-white/[0.12]"
                         >
                           1週間 無料
                         </button>
                         <button
                           onClick={() => void grant(u.id, "month", 1)}
                           disabled={busy}
-                          className="pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors disabled:opacity-40 bg-white/[0.12]"
+                          className="glass-btn pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors disabled:opacity-40 bg-white/[0.12]"
                         >
                           1ヶ月 無料
                         </button>
                         <button
                           onClick={() => setCustomFor(customFor === u.id ? null : u.id)}
                           disabled={busy}
-                          className={`pressable rounded-full px-3.5 py-1.5 text-[11px] font-black transition-colors disabled:opacity-40 ${
+                          className={`glass-btn pressable rounded-full px-3.5 py-1.5 text-[11px] font-black transition-colors disabled:opacity-40 ${
                             customFor === u.id ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
                           }`}
                         >
@@ -1218,7 +1218,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => void revoke(u.id)}
                             disabled={busy}
-                            className="pressable rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
+                            className="glass-btn pressable rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
                           >
                             付与を取り消す
                           </button>
@@ -1227,7 +1227,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => void cancelStripe(u.id)}
                             disabled={busy}
-                            className="pressable rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
+                            className="glass-btn pressable rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
                           >
                             {confirmCancelFor === u.id ? "本当に解約する" : "Stripe契約を解約(剥奪)"}
                           </button>
@@ -1240,7 +1240,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => void setBan(u.id, false)}
                             disabled={busy}
-                            className="pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg-2 disabled:opacity-40 bg-white/[0.12]"
+                            className="glass-btn pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg-2 disabled:opacity-40 bg-white/[0.12]"
                           >
                             BANを解除
                           </button>
@@ -1255,7 +1255,7 @@ export default function AdminPage() {
                             <button
                               onClick={() => void setBan(u.id, true)}
                               disabled={busy}
-                              className="pressable shrink-0 rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 disabled:opacity-40"
+                              className="glass-btn pressable shrink-0 rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 disabled:opacity-40"
                             >
                               {confirmBanFor === u.id ? "本当にBANする" : "BAN"}
                             </button>
@@ -1299,7 +1299,7 @@ export default function AdminPage() {
                                   if (n > 0) void grant(u.id, customUnit, n);
                                 }}
                                 disabled={busy || !customAmount || Number(customAmount) <= 0}
-                                className="ml-auto rounded-full bg-accent px-4 py-2 text-[11px] font-black text-on-accent pressable disabled:opacity-40"
+                                className="glass-btn ml-auto rounded-full bg-accent px-4 py-2 text-[11px] font-black text-on-accent pressable disabled:opacity-40"
                               >
                                 無料付与
                               </button>
@@ -1356,14 +1356,14 @@ export default function AdminPage() {
                           <button
                             onClick={() => void geoDelete(u.id)}
                             disabled={busy || u.geo.totalHands === u.geo.excludedHands}
-                            className="pressable rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
+                            className="glass-btn pressable rounded-full bg-crimson-500/20 px-3.5 py-1.5 text-[11px] font-black text-crimson-300 transition-colors active:bg-crimson-500/5 disabled:opacity-40"
                           >
                             全部削除
                           </button>
                           <button
                             onClick={() => setGeoRangeFor(geoRangeFor === u.id ? null : u.id)}
                             disabled={busy}
-                            className={`pressable rounded-full px-3.5 py-1.5 text-[11px] font-black transition-colors disabled:opacity-40 ${
+                            className={`glass-btn pressable rounded-full px-3.5 py-1.5 text-[11px] font-black transition-colors disabled:opacity-40 ${
                               geoRangeFor === u.id ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
                             }`}
                           >
@@ -1373,7 +1373,7 @@ export default function AdminPage() {
                             <button
                               onClick={() => void geoRestore(u.id)}
                               disabled={busy}
-                              className="pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors disabled:opacity-40 bg-white/[0.12]"
+                              className="glass-btn pressable rounded-full px-3.5 py-1.5 text-[11px] font-black text-fg transition-colors disabled:opacity-40 bg-white/[0.12]"
                             >
                               除外を全解除
                             </button>
@@ -1413,7 +1413,7 @@ export default function AdminPage() {
                                 <button
                                   onClick={() => void geoDelete(u.id, geoFrom || undefined, geoTo || undefined)}
                                   disabled={busy || (!geoFrom && !geoTo)}
-                                  className="w-full rounded-full bg-crimson-600 px-4 py-2 text-[11px] font-black text-white pressable disabled:opacity-40"
+                                  className="glass-btn w-full rounded-full bg-crimson-600 px-4 py-2 text-[11px] font-black text-white pressable disabled:opacity-40"
                                 >
                                   この期間のプレイラインを削除
                                 </button>
@@ -1431,7 +1431,7 @@ export default function AdminPage() {
               <button
                 onClick={() => setLimit((n) => n + 200)}
                 disabled={loading}
-                className="pressable mt-3 w-full rounded-full py-2.5 text-[12px] font-bold text-fg-2 disabled:opacity-40 bg-white/[0.12]"
+                className="glass-btn pressable mt-3 w-full rounded-full py-2.5 text-[12px] font-bold text-fg-2 disabled:opacity-40 bg-white/[0.12]"
               >
                 さらに表示(残り {total - users.length}人)
               </button>

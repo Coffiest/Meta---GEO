@@ -256,7 +256,7 @@ function SheetButton({ icon, label, onClick }: { icon: IconName; label: string; 
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      className="pressable relative flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-white/[0.14] px-2 text-[13px] font-black text-fg before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+      className="glass-btn pressable relative flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-white/[0.14] px-2 text-[13px] font-black text-fg before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
     >
       <Icon name={icon} className="h-3.5 w-3.5 shrink-0" />
       {label}
@@ -357,7 +357,7 @@ function ReviewSheet({ open, onClose, title, children }: { open: boolean; onClos
                 {speaker && <p className="text-[11px] font-black text-fg-3">{speaker.name}</p>}
                 <h2 className="text-[16px] font-black leading-snug tracking-tight text-fg">{title}</h2>
               </div>
-              <button type="button" onClick={onClose} className="pressable shrink-0 rounded-full bg-surface-3 px-3 py-1.5 text-[12px] font-bold text-fg">
+              <button type="button" onClick={onClose} className="glass-btn pressable shrink-0 rounded-full bg-surface-3 px-3 py-1.5 text-[12px] font-bold text-fg">
                 閉じる
               </button>
             </div>

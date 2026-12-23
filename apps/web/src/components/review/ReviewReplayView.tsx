@@ -231,7 +231,7 @@ export function ReviewReplayView({
         <motion.button
           whileTap={{ scale: 0.9 }}
           onClick={onBack}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.05] text-fg"
+          className="glass-btn flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.05] text-fg"
           aria-label="総括へ戻る"
         >
           <Icon name="chevron-left" className="h-4 w-4" />

@@ -404,7 +404,7 @@ export function GameHandHistorySheet({
                         void shareHand(row);
                       }}
                       aria-label={`ハンド${row.label}を共有`}
-                      className="pressable shrink-0 rounded-lg p-1.5 text-fg-2 transition-colors bg-white/[0.12]"
+                      className="glass-btn pressable shrink-0 rounded-lg p-1.5 text-fg-2 transition-colors bg-white/[0.12]"
                     >
                       <XLogo className="h-3.5 w-3.5" />
                     </button>

@@ -72,7 +72,7 @@ function PlanLockCard({ plan, onClose }: { plan: "gold" | "platinum"; onClose?: 
         <button
           type="button"
           onClick={() => openPricing(plan)}
-          className="pressable mt-4 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-accent text-[18px] font-black text-on-accent shadow-glow"
+          className="glass-btn pressable mt-4 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-accent text-[18px] font-black text-on-accent shadow-glow"
         >
           <GemMark />
           {t("geo.lock.planCta")}
@@ -204,7 +204,7 @@ function ItmLockCard({
 
       <Link
         href="/"
-        className="pressable mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3 text-[14px] font-black text-on-accent shadow-glow"
+        className="glass-btn pressable mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3 text-[14px] font-black text-on-accent shadow-glow"
       >
         {t("geo.lock.play")}
         <Icon name="arrow-right" className="h-4 w-4" />
@@ -213,7 +213,7 @@ function ItmLockCard({
         <button
           type="button"
           onClick={onShowGuide}
-          className="pressable mt-2.5 w-full rounded-full py-2.5 text-[12px] font-bold text-fg-2 bg-white/[0.12]"
+          className="glass-btn pressable mt-2.5 w-full rounded-full py-2.5 text-[12px] font-bold text-fg-2 bg-white/[0.12]"
         >
           {t("geo.lock.guide")}
         </button>
@@ -222,7 +222,7 @@ function ItmLockCard({
         <button
           type="button"
           onClick={onClose}
-          className="pressable mt-2.5 w-full rounded-full py-2.5 text-[12px] font-bold text-fg-2 bg-white/[0.12]"
+          className="glass-btn pressable mt-2.5 w-full rounded-full py-2.5 text-[12px] font-bold text-fg-2 bg-white/[0.12]"
         >
           {t("common.close")}
         </button>
@@ -244,7 +244,7 @@ export function GeoLockScreen(props: {
       <Link
         href="/"
         aria-label="ホームへ戻る"
-        className="pressable absolute left-4 top-[calc(env(safe-area-inset-top)+12px)] flex h-10 items-center gap-1 rounded-full bg-surface-2 pl-2.5 pr-3.5 text-[13px] font-bold text-fg"
+        className="glass-btn pressable absolute left-4 top-[calc(env(safe-area-inset-top)+12px)] flex h-10 items-center gap-1 rounded-full bg-surface-2 pl-2.5 pr-3.5 text-[13px] font-bold text-fg"
       >
         <Icon name="chevron-left" className="h-4 w-4" />
         戻る

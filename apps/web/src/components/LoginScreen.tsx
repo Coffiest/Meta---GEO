@@ -306,7 +306,7 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
                   }
                 }}
                 disabled={resendState !== "idle"}
-                className="mt-5 w-full rounded-xl py-3 text-[13px] font-semibold text-fg transition-colors pressable disabled:opacity-50 bg-white/[0.12]"
+                className="glass-btn mt-5 w-full rounded-xl py-3 text-[13px] font-semibold text-fg transition-colors pressable disabled:opacity-50 bg-white/[0.12]"
               >
                 {resendState === "sending" ? "再送信中…" : resendState === "sent" ? "再送信しました" : "メールが届かない場合は再送信"}
               </button>
@@ -343,14 +343,14 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => auth.signInWithGoogle()}
-                  className="flex items-center justify-center gap-2 rounded-lg py-3 transition-colors pressable bg-white/[0.12]"
+                  className="glass-btn flex items-center justify-center gap-2 rounded-lg py-3 transition-colors pressable bg-white/[0.12]"
                 >
                   <GoogleIcon />
                   <span className="text-[13px] font-semibold">Google</span>
                 </button>
                 <button
                   onClick={() => auth.signInWithApple()}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-white/[0.12] py-3 pressable"
+                  className="glass-btn flex items-center justify-center gap-2 rounded-lg bg-white/[0.12] py-3 pressable"
                 >
                   <AppleIcon />
                   <span className="text-[13px] font-semibold text-white">Apple</span>
@@ -456,7 +456,7 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
               (mode !== "reset" && !password) ||
               (mode === "signup" && (!confirmPassword || confirmPassword !== password))
             }
-            className="mt-6 w-full rounded-lg bg-accent py-3.5 text-[13px] font-bold uppercase tracking-[0.14em] text-on-accent shadow-glow pressable disabled:opacity-40"
+            className="glass-btn mt-6 w-full rounded-lg bg-accent py-3.5 text-[13px] font-bold uppercase tracking-[0.14em] text-on-accent shadow-glow pressable disabled:opacity-40"
           >
             {submitting ? t("login.submitting") : submitLabel}
           </button>
@@ -465,7 +465,7 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
             {mode === "login" && (
               <button
                 onClick={() => goTo("signup")}
-                className="pressable rounded-lg bg-n-3 px-4 py-2 text-[13px] text-n-9 transition-colors hover:bg-n-4"
+                className="glass-btn pressable rounded-lg bg-n-3 px-4 py-2 text-[13px] text-n-9 transition-colors hover:bg-n-4"
               >
                 {t("login.toSignupPrefix")}
                 <span className="ml-1 font-semibold text-fg">{t("login.toSignup")}</span>
@@ -474,7 +474,7 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
             {mode === "signup" && (
               <button
                 onClick={() => goTo("login")}
-                className="pressable rounded-lg bg-n-3 px-4 py-2 text-[13px] text-n-9 transition-colors hover:bg-n-4"
+                className="glass-btn pressable rounded-lg bg-n-3 px-4 py-2 text-[13px] text-n-9 transition-colors hover:bg-n-4"
               >
                 {t("login.toLoginPrefix")}
                 <span className="ml-1 font-semibold text-fg">{t("login.toLogin")}</span>
@@ -483,7 +483,7 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
             {mode === "reset" && (
               <button
                 onClick={() => goTo("login")}
-                className="pressable rounded-lg bg-n-3 px-4 py-2 text-[13px] font-semibold text-fg transition-colors hover:bg-n-4"
+                className="glass-btn pressable rounded-lg bg-n-3 px-4 py-2 text-[13px] font-semibold text-fg transition-colors hover:bg-n-4"
               >
                 {t("login.backToLogin")}
               </button>

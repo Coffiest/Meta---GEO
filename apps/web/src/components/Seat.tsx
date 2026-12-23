@@ -478,7 +478,7 @@ export function Seat({
             type="button"
             onClick={onChatClick}
             aria-label={t("seat.chat")}
-            className="absolute left-full top-1/2 z-40 ml-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full glass-panel text-n-10 transition-transform pressable"
+            className="glass-btn absolute left-full top-1/2 z-40 ml-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full glass-panel text-n-10 transition-transform pressable"
           >
             <Icon name="chat" className="h-3.5 w-3.5" />
           </button>

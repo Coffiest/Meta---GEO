@@ -107,7 +107,7 @@ function Chips<T extends string | number>({
                 const next = on ? value.filter((x) => x !== v) : [...value, v];
                 if (next.length > 0) onChange(all.filter((x) => next.includes(x)));
               }}
-              className={`pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums ${
+              className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums ${
                 on ? "bg-fg text-canvas" : "bg-white/[0.05] text-fg-3"
               }`}
             >
@@ -147,7 +147,7 @@ export function TrainerTab() {
       <button
         type="button"
         onClick={() => setPlaying(true)}
-        className="pressable-lg mb-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-[16px] font-black text-on-accent shadow-glow"
+        className="glass-btn pressable-lg mb-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-[16px] font-black text-on-accent shadow-glow"
       >
         <Icon name="play" className="h-5 w-5" />
         特訓をはじめる

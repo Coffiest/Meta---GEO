@@ -106,7 +106,7 @@ function TermSheet({ entry, onClose }: { entry: GlossaryEntry | null; onClose: (
               <button
                 type="button"
                 onClick={onClose}
-                className="pressable shrink-0 rounded-full bg-surface-3 px-3 py-1.5 text-[12px] font-bold text-fg"
+                className="glass-btn pressable shrink-0 rounded-full bg-surface-3 px-3 py-1.5 text-[12px] font-bold text-fg"
               >
                 閉じる
               </button>

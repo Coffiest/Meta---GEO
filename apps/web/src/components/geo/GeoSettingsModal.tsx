@@ -136,7 +136,7 @@ export function GeoSettingsModal({
                   key={bb}
                   whileTap={{ scale: 0.94 }}
                   onClick={() => onChangeGtoStackBb(bb)}
-                  className={`pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums transition-colors ${
+                  className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums transition-colors ${
                     gtoStackBb === bb ? "bg-fg text-canvas" : "glass-panel text-fg-2"
                   }`}
                 >
@@ -151,7 +151,7 @@ export function GeoSettingsModal({
                   key={bucket}
                   whileTap={{ scale: 0.94 }}
                   onClick={() => onChangeStackBucket(bucket)}
-                  className={`pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums transition-colors ${
+                  className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums transition-colors ${
                     stackBucket === bucket ? "bg-fg text-canvas" : "glass-panel text-fg-2"
                   }`}
                 >
@@ -177,7 +177,7 @@ export function GeoSettingsModal({
                   key={n}
                   whileTap={{ scale: 0.94 }}
                   onClick={() => (isGto ? onChangeGtoPlayerCount(n) : onChangePlayerCount(n))}
-                  className={`pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums transition-colors ${
+                  className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums transition-colors ${
                     selected ? "bg-fg text-canvas" : "glass-panel text-fg-2"
                   }`}
                 >
@@ -220,7 +220,7 @@ export function GeoSettingsModal({
                     key={stage}
                     whileTap={{ scale: 0.94 }}
                     onClick={() => onChangeBubbleStage(stage)}
-                    className={`pressable rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
+                    className={`glass-btn pressable rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
                       bubbleStage === stage ? "bg-fg text-canvas" : "glass-panel text-fg-2"
                     }`}
                   >
