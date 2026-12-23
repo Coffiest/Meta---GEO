@@ -7,6 +7,7 @@ import { SPRING_SNAPPY } from "@/lib/motion";
 import { useI18n } from "@/lib/i18n";
 import { Icon } from "../Icon";
 import { Avatar } from "../Avatar";
+import { PlayerName } from "@/components/PlayerName";
 import { PrivateSettingsForm } from "./FriendMatch";
 import { BLIND_SPEEDS, type PrivateAck, type PrivateClosedReason, type PrivateRoomInfo, type PrivateRoomSettings } from "@/lib/privateRoom";
 
@@ -163,8 +164,8 @@ export function PrivateMemberSheet({
   return (
     <Sheet onClose={onClose} label={member.displayName}>
       <div className="flex items-center gap-3">
-        <Avatar avatarKey={member.avatarKey} displayName={member.displayName} size={44} />
-        <p className="min-w-0 flex-1 truncate text-[17px] font-black text-fg">{member.displayName}</p>
+        <Avatar userId={member.userId} avatarKey={member.avatarKey} displayName={member.displayName} size={44} />
+        <p className="min-w-0 flex-1 truncate text-[17px] font-black text-fg"><PlayerName userId={member.userId} name={member.displayName} /></p>
       </div>
       {error && <p className="mt-3 text-center text-[12px] text-crimson-300">{error}</p>}
       <button
@@ -406,8 +407,8 @@ export function PrivateStandingsSheet({
               <span className={`w-9 shrink-0 text-right text-[15px] font-black tabular-nums ${s.place === 1 ? "text-fg" : "text-fg-3"}`}>
                 {t("friend.result.place", { n: s.place })}
               </span>
-              <Avatar avatarKey={s.avatarKey} displayName={s.displayName} size={32} />
-              <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-fg">{s.displayName}</span>
+              <Avatar userId={s.userId} avatarKey={s.avatarKey} displayName={s.displayName} size={32} />
+              <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-fg"><PlayerName userId={s.userId} name={s.displayName} /></span>
             </li>
           ))}
         </ol>

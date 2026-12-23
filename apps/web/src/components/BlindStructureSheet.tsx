@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerName } from "./PlayerName";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useEffect, useState } from "react";
@@ -159,7 +160,7 @@ export function BlindStructureSheet({
                         className="flex items-center gap-2 rounded-xl px-3 py-1.5 bg-white/[0.12]"
                       >
                         <span className="w-6 shrink-0 text-[12px] font-black tabular-nums text-fg">{s.rank}</span>
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-fg">{s.displayName}</span>
+                        <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-fg"><PlayerName userId={s.userId} name={s.displayName} /></span>
                         <span className="shrink-0 text-[13px] font-black tabular-nums text-fg">
                           {s.bbStack.toLocaleString()}
                           <span className="text-[9px] text-fg-3">BB</span>

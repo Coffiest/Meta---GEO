@@ -27,6 +27,7 @@ import { GAME_TYPE_LABEL, RRRatingCard, RuleLabel, displayRating, type RRRatingD
 import { AppShareCard } from "./AppShareCard";
 import { FeedbackCard } from "./FeedbackCard";
 import { InviteCouponCard } from "./InviteCouponCard";
+import { PlayerName } from "./PlayerName";
 import { PlayerDetailModal } from "./PlayerDetailModal";
 import { PushOptInCard } from "./PushOptInCard";
 import { FriendMatchButton } from "./friend/FriendMatch";
@@ -1551,10 +1552,10 @@ export function Lobby({
                           }`}
                         >
                           <div className="w-6 text-center text-sm font-bold tabular-nums text-n-10">{i + 1}</div>
-                          <Avatar avatarKey={row.avatarKey} size={30} frame={leaderboards.frames?.[row.userId] ?? null} />
+                          <Avatar userId={row.userId} avatarKey={row.avatarKey} size={30} frame={leaderboards.frames?.[row.userId] ?? null} />
                           <div className="flex-1 min-w-0">
                             <div className="text-sm text-fg truncate">
-                              {row.displayName}
+                              <PlayerName userId={row.userId} name={row.displayName} />
                               {row.rating != null && <span className="ml-1 text-[11px] tabular-nums text-fg-3">({row.rating})</span>}
                               {isYou && <span className="text-fg-3 text-[10px] ml-1">{t("lobby.you")}</span>}
                             </div>

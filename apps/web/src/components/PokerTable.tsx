@@ -16,7 +16,7 @@ import { Seat, type SeatBadge, type SeatHud } from "./Seat";
 import { positionLabelsForState } from "@/lib/position";
 import { formatAmount, formatSignedAmount, type AmountDisplayMode } from "@/lib/format";
 import type { SeatAction, SeatPlayerInfo, TurnTimerInfo } from "@/lib/socket";
-import { designHeightFor, tableLayout, type TableLayout } from "./table3d/geometry";
+import { DEALER_BUTTON_SIZE, designHeightFor, equityOnLeft, seatPlacement, tableLayout, type TableLayout } from "./table3d/geometry";
 
 // 3D の卓(three.js)は重いので、卓画面に来たときだけ読み込む。
 const TableScene3D = dynamic(() => import("./table3d/TableScene3D"), { ssr: false });
@@ -68,7 +68,6 @@ function fitScaleOf(available: { width: number; height: number }, designHeight: 
 const HERO_SEAT_CLASS = "bottom-0 left-1/2 -translate-x-1/2";
 
 const DEALER_BUTTON_SRC = "/table/dealer_button_v1.png";
-const DEALER_BUTTON_SIZE = 28;
 
 /**
  * フェルト上に置かれたディーラーボタン(オーナー支給の画像)。ボタンが移動する卓では
@@ -84,7 +83,8 @@ function DealerButton({ x, y, reduced }: { x: number; y: number; reduced: boolea
       aria-hidden
       // 中心合わせは負のマージンで行う(translate だと layout アニメーションが transform を
       // 上書きするため、移動中だけ半径ぶんズレてしまう)。
-      className="pointer-events-none absolute z-20"
+      // 席の文字より必ず下に描く(置き場所の計算で重ならないが、万一でも文字は隠さない)。
+      className="pointer-events-none absolute z-0"
       style={{ left: x, top: y, marginLeft: -DEALER_BUTTON_SIZE / 2, marginTop: -DEALER_BUTTON_SIZE / 2 }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -166,15 +166,9 @@ const BOARD_ROW_3D_CLASS = "absolute inset-x-0 flex justify-center gap-[1.2%] [t
 
 /** 3D の卓での相手の席。レールの上の投影点に席ブロックの中心を合わせ、奥の席ほど少し小さくする。 */
 function seatStyle3d(layout: TableLayout, slot: number): CSSProperties {
-  const p = layout.seats[slot]!;
-  // 遠近どおりに縮めると奥の席の文字が読めなくなるので、縮みは 0.86 で止める。
-  const k = Math.max(0.86, Math.min(1, p.depthScale + 0.12));
-  // 画面の端からはみ出さないよう、中心を左右の余白の内側に寄せる。
-  const x = Math.min(Math.max(p.x, SEAT_EDGE_MARGIN), DESIGN_WIDTH - SEAT_EDGE_MARGIN);
-  return { left: x, top: p.y, transform: `translate(-50%, -50%) scale(${k.toFixed(3)})` };
+  const { x, y, scale } = seatPlacement(layout.seats[slot]!);
+  return { left: x, top: y, transform: `translate(-50%, -50%) scale(${scale.toFixed(3)})` };
 }
-/** 相手の席の中心が画面の端に寄れる限界(席ブロックの半分ほどの幅)。 */
-const SEAT_EDGE_MARGIN = 46;
 const BOARD_CELL_CLASS = "w-[10.5%]";
 
 export function PokerTable({
@@ -192,7 +186,6 @@ export function PokerTable({
   focusSeat = null,
   turnTimer,
   onPlayerTap,
-  markingBySeat,
   hudByUser,
   centerInfo,
   seatBubbles,
@@ -224,8 +217,6 @@ export function PokerTable({
   turnTimer: TurnTimerInfo | null;
   /** 相手(自分以外・非BOT)の席タップ時に呼ばれる。プレイヤー詳細モーダルを開く。 */
   onPlayerTap?: (info: SeatPlayerInfo) => void;
-  /** 席ごとのマーキング色(HEX)。プレイヤーメモで色付けした相手の席に小さなドットを出す。 */
-  markingBySeat?: Record<string, string | null>;
   /** 席の下に出す参加率・レイズ率(userId → 値)。誰の席でも同じ形で出す。 */
   hudByUser?: Record<string, SeatHud>;
   /** 卓の真ん中(ポットの上)に出す大会の情報(次のレベル・平均・入賞・順位など)。 */
@@ -325,11 +316,12 @@ export function PokerTable({
 
   // 卓は常に 3D で描く(2D の卓はオーナー指示 2026-10-30 で廃止)。
   // 空いている領域の縦横比に合わせて設計枠を縦に伸ばす(上下に帯を余らせない)。
-  const designHeight = designHeightFor(available.width, available.height);
+  const designHeight = designHeightFor(available.width, available.height, seatCount);
   const fitScale = fitScaleOf(available, designHeight);
   const layout3d = tableLayout(designHeight, seatCount);
 
-  // ディーラーボタンはスロットごとの固定の点(geometry.ts の dealer)。実測しないので、ハンドの途中で一切動かない。
+  // ディーラーボタンはスロットごとの固定の点。席・ポット・ボードが使いうる場所を除いて決めてある(geometry.ts の dealerSpots)。
+  // 実測しないので、ハンドの途中で一切動かない。
   const buttonSlot = state ? displaySlotOf(state.buttonFixedPos) : null;
   const dealerSpot = buttonSlot === null ? null : layout3d.dealer[buttonSlot] ?? null;
 
@@ -481,7 +473,6 @@ export function PokerTable({
         // モーダル側で「統計なし」を出せるよう、ここではisBot/userIdでゲートしない
         // (タップしても何も起きない、という不具合を防ぐ)。
         const tappable = Boolean(!isHero && player && onPlayerTap);
-        const markingColor = player?.userId ? markingBySeat?.[player.userId] ?? null : null;
 
         // 自分の席は、現在成立している役(ハンドランク)を手札の直下に表示する。
         const heroHandLabel =
@@ -512,7 +503,7 @@ export function PokerTable({
             revealDelay={showOrder && showOrder.indexOf(seatIndex) >= 0 ? showOrder.indexOf(seatIndex) * 0.6 : 0}
             winDelay={winDelay}
             equity={status !== "folded" ? equityBySeat?.[seatIndex] ?? null : null}
-            equityOnLeft={slot === 4 || slot === 5}
+            equityOnLeft={slot !== 0 && equityOnLeft(layout3d.seats[slot]!)}
             focus={focusSeat && focusSeat.seatIndex === seatIndex ? { classification: focusSeat.classification } : null}
             shown={shown}
             mucked={muckedSeats?.has(seatIndex) ?? false}
@@ -523,7 +514,7 @@ export function PokerTable({
             avatarKey={player?.avatarKey ?? null}
             frame={player?.frame ?? null}
             rating={player?.rating ?? null}
-            markingColor={markingColor}
+            userId={player?.userId ?? null}
             chatBubble={seatBubbles?.[seatIndex]?.text ?? null}
             onChatClick={isHero ? onHeroChatClick : undefined}
             position={positionLabels?.get(seatIndex) ?? ""}
@@ -559,7 +550,7 @@ export function PokerTable({
             key={seatIndex}
             data-seat-slot={slot}
             data-table-obstacle
-            className={`absolute ${slot === 0 ? HERO_SEAT_CLASS : ""}`}
+            className={`absolute z-[1] ${slot === 0 ? HERO_SEAT_CLASS : ""}`}
             style={slot !== 0 ? seatStyle3d(layout3d, slot) : undefined}
           >
             {tappable && player ? (

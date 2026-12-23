@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { DESIGN_HEIGHT, DESIGN_WIDTH, designHeightFor, tableLayout } from "../src/components/table3d/geometry";
+import {
+  centerRects,
+  DEALER_BUTTON_SIZE,
+  DESIGN_HEIGHT,
+  DESIGN_WIDTH,
+  designHeightFor,
+  distanceToRect,
+  seatRects,
+  tableLayout,
+} from "../src/components/table3d/geometry";
 
 /**
  * 3D の卓の投影。DOM の席・ボード・ポット・ディーラーボタンは、3D と同じカメラで基準点を投影した位置に置く。
@@ -43,25 +52,30 @@ describe.each(HEIGHTS)("tableLayout(%i)", (H) => {
     }
   });
 
-  it("ディーラーボタンは、その席に一番近い(誰のボタンか一目で分かる)", () => {
-    for (const slot of [0, 1, 2, 3, 4, 5]) {
-      const d = l.dealer[slot]!;
-      const dist = (s: number) => Math.hypot(l.seats[s]!.x - d.x, l.seats[s]!.y - d.y);
-      for (const other of [0, 1, 2, 3, 4, 5]) {
-        if (other !== slot) expect(dist(slot), `slot ${slot} vs ${other}`).toBeLessThan(dist(other));
-      }
-      // 席の中心(名前の板)とは重ならない距離にある。
-      expect(dist(slot)).toBeGreaterThan(40);
-      // ボードの帯とは重ならない。
-      expect(Math.abs(d.y - l.board.y) > 45 || Math.abs(d.x - l.board.x) > 140).toBe(true);
-    }
-  });
-
   it("奥ほど小さく、左右は対称。ポットはボードより奥", () => {
     expect(l.seats[3]!.depthScale).toBeLessThan(l.seats[1]!.depthScale);
     expect(l.seats[1]!.x + l.seats[5]!.x).toBeCloseTo(DESIGN_WIDTH, 3);
     expect(l.pot.y).toBeLessThan(l.board.y);
     expect(l.boardTiltDeg).toBeGreaterThan(0);
     expect(l.boardTiltDeg).toBeLessThan(60);
+  });
+});
+
+/** 取りうる枠の高さすべて(10px 刻み)× 6人卓・8人卓で、重なりが起こりえないことを確かめる。 */
+describe.each([6, 8])("ディーラーボタン(%i人卓)", (n) => {
+  const min = designHeightFor(1000, 1, n);
+  const heights = [min, ...Array.from({ length: 27 }, (_, i) => 600 + i * 10).filter((h) => h > min)];
+  it.each(heights)("高さ %i: 席・勝率・ポット・ボードが使いうる場所と絶対に重ならず、自分の席に一番近い", (H) => {
+    const l = tableLayout(H, n);
+    const slots = Object.keys(l.seats).map(Number);
+    for (const s of slots) {
+      const d = l.dealer[s];
+      expect(d, `席 ${s} の置き場所`).toBeDefined();
+      const all = [...centerRects(l.pot, l.board), ...slots.flatMap((o) => seatRects(o, l.seats[o]!, H))];
+      for (const r of all) expect(distanceToRect(d!.x, d!.y, r), `席 ${s}`).toBeGreaterThan(DEALER_BUTTON_SIZE / 2);
+      const near = (o: number) => distanceToRect(d!.x, d!.y, seatRects(o, l.seats[o]!, H)[0]!);
+      for (const o of slots) if (o !== s) expect(near(s), `席 ${s} と ${o}`).toBeLessThan(near(o));
+      expect(near(s), `席 ${s} から離れすぎない`).toBeLessThan(90);
+    }
   });
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { onTick } from "@/lib/ticker";
+import { useMarking } from "@/lib/markings";
 import { animalFromSeed, animalOf, animalSrc } from "@/lib/animalAvatars";
 
 /** 輪を描き直す間隔(共通の時計の何回に1回か)。1秒に4回で、円弧は1回に約1px しか動かない。 */
@@ -91,6 +92,7 @@ export function Avatar({
   size = 36,
   timer,
   frame,
+  userId,
 }: {
   avatarKey: string | null | undefined;
   /** 現状は未使用だが、呼び出し側の互換性のため受け取る(将来のツールチップ等に備える)。 */
@@ -102,7 +104,10 @@ export function Avatar({
    * 枠の無い人は人間にも多数いるので、枠の有無で相手の種別は分からない。
    */
   frame?: "silver" | "gold" | null;
+  /** 渡すと、自分がその人に付けた印(マーキング)の色の輪を付ける(銀・金の枠より優先)。 */
+  userId?: string | null | undefined;
 }) {
+  const marking = useMarking(userId);
   // レッスンのバリィの席だけ、キャラクターの絵を出す("char:bally")。
   const charSrc = avatarKey === "char:bally" ? "/characters/bally_v1.png" : null;
   const isPhoto = (typeof avatarKey === "string" && avatarKey.startsWith("data:image/")) || charSrc !== null;
@@ -119,7 +124,10 @@ export function Avatar({
 
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      {frame && (
+      {marking && (
+        <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ inset: frameInset, background: marking }} />
+      )}
+      {frame && !marking && (
         <span
           aria-hidden
           className={`pointer-events-none absolute rounded-full ${frame === "gold" ? "avatar-frame-gold" : "avatar-frame-silver"}`}

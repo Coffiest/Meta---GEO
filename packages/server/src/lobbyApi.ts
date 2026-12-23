@@ -9,6 +9,7 @@ import {
   getPlayerStats,
   getProfileNumbers,
   getPlayerNote,
+  getPlayerMarkings,
   getPlayerNotesForTargets,
   getReferralSummary,
   redeemReferralCode,
@@ -510,6 +511,17 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
         return true;
       }
       sendJson(res, 200, await getPlayerNote(author.id, targetUserId));
+      return true;
+    }
+
+    // 自分が付けたマーキングの色をすべて取得(userId → 色)。
+    if (url.pathname === "/api/lobby/player-markings") {
+      const verified = await verifyAccessToken(extractBearerToken(req));
+      if (!verified) {
+        sendJson(res, 401, { error: "unauthorized" });
+        return true;
+      }
+      sendJson(res, 200, await getPlayerMarkings((await resolveDbUser(verified)).id));
       return true;
     }
 

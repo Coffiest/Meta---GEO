@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerName } from "./PlayerName";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -88,7 +89,7 @@ function HandTimelineDetail({
             <span className="w-9 shrink-0 rounded bg-n-4 px-1 py-[1px] text-center text-[9px] font-bold uppercase tracking-wide text-white">
               {positionLabel(s.seatIndex, timeline.buttonFixedPos)}
             </span>
-            <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-fg">{s.user.displayName}</span>
+            <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-fg"><PlayerName userId={s.userId} name={s.user.displayName} /></span>
             <span className="shrink-0 text-[10px] font-semibold tabular-nums text-n-9">
               {formatAmount(s.startingStack, bigBlind, displayMode)}
             </span>
@@ -139,7 +140,7 @@ function HandTimelineDetail({
                     <span className="w-9 shrink-0 text-center text-[9px] font-bold uppercase text-fg-2">
                       {positionLabel(a.seatIndex, timeline.buttonFixedPos)}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-n-10">{seat?.user.displayName ?? "-"}</span>
+                    <span className="min-w-0 flex-1 truncate text-n-10"><PlayerName userId={seat?.userId} name={seat?.user.displayName ?? "-"} /></span>
                     <span className="shrink-0 font-semibold text-fg">
                       {ACTION_KIND_LABEL[a.kind] ?? a.kind}
                       {a.toAmount !== null && a.toAmount > 0 && a.kind !== "fold" && a.kind !== "check" && (

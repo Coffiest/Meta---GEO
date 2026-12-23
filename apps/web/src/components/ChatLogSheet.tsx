@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { SPRING_SHEET } from "@/lib/motion";
 import type { ChatMessage, SeatPlayerInfo } from "@/lib/socket";
+import { PlayerName } from "./PlayerName";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 
@@ -59,10 +60,10 @@ export function ChatLogSheet({
               return (
                 <div key={i} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : "flex-row"}`}>
                   <div className="shrink-0">
-                    <Avatar avatarKey={avatarKey} displayName={name} size={30} frame={players[m.seatIndex]?.frame ?? null} />
+                    <Avatar userId={players[m.seatIndex]?.userId} avatarKey={avatarKey} displayName={name} size={30} frame={players[m.seatIndex]?.frame ?? null} />
                   </div>
                   <div className={`flex min-w-0 flex-col ${mine ? "items-end" : "items-start"}`}>
-                    <span className="mb-0.5 px-1 text-[10px] font-bold text-fg-3">{name}{players[m.seatIndex]?.rating != null ? ` (${players[m.seatIndex]?.rating})` : ""}</span>
+                    <span className="mb-0.5 px-1 text-[10px] font-bold text-fg-3"><PlayerName userId={players[m.seatIndex]?.userId} name={name} />{players[m.seatIndex]?.rating != null ? ` (${players[m.seatIndex]?.rating})` : ""}</span>
                     <div
                       className={`max-w-[72vw] break-words rounded-2xl px-3 py-2 text-[13px] font-medium leading-snug sm:max-w-[18rem] ${
                         mine ? "bg-n-4 text-white" : "glass-panel text-fg"

@@ -6,7 +6,7 @@ const SERVER_URL = process.env["NEXT_PUBLIC_SERVER_URL"] ?? "http://localhost:40
 export const PLAYER_NOTE_COLORS = ["red", "orange", "yellow", "blue", "purple"] as const;
 export type PlayerNoteColor = (typeof PLAYER_NOTE_COLORS)[number];
 
-/** 各マーキング色の表示用HEX(席カードに小さなドットで出す)。 */
+/** 各マーキング色の表示用HEX(アイコンの輪と名前の色)。 */
 export const PLAYER_NOTE_COLOR_HEX: Record<PlayerNoteColor, string> = {
   red: "#f0595e",
   orange: "#f2760b",
@@ -166,18 +166,10 @@ export async function fetchPlayerNote(accessToken: string, userId: string): Prom
   }
 }
 
-/** 複数相手のマーキング&メモをまとめて取得(テーブル上の全席のマーキング描画用)。 */
-export async function fetchPlayerNotes(
-  accessToken: string,
-  userIds: readonly string[],
-): Promise<Record<string, PlayerNote>> {
-  const ids = userIds.filter(Boolean);
-  if (ids.length === 0) return {};
-  const res = await fetch(`${SERVER_URL}/api/lobby/player-notes?userIds=${encodeURIComponent(ids.join(","))}`, {
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
-  if (!res.ok) return {};
-  return (await res.json()) as Record<string, PlayerNote>;
+/** 自分が付けた印(マーキング)の色をすべて読む(userId → 色)。読めなければ null。 */
+export async function fetchPlayerMarkings(accessToken: string): Promise<Record<string, PlayerNoteColor> | null> {
+  const res = await fetch(`${SERVER_URL}/api/lobby/player-markings`, { headers: { authorization: `Bearer ${accessToken}` } });
+  return res.ok ? ((await res.json()) as Record<string, PlayerNoteColor>) : null;
 }
 
 /** メモ&マーキングを保存。保存できたら true。画面を閉じる途中でも届くよう keepalive で送る。 */

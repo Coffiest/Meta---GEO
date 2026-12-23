@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { setMarking } from "./markings";
 import { fetchPlayerNote, savePlayerNote, type PlayerNote, type PlayerNoteColor } from "./playerNotes";
 
 export type NoteStatus = "loading" | "loadFailed" | "idle" | "saving" | "saved" | "failed";
@@ -16,7 +17,6 @@ const TYPING_PAUSE_MS = 400;
 export function usePlayerNote(
   accessToken: string | undefined,
   userId: string,
-  onSaved?: (userId: string, color: PlayerNoteColor | null) => void,
 ) {
   const [value, setValue] = useState<PlayerNote>({ color: null, note: "" });
   const [status, setStatus] = useState<NoteStatus>("loading");
@@ -27,8 +27,6 @@ export function usePlayerNote(
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const token = useRef(accessToken);
   token.current = accessToken;
-  const saved = useRef(onSaved);
-  saved.current = onSaved;
 
   const flush = useCallback(async () => {
     clearTimeout(timer.current);
@@ -40,8 +38,7 @@ export function usePlayerNote(
       dirty.current = false;
       const { color, note } = latest.current;
       ok = await savePlayerNote(token.current, userId, color, note);
-      if (ok) saved.current?.(userId, color);
-      else dirty.current = true;
+      if (!ok) dirty.current = true;
     }
     sending.current = false;
     if (mounted.current) setStatus(ok ? "saved" : "failed");
@@ -58,6 +55,7 @@ export function usePlayerNote(
     }
     latest.current = { color: got.color, note: got.note };
     setValue(latest.current);
+    setMarking(userId, got.color);
     setStatus("idle");
   }, [userId]);
 
@@ -83,10 +81,12 @@ export function usePlayerNote(
       dirty.current = true;
       setValue(latest.current);
       clearTimeout(timer.current);
-      if ("color" in next) void flush();
-      else timer.current = setTimeout(() => void flush(), TYPING_PAUSE_MS);
+      if ("color" in next) {
+        setMarking(userId, latest.current.color);
+        void flush();
+      } else timer.current = setTimeout(() => void flush(), TYPING_PAUSE_MS);
     },
-    [flush],
+    [flush, userId],
   );
 
   return {

@@ -42,6 +42,20 @@ export async function getPlayerNotesForTargets(
   return map;
 }
 
+/** authorが付けたマーキングの色をすべて取得(targetUserId → 色)。どの画面でも名前とアイコンの輪に色を出すため。 */
+export async function getPlayerMarkings(authorUserId: string): Promise<Record<string, PlayerNoteColor>> {
+  const rows = await prisma.playerNote.findMany({
+    where: { authorUserId, color: { not: null } },
+    select: { targetUserId: true, color: true },
+  });
+  const map: Record<string, PlayerNoteColor> = {};
+  for (const r of rows) {
+    const c = normalizeColor(r.color);
+    if (c) map[r.targetUserId] = c;
+  }
+  return map;
+}
+
 /** authorがtargetにつけるメモ&マーキングを保存(upsert)。色・メモとも空なら行を削除する。 */
 export async function upsertPlayerNote(
   authorUserId: string,

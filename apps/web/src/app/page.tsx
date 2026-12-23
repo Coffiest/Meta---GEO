@@ -23,7 +23,8 @@ import { ChatLogSheet } from "@/components/ChatLogSheet";
 import { PlayerDetailModal } from "@/components/PlayerDetailModal";
 import { CoachTour, hasTourBeenSeen } from "@/components/CoachTour";
 import { ReportErrorButton } from "@/components/ReportErrorButton";
-import { fetchPlayerNotes, fetchPlayerProfile, PLAYER_NOTE_COLOR_HEX, type PlayerNoteColor } from "@/lib/playerNotes";
+import { loadMarkings } from "@/lib/markings";
+import { fetchPlayerProfile } from "@/lib/playerNotes";
 import type { SeatHud } from "@/components/Seat";
 import { fetchBlockedUserIds } from "@/lib/playerModeration";
 import type { AmountDisplayMode } from "@/lib/format";
@@ -439,7 +440,6 @@ function GameScreen({
   // 通常のtournamentOverと同じ結果画面を、着順=離脱時点の残り人数・賞金0で表示する。
   const [leftResult, setLeftResult] = useState<TournamentOverInfo | null>(null);
   // 各相手のマーキング色(HEX)。userId→HEX。テーブルの席ドット表示用。
-  const [markingBySeat, setMarkingBySeat] = useState<Record<string, string | null>>({});
   // ハンドショウ: 自分の手札をハンド終了時に公開する意思。2枚それぞれ独立にON/OFFできる
   // (index 0/1が対応するカードをタップでトグル。片方だけ・両方どちらも可)。
   const [heroShowIntent, setHeroShowIntent] = useState<[boolean, boolean]>([false, false]);
@@ -506,37 +506,6 @@ function GameScreen({
       });
     }
   }, [accessToken, players]);
-
-  // 着席中の相手のマーキングをまとめて取得し、テーブルの席ドットに反映する
-  // (自動プレイヤーも通常プレイヤーと同様に扱い、マーキングを表示できるようにする)。
-  const opponentUserIds = useMemo(
-    () =>
-      Object.values(players)
-        .filter((p) => Boolean(p.userId))
-        .map((p) => p.userId),
-    [players],
-  );
-  const opponentIdsKey = opponentUserIds.join(",");
-  useEffect(() => {
-    if (!accessToken || opponentUserIds.length === 0) return;
-    let alive = true;
-    void fetchPlayerNotes(accessToken, opponentUserIds).then((map) => {
-      if (!alive) return;
-      const hexMap: Record<string, string | null> = {};
-      for (const [uid, n] of Object.entries(map)) {
-        hexMap[uid] = n.color ? PLAYER_NOTE_COLOR_HEX[n.color] : null;
-      }
-      setMarkingBySeat((prev) => ({ ...prev, ...hexMap }));
-    });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accessToken, opponentIdsKey]);
-
-  const handleMarkingSaved = (userId: string, color: PlayerNoteColor | null) => {
-    setMarkingBySeat((prev) => ({ ...prev, [userId]: color ? PLAYER_NOTE_COLOR_HEX[color] : null }));
-  };
 
   // 自分がブロックしている相手のUser.id一覧(チャットの吹き出し/ログを自分の画面だけで隠すため)。
   const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
@@ -826,7 +795,6 @@ function GameScreen({
             equityBySeat={equityBySeat}
             turnTimer={turnTimer}
             onPlayerTap={(info) => (privateLobby ? privateRoom?.isHost && setKickTarget(info) : setTappedPlayer(info))}
-            markingBySeat={markingBySeat}
             hudByUser={hudByUser}
             centerInfo={
               <TableCenterInfo
@@ -1203,7 +1171,6 @@ function GameScreen({
             target={{ userId: tappedPlayer.userId, displayName: tappedPlayer.displayName, avatarKey: tappedPlayer.avatarKey }}
             accessToken={accessToken}
             onClose={() => setTappedPlayer(null)}
-            onSaved={handleMarkingSaved}
             onBlockChanged={handleBlockChanged}
           />
         )}
@@ -1370,6 +1337,11 @@ export default function Page() {
   const { t } = useI18n();
   const auth = useAuth();
   const accessToken = auth.accessToken ?? undefined;
+  // 相手に付けた印(マーキング)の色を、全画面で使えるよう最初に読んでおく。
+  const signedInId = auth.session?.user.id;
+  useEffect(() => {
+    if (accessToken && signedInId) void loadMarkings(accessToken, signedInId);
+  }, [accessToken, signedInId]);
   const { profile, loading: profileLoading, error: profileError, reload } = useProfile(accessToken);
   const [editingProfile, setEditingProfile] = useState(false);
   const [gameKey, setGameKey] = useState<GameKey | null>(null);

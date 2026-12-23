@@ -35,6 +35,8 @@ function compactStack(stack: number, bigBlind: number, mode: AmountDisplayMode):
   return formatBb(stack, bigBlind);
 }
 import { useI18n } from "@/lib/i18n";
+import { useMarking } from "@/lib/markings";
+import { ACTING_SCALE, SEAT_BOX } from "./table3d/geometry";
 import { Icon } from "./Icon";
 
 /** 席の下に出す参加率・レイズ率(0〜1)。 */
@@ -132,6 +134,12 @@ const BADGE_TONE_CLASS: Record<SeatBadgeTone, string> = {
   fold: "table-glass text-fg-2 ring-transparent",
 };
 
+/** 札の文字の大きさ。長い額(点数表示の 1,234,567 など)ほど小さくして、札の幅の上限に必ず収める。 */
+function fitText(text: string): string {
+  const n = text.length;
+  return n <= 12 ? "text-[12px]" : n <= 14 ? "text-[10.5px]" : n <= 17 ? "text-[9px]" : "text-[7.5px]";
+}
+
 export interface SeatViewProps {
   name: string;
   avatarKey: string | null;
@@ -154,8 +162,8 @@ export interface SeatViewProps {
   size?: "sm" | "lg";
   /** 離席中(自分・他プレイヤー双方に表示)。 */
   away?: boolean;
-  /** プレイヤーメモのマーキング色(HEX)。設定時はアバター右上に小さなドットを出す。 */
-  markingColor?: string | null;
+  /** この席の人の id。自分が付けた印(マーキング)の色を、アイコンの輪と名札に出すために使う。 */
+  userId?: string | null;
   /** 同卓チャットの直近吹き出し(数秒表示)。 */
   chatBubble?: string | null;
   /** 自分の席のとき、カード右側にチャット入力ボタンを出すためのハンドラ。 */
@@ -212,7 +220,7 @@ export function Seat({
   timer,
   size = "sm",
   away = false,
-  markingColor = null,
+  userId = null,
   chatBubble = null,
   onChatClick,
   handRankLabel = null,
@@ -234,6 +242,7 @@ export function Seat({
 }: SeatViewProps) {
   const { t } = useI18n();
   const reducedMotion = useReducedMotion();
+  const marking = useMarking(userId);
   const isEmpty = status === "empty";
   const folded = status === "folded";
   // フォールドした席は通常伏せカードごと表示しないが、ハンドショウで公開された席は表示する。
@@ -301,7 +310,11 @@ export function Seat({
         return (
           // オールインしている間は、手札が鼓動で震えるように小刻みに揺れる(オーナー指示。
           // 出典: uiverse.io by xbeat_5120 の glitch。CSS は globals.css の .allin-tremble)。
-          <div className={`relative z-30 flex gap-1 ${status === "allIn" && showCards ? "allin-tremble" : ""}`}>
+          // 相手の席は、手札が無くても同じ高さを空けておく(降りた瞬間に席ごと動くのを防ぐ)。
+          <div
+            className={`relative z-30 flex gap-1 ${status === "allIn" && showCards ? "allin-tremble" : ""}`}
+            style={isHero ? undefined : { height: SEAT_BOX.cards }}
+          >
             {showCards &&
               holeCards.map((c, i) => {
                 if (shown && !isHero) {
@@ -374,13 +387,15 @@ export function Seat({
       })()}
 
       {/* 自分の現在の役(手札の直下)。ボードが進むたびに更新される。 */}
+      {/* 相手の席では手札の下の端に重ねて、席の高さを変えない(以前は席ごと上へ伸びて、奥の席の手札が画面の上に切れた)。 */}
       {handRankLabel && showCards && (
         <motion.div
           key={handRankLabel}
+          style={isHero ? undefined : { position: "absolute", top: SEAT_BOX.cards - 11, x: "-50%", left: "50%" }}
           initial={{ opacity: 0, y: -3, scale: 0.92 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ ...SPRING_SNAPPY, delay: isHero ? 0 : revealDelay + 0.5 }}
-          className="z-30 -mt-0.5 rounded-full bg-n-4 px-2.5 py-0.5 text-[10px] font-black tracking-wide text-white shadow-e1"
+          className="z-30 -mt-0.5 whitespace-nowrap rounded-full bg-n-4 px-2.5 py-0.5 text-[10px] font-black tracking-wide text-white shadow-e1"
         >
           {handRankLabel}
         </motion.div>
@@ -391,7 +406,7 @@ export function Seat({
           読めなくなる。max-w-full で必ず席の幅に収め、あふれる分は表示名を削る。 */}
       {/* 手番の席は少し大きく。ばね(SPRING_SNAPPY)で動かすので、手番がすぐ移っても途中から戻る。 */}
       <motion.div
-        animate={{ scale: isActingSeat && !reducedMotion ? 1.06 : 1 }}
+        animate={{ scale: isActingSeat && !reducedMotion ? ACTING_SCALE : 1 }}
         transition={SPRING_SNAPPY}
         className={`relative flex flex-col items-center ${isActingSeat ? "z-10" : ""}`}
       >
@@ -422,7 +437,7 @@ export function Seat({
             animate={{ opacity: 1, scale: 1 }}
             transition={SPRING_SNAPPY}
             data-table-obstacle
-            className={`pointer-events-none absolute top-1/2 z-40 -translate-y-1/2 ${equityOnLeft ? "right-full mr-1" : "left-full ml-1"} rounded-full bg-canvas/90 px-1.5 py-0.5 text-[12px] font-black tabular-nums text-fg shadow-e1 ring-1 ring-accent/60`}
+            className={`pointer-events-none absolute z-40 -translate-y-1/2 ${onChatClick ? "top-[82%]" : "top-1/2"} ${equityOnLeft ? "right-full mr-1" : "left-full ml-1"} rounded-full bg-canvas/90 px-1.5 py-0.5 text-[12px] font-black tabular-nums text-fg shadow-e1 ring-1 ring-accent/60`}
           >
             {formatEquity(equity)}
           </motion.span>
@@ -457,8 +472,9 @@ export function Seat({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.6 }}
               transition={SPRING_THROW}
-              className="pointer-events-none absolute -left-4 -top-6 z-30 select-none drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]"
-              style={{ width: size === "lg" ? 42 : 32 }}
+              className="pointer-events-none absolute z-30 select-none drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]"
+              // 顔の左(ポジションの札の外側)。席の幅の中に収めて、隣の席の勝率や画面の端にかからないようにする。
+              style={size === "lg" ? { width: 38, right: "calc(50% + 31px)", top: 2 } : { width: 32, right: "calc(50% + 27px)", top: -2 }}
             />
           )}
         </AnimatePresence>
@@ -496,6 +512,7 @@ export function Seat({
                   size={size === "lg" ? 46 : 36}
                   timer={isActingSeat ? timer : null}
                   frame={frame ?? null}
+                  userId={userId}
                 />
               </div>
               {/* ポジションは顔の左上に重ねる白いピル(下は名札と重なるため)。 */}
@@ -504,17 +521,17 @@ export function Seat({
                   {position}
                 </span>
               )}
-              {markingColor && (
-                <span
-                  aria-hidden
-                  className="absolute -top-0.5 -right-0.5 z-20 h-3 w-3 rounded-full ring-[1.5px] ring-canvas"
-                  style={{ backgroundColor: markingColor }}
-                />
-              )}
             </div>
             {/* 名札。幅は席の幅を下限に、中身(点数表示の桁)に合わせて広がる。点数表示に切り替えても数字が枠からはみ出さない(オーナー指示)。 */}
             <div
-              className="table-glass relative -mt-2 flex min-w-full flex-col items-center whitespace-nowrap rounded-[14px] px-2 pb-1.5 pt-2.5 text-center"
+              className="table-glass relative -mt-2 flex min-w-full flex-col items-center overflow-hidden whitespace-nowrap rounded-[14px] px-2 pb-1.5 pt-2.5 text-center"
+              style={{
+                maxWidth: SEAT_BOX.maxWidth,
+                // 印を付けた相手は、名札の面と縁をその色にする。
+                ...(marking
+                  ? { background: `color-mix(in srgb, ${marking} 34%, rgb(var(--n-0) / 0.78))`, boxShadow: `inset 0 0 0 1.5px ${marking}` }
+                  : {}),
+              }}
             >
               {isActingSeat && <TurnPulse />}
               {/* 名前は小さく控えめに、スタックはいちばん大きく太く(卓で最も読む数字)。 */}
@@ -541,7 +558,7 @@ export function Seat({
                   <span className={`${cls} mt-[2px]`}>{label}</span>
                 );
               })()}
-              {hud && (
+              {hud && !(away && status !== "allIn") && (
                 <div className="relative mt-1 flex gap-1.5 text-[9px] font-semibold leading-none tabular-nums text-fg-2">
                   <span>
                     VPIP <span className="text-fg">{Math.round(hud.vpip * 100)}</span>
@@ -552,8 +569,7 @@ export function Seat({
                 </div>
               )}
               {away && status !== "allIn" && (
-                <div className="relative flex items-center gap-1 text-[9px] font-bold text-fg-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-n-5" />
+                <div className="relative mt-1 text-[9px] font-bold leading-none text-fg-2">
                   {t("seat.away")}
                 </div>
               )}
@@ -562,12 +578,9 @@ export function Seat({
         )}
       </motion.div>
 
-      {/* バッジ/ベット額表示の行。どちらも出ない瞬間(フォールド直後で街道コントリビューションが
-          0、かつ直近アクションバッジも無いとき)に高さ0へ潰れないよう、min-hで場所を確保しておく。
-          潰れると、名前ピルがこの席ブロックの最下端になり(このアプリの外側は無いので)、名前ピル
-          を基準に配置している自席横のトグル(タイムバンク・チェック/フォールド予約)の中心が
-          卓の下端(y=597)を超えて、<main>のoverflow-hiddenで下端が欠けて見える不具合があった。 */}
-      <div className="min-h-[23px]">
+      {/* アクションの札・ベット額の行。何も出ていない間も同じ高さを空けておく(潰れると席ごと上下に動く)。
+          横幅は SEAT_BOX.maxWidth まで。長い額は文字を小さくして収める(ディーラーボタンの置き場所がこの幅を前提にしている)。 */}
+      <div className="flex items-start justify-center" style={{ height: SEAT_BOX.badge, width: SEAT_BOX.maxWidth }}>
         <AnimatePresence mode="popLayout">
           {badge && !isEmpty ? (
             <motion.div
@@ -577,7 +590,7 @@ export function Seat({
               animate={{ opacity: 1, scale: badge.tone === "win" ? 1.08 : 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.5 }}
               transition={badge.tone === "win" ? { ...SPRING_MOVE, delay: winDelay } : SPRING_SNAPPY}
-              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full py-1 text-[12px] font-bold tabular-nums ring-2 ${badge.chips ? "pl-1 pr-3" : "px-3"} ${BADGE_TONE_CLASS[badge.tone]}`}
+              className={`inline-flex items-center gap-1 overflow-hidden whitespace-nowrap rounded-full py-1 ${fitText(badge.text)} font-bold tabular-nums ring-2 ${badge.chips ? "pl-1 pr-2.5" : "px-2.5"} ${BADGE_TONE_CLASS[badge.tone]}`}
             >
               {badge.chips && <ChipIcon size={18} />}
               {badge.text}

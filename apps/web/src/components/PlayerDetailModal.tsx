@@ -11,7 +11,6 @@ import {
   PLAYER_NOTE_COLOR_LABEL,
   fetchPlayerProfile,
   syntheticPlayerProfile,
-  type PlayerNoteColor,
   type PublicPlayerProfile,
 } from "@/lib/playerNotes";
 import {
@@ -34,14 +33,11 @@ export function PlayerDetailModal({
   target,
   accessToken,
   onClose,
-  onSaved,
   onBlockChanged,
 }: {
   target: { userId: string; displayName: string; avatarKey: string | null };
   accessToken: string | undefined;
   onClose: () => void;
-  /** メモ保存後、テーブル側のマーキング表示を更新するためのコールバック。 */
-  onSaved?: (userId: string, color: PlayerNoteColor | null) => void;
   /** ブロック状態が変わったとき、テーブル側のチャット表示フィルタを更新するためのコールバック。 */
   onBlockChanged?: (userId: string, blocked: boolean) => void;
 }) {
@@ -56,7 +52,7 @@ export function PlayerDetailModal({
   const [reportSent, setReportSent] = useState(false);
 
   const hasProfile = Boolean(target.userId);
-  const memo = usePlayerNote(hasProfile ? accessToken : undefined, target.userId, onSaved);
+  const memo = usePlayerNote(hasProfile ? accessToken : undefined, target.userId);
   const token = useRef(accessToken);
   token.current = accessToken;
   const signedIn = Boolean(accessToken);
