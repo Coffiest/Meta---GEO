@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { buildInviteUrl, fetchReferralSummary, redeemReferral, type ReferralSummary } from "@/lib/referral";
+import { buildInviteUrl, fetchReferralSummary, type ReferralSummary } from "@/lib/referral";
 import { fetchCouponWallet, formatCouponDate, redeemCoupon, type CouponWallet } from "@/lib/coupons";
+import { requestFriend } from "@/lib/friends";
 import { shareOrTweet } from "@/lib/share";
 import { Icon } from "./Icon";
 
@@ -97,15 +98,18 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
     setBusy("input");
     setMessage(null);
     try {
-      const result = await redeemReferral(accessToken, code);
-      if (result?.ok) {
+      // フレンドコード。フレンド申請になり、始めたばかりの人なら招待としても数える(サーバーが兼ねる)。
+      const result = await requestFriend(code, accessToken);
+      if (result.ok) {
         setInput("");
         setEntering(false);
-        setMessage({ ok: true, text: t("invite.invitedBy", { name: result.inviterDisplayName }) });
         await reload();
-      } else {
-        setMessage({ ok: false, text: t(`invite.error.${result && !result.ok ? result.reason : "failed"}`) });
       }
+      setMessage(
+        result.ok
+          ? { ok: true, text: t(`friends.${result.status}`, { name: result.friend.displayName }) }
+          : { ok: false, text: t(`friends.error.${result.reason}`) },
+      );
     } catch {
       setMessage({ ok: false, text: t("invite.error.failed") });
     } finally {

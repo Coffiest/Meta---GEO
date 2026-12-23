@@ -8,6 +8,7 @@ import { MttScheduler } from "./mttScheduler.js";
 import { activeGames } from "./activeGames.js";
 import { touchPresence } from "./presence.js";
 import { isValidUnlockCode } from "./adminAuth.js";
+import { handleFriendsConnection } from "./friendsApi.js";
 import { PrivateRoomManager } from "./privateRoom.js";
 
 /** "sng" は参加費1,000、"sng_hr" は High Roller、"sng_shr" は Super High Roller。 */
@@ -112,6 +113,7 @@ export class Lobby {
 
   handleConnection(socket: Socket): void {
     this.privateRooms.handleConnection(socket);
+    handleFriendsConnection(socket, (s) => this.resolveUser(s));
     socket.on("joinGame", (payload: { gameKey?: string; unlockCode?: string }) => {
       this.handleJoinGame(socket, payload ?? {}).catch((err) => {
         console.error(`[lobby] joinGame failed for ${socket.id}:`, err);

@@ -13,6 +13,7 @@ export * from "./rrRating.js";
 export * from "./rankedEntries.js";
 export * from "./playerNotes.js";
 export * from "./playerModeration.js";
+export * from "./friends.js";
 export * from "./referral.js";
 export * from "./leaderboard.js";
 export * from "./solverSpot.js";

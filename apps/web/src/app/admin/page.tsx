@@ -250,7 +250,7 @@ export default function AdminPage() {
   const [total, setTotal] = useState(0);
   const [planFilter, setPlanFilter] = useState<PlanFilter>("all");
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
-  /** コピーした招待コード(押した行だけ「コピーしました」にする)。 */
+  /** コピーしたフレンドコード(押した行だけ「コピーしました」にする)。 */
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   /** 操作の結果を、そのプレイヤーのカードの中に出す(画面上部だけだと、下の方のカードで押したとき見えず「何も起きない」ように見えた)。 */
   const [cardMsg, setCardMsg] = useState<{ userId: string; text: string; ok: boolean } | null>(null);
@@ -1054,7 +1054,7 @@ export default function AdminPage() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="プレイヤー名・ID・メール・招待コードで検索"
+                placeholder="プレイヤー名・ID・メール・フレンドコードで検索"
                 className="w-full rounded-xl border border-line py-3 pl-10 pr-3.5 text-sm text-fg placeholder:text-fg-3 focus:border-line-strong focus:outline-none"
               />
             </div>
@@ -1136,10 +1136,10 @@ export default function AdminPage() {
                                   setTimeout(() => setCopiedCode((c) => (c === u.referralCode ? null : c)), 1500);
                                 })
                               }
-                              aria-label={`招待コード ${u.referralCode} をコピー`}
+                              aria-label={`フレンドコード ${u.referralCode} をコピー`}
                               className="glass-btn pressable mt-1 inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1"
                             >
-                              <span className="text-[9.5px] font-bold text-fg-2">招待コード</span>
+                              <span className="text-[9.5px] font-bold text-fg-2">フレンドコード</span>
                               <span className="font-mono text-[12px] font-black tracking-[0.12em] text-fg">{u.referralCode}</span>
                               <Icon
                                 name={copiedCode === u.referralCode ? "check" : "copy"}
@@ -1147,7 +1147,7 @@ export default function AdminPage() {
                               />
                             </button>
                           ) : (
-                            <p className="mt-0.5 text-[9.5px] text-fg-3">招待コード: 未発行(本人がメニューの招待カードを開くと発行)</p>
+                            <p className="mt-0.5 text-[9.5px] text-fg-3">フレンドコード: 未発行(本人がメニューかフレンドの画面を開くと発行)</p>
                           )}
                           <p className="mt-0.5 text-[10px] text-fg-3">登録日 {fmtDate(u.createdAt)}</p>
                           <p className="mt-0.5 text-[10px] text-fg-3">最終ログイン {fmtDateTime(u.lastLoginAt)}</p>

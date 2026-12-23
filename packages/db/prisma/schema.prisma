@@ -266,6 +266,36 @@ model PlayerBlock {
   @@index([blockedUserId])
 }
 
+/// フレンド(お互いに承認した2人)と、その申請。1組につき1行(pairKey = 2人の User.id を並べ替えてつないだもの)。
+model Friendship {
+  pairKey     String    @id
+  /// 申請した人・受けた人の User.id
+  requesterId String
+  addresseeId String
+  /// "pending"(承認待ち)| "accepted"(フレンド)
+  status      String    @default("pending")
+  createdAt   DateTime  @default(now())
+  acceptedAt  DateTime?
+
+  @@index([requesterId])
+  @@index([addresseeId])
+}
+
+/// フレンド同士の DM(文字だけ)。90日で消す(friends.ts の pruneDirectMessages)。
+model DirectMessage {
+  id         String    @id @default(uuid())
+  pairKey    String
+  senderId   String
+  receiverId String
+  text       String
+  createdAt  DateTime  @default(now())
+  readAt     DateTime?
+
+  @@index([pairKey, createdAt])
+  @@index([receiverId, readAt])
+  @@index([createdAt])
+}
+
 /// バンクロール(ゲーム内の持ち点)の増減台帳。残高はこの台帳のamount合計で常に導出する
 /// (別に「現在残高」フィールドをキャッシュしない。導出元は常にこの台帳の1本にする)。
 model BankrollTransaction {

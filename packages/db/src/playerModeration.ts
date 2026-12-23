@@ -1,4 +1,5 @@
 import { prisma } from "./client.js";
+import { friendPairKey } from "./friends.js";
 
 /** 通報理由の分類。UI側(PlayerDetailModal)の選択肢と対応させる。 */
 export const PLAYER_REPORT_REASONS = ["harassment", "inappropriate", "cheating", "other"] as const;
@@ -54,6 +55,8 @@ export async function setPlayerBlocked(
       create: { blockerUserId, blockedUserId },
       update: {},
     });
+    // ブロックした相手とはフレンドでなくなる(DM も、プレイを見ることも、できなくなる)。
+    await prisma.friendship.deleteMany({ where: { pairKey: friendPairKey(blockerUserId, blockedUserId) } });
   } else {
     await prisma.playerBlock
       .delete({ where: { blockerUserId_blockedUserId: { blockerUserId, blockedUserId } } })

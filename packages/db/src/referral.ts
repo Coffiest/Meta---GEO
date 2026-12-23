@@ -238,8 +238,11 @@ export type RedeemReferralResult =
       /** 招待した人の特典の状態(pending=友達が遊んだら発行 / ineligible=対象外)。 */
       status: ReferralStatus;
     }
-  /** invalid=そんなコードは無い / self=自分のコード / already=適用済み */
-  | { ok: false; reason: "invalid" | "self" | "already" };
+  /** invalid=そんなコードは無い / self=自分のコード / already=適用済み / notNew=始めてから日がたっている */
+  | { ok: false; reason: "invalid" | "self" | "already" | "notNew" };
+
+/** 招待として数えるのは、始めてからこの日数までの人だけ(前からいる人どうしでコードを使い合って特典を取れないように)。 */
+const REFERRAL_NEW_USER_DAYS = 7;
 
 /**
  * 招待コードを適用する。適用できるのは1ユーザーにつき生涯1回だけ。
@@ -257,6 +260,8 @@ export async function redeemReferralCode(
 
   const existing = await prisma.referral.findUnique({ where: { inviteeUserId: userId } });
   if (existing) return { ok: false, reason: "already" };
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } });
+  if (!me || Date.now() - me.createdAt.getTime() > REFERRAL_NEW_USER_DAYS * 86_400_000) return { ok: false, reason: "notNew" };
 
   const inviter = await prisma.user.findUnique({
     where: { referralCode: code },

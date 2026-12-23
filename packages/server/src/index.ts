@@ -3,6 +3,7 @@ import { Server } from "socket.io";
 import { Lobby } from "./lobby.js";
 import { handleGeoTreeApiRequest, warmGeoTree } from "./geoTreeApi.js";
 import { handleLobbyApiRequest } from "./lobbyApi.js";
+import { handleFriendsApiRequest, initFriends } from "./friendsApi.js";
 import { handleReviewApiRequest } from "./reviewApi.js";
 import { getStripeClient, handleSubscriptionApiRequest, RELEVANT_EVENT_TYPES } from "./subscriptionApi.js";
 import { ensureWebhookEvents } from "./partnerStripe.js";
@@ -15,7 +16,7 @@ import { handleLessonApiRequest } from "./lessonApi.js";
 import { handleResearchApiRequest } from "./researchApi.js";
 import { checkAdminAccess, warnIfDefaultAdminPasscode } from "./adminAuth.js";
 import { startPrimeTimeNotifier } from "./primeTimeNotifier.js";
-import { pruneResolvedErrorReports, assignMissingAvatars, backfillPlayerProfiles } from "@meta-geo/db";
+import { pruneDirectMessages, pruneResolvedErrorReports, assignMissingAvatars, backfillPlayerProfiles } from "@meta-geo/db";
 import {
   getDiagnostics,
   recordError,
@@ -118,7 +119,8 @@ const httpServer = createServer((req, res) => {
     return;
   }
 
-  handleLobbyApiRequest(req, res)
+  handleFriendsApiRequest(req, res)
+    .then((done) => done || handleLobbyApiRequest(req, res))
     .then((handled) => {
       if (handled) return;
       return handleGeoTreeApiRequest(req, res).then((handled2) => {
@@ -165,6 +167,7 @@ const io = new Server(httpServer, {
 });
 
 const lobby = new Lobby(io);
+initFriends(io);
 
 io.on("connection", (socket) => {
   connectedSockets += 1;
@@ -194,7 +197,10 @@ startSubscriptionReconciler(getStripeClient);
     pruneResolvedErrorReports()
       .then((n) => n > 0 && console.log(`[storage] pruned ${n} resolved error report(s)`))
       .catch((err) => console.error("[storage] prune failed:", err));
+  const pruneDms = () => void pruneDirectMessages().catch((err) => console.error("[friends] prune failed:", err));
   setTimeout(prune, 60_000).unref();
+  setTimeout(pruneDms, 70_000).unref();
+  setInterval(pruneDms, 24 * 60 * 60 * 1000).unref();
   setInterval(prune, 24 * 60 * 60 * 1000).unref();
 }
 

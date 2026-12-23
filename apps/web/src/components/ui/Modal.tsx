@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { motion, useDragControls, useIsPresent, useReducedMotion, type PanInfo } from "framer-motion";
 import { FADE, SPRING_MOVE, SPRING_SNAPPY, project } from "@/lib/motion";
@@ -10,7 +10,8 @@ import { Icon } from "../Icon";
  * アプリのポップアップはすべてこのファイルの部品で作る(オーナー指示 2026-12-23。iOS のシート・アラートと同じ作り)。
  *   Sheet       … 下から出るシート。つまみか見出しをつかんで下へ引く・外を押す・×・Esc で閉じる。
  *   AlertDialog … 画面中央の小さい確認。はい/いいえを選ばせるときだけ使う。
- * どちらも AnimatePresence の中に置く(閉じる動きのため)。画面の一番外側に描くので、
+ *   Popover     … 押したボタンから出る吹き出し。外を押す・Esc で閉じる。
+ * どれも AnimatePresence の中に置く(閉じる動きのため)。画面の一番外側に描くので、
  * 動いている画面の中から開いても位置がずれない。素材は globals.css の `.glass-sheet`。
  */
 
@@ -247,6 +248,61 @@ export function AlertDialog({
             ))}
           </div>
         )}
+      </motion.div>
+    </Scrim>
+  );
+}
+
+/** 押したボタンの下に出る吹き出し(iOS のポップオーバー)。しっぽがボタンを指し、そこから広がる。 */
+export function Popover({ anchor, onClose, label, children }: { anchor: RefObject<HTMLElement>; onClose: () => void; label: string; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const ref = useDialogBehavior(onClose);
+  const [box, setBox] = useState<{ top: number; left: number; width: number; height: number; tail: number } | null>(null);
+  useLayoutEffect(() => {
+    const vv = window.visualViewport;
+    const place = () => {
+      const r = anchor.current?.getBoundingClientRect();
+      if (!r) return;
+      const screen = document.documentElement.clientWidth;
+      const width = Math.min(372, screen - 16);
+      const center = r.left + r.width / 2;
+      const left = Math.max(8, Math.min(screen - width - 8, center - width * 0.72));
+      const top = r.bottom + 12;
+      // キーボードが出ている間は、その上に収まる高さにする。
+      const visible = vv ? vv.height + vv.offsetTop : window.innerHeight;
+      setBox({ top, left, width, height: Math.min(600, visible - top - 10), tail: center - left });
+    };
+    place();
+    window.addEventListener("resize", place);
+    vv?.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("resize", place);
+      vv?.removeEventListener("resize", place);
+    };
+  }, [anchor]);
+  const small = { opacity: 0, scale: reduce ? 1 : 0.4 };
+  return (
+    <Scrim onClose={onClose} z="z-40" className="">
+      <motion.div
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        initial={small}
+        animate={box ? { opacity: 1, scale: 1 } : small}
+        exit={small}
+        transition={reduce ? FADE : SPRING_SNAPPY}
+        style={box ? { top: box.top, left: box.left, width: box.width, transformOrigin: `${box.tail}px -8px` } : { top: 0, left: 0 }}
+        className="absolute focus-visible:!outline-none"
+      >
+        <svg aria-hidden viewBox="0 0 24 10" className="absolute -top-[9.5px] h-[10px] w-[24px] -translate-x-1/2" style={{ left: box?.tail }}>
+          <path d="M0 10C7 10 9 1 12 1s5 9 12 9z" className="fill-ink/[0.84]" />
+          <path d="M0 10C7 10 9 1 12 1s5 9 12 9" fill="none" className="stroke-fg/40" strokeWidth="0.8" />
+        </svg>
+        <div className="glass-sheet flex flex-col overflow-hidden rounded-[28px]" style={{ maxHeight: box?.height }}>
+          {children}
+        </div>
       </motion.div>
     </Scrim>
   );

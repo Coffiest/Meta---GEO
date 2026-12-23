@@ -10,6 +10,9 @@ import { FADE, SPRING_MOVE } from "@/lib/motion";
 
 const SEEN_KEY = "pokerart.tour.v1.seen";
 
+/** 案内が終わった合図(終わるまで待っていた画面を出すため)。 */
+export const TOUR_DONE_EVENT = "pokerart:tourDone";
+
 /** すでにチュートリアルを見終えたか(localStorage永続・端末単位)。 */
 export function hasTourBeenSeen(): boolean {
   if (typeof window === "undefined") return true;

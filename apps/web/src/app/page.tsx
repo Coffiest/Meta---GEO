@@ -21,7 +21,7 @@ import { TournamentResultScreen, fetchResultSnapshot, type ResultStatsSnapshot }
 import { GameHandHistorySheet } from "@/components/GameHandHistorySheet";
 import { ChatLogSheet } from "@/components/ChatLogSheet";
 import { PlayerDetailModal } from "@/components/PlayerDetailModal";
-import { CoachTour, hasTourBeenSeen } from "@/components/CoachTour";
+import { CoachTour, TOUR_DONE_EVENT, hasTourBeenSeen } from "@/components/CoachTour";
 import { ReportErrorButton } from "@/components/ReportErrorButton";
 import { loadMarkings } from "@/lib/markings";
 import { fetchPlayerProfile } from "@/lib/playerNotes";
@@ -1692,7 +1692,12 @@ export default function Page() {
         }}
       />
       {/* 初回ログイン時のみ一度だけ: ホームの実際のボタンにスポットライトを当てて案内する(コーチマーク)。 */}
-      {showTour && <CoachTour onDone={() => setShowTour(false)} />}
+      {showTour && <CoachTour
+          onDone={() => {
+            setShowTour(false);
+            window.dispatchEvent(new Event(TOUR_DONE_EVENT));
+          }}
+        />}
       {/* 離席中に終わったゲームの結果サジェスト(復帰時に1回だけ表示)。 */}
       <AnimatePresence>
         {resultSuggestion && (

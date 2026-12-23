@@ -69,6 +69,8 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     // プレイヤーメモ: 本人が書いたものと、本人について書かれたものの両方。
     await tx.playerNote.deleteMany({ where: { OR: [{ authorUserId: userId }, { targetUserId: userId }] } });
     // 解析の無料枠カウンタ。
+    await tx.friendship.deleteMany({ where: { OR: [{ requesterId: userId }, { addresseeId: userId }] } });
+    await tx.directMessage.deleteMany({ where: { OR: [{ senderId: userId }, { receiverId: userId }] } });
     await tx.reviewUsage.deleteMany({ where: { userId } });
     // 棋譜解析の結果(本人の意思決定の分析=個人データ)。子から先に消す。
     const reviews = await tx.handReview.findMany({ where: { heroUserId: userId }, select: { id: true } });

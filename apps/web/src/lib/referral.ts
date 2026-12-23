@@ -8,6 +8,7 @@
 
 const SERVER_URL = process.env["NEXT_PUBLIC_SERVER_URL"] ?? "http://localhost:4000";
 const PENDING_KEY = "pendingReferralCode";
+const PENDING_FRIEND_KEY = "pendingFriendCode";
 
 export type ReferralStatus = "pending" | "rewarded" | "ineligible";
 
@@ -44,7 +45,7 @@ export interface ReferralSummary {
 
 export type RedeemReferralResult =
   | { ok: true; inviterDisplayName: string; status: ReferralStatus }
-  | { ok: false; reason: "invalid" | "self" | "already" };
+  | { ok: false; reason: "invalid" | "self" | "already" | "notNew" };
 
 /** 入力/URL由来の招待コードを正規化する(サーバー側 normalizeReferralCode と同じ規則)。 */
 export function normalizeReferralCode(raw: string): string {
@@ -70,6 +71,7 @@ export function capturePendingReferralCode(): void {
   if (code) {
     try {
       window.localStorage.setItem(PENDING_KEY, code);
+      window.localStorage.setItem(PENDING_FRIEND_KEY, code);
     } catch {
       // プライベートブラウジング等でlocalStorageが使えない場合は、手入力での適用にフォールバックする。
     }
@@ -80,11 +82,15 @@ export function capturePendingReferralCode(): void {
 }
 
 /** 保留中の招待コードを取り出して消す(適用は1回きり)。 */
-export function takePendingReferralCode(): string | null {
+export const takePendingReferralCode = () => take(PENDING_KEY);
+/** リンクを送ってきた人のフレンドコードを取り出して消す(フレンド申請の画面に入れておくため)。 */
+export const takePendingFriendCode = () => take(PENDING_FRIEND_KEY);
+
+function take(key: string): string | null {
   if (typeof window === "undefined") return null;
   try {
-    const code = window.localStorage.getItem(PENDING_KEY);
-    if (code) window.localStorage.removeItem(PENDING_KEY);
+    const code = window.localStorage.getItem(key);
+    if (code) window.localStorage.removeItem(key);
     return code;
   } catch {
     return null;

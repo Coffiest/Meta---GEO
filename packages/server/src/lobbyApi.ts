@@ -51,6 +51,7 @@ import {
   type PushSubscriptionInput,
 } from "./push.js";
 import { putTransfer, takeTransfer } from "./authTransfer.js";
+import { announceUnfriend } from "./friendsApi.js";
 import { syntheticPlayerProfile } from "./syntheticProfile.js";
 import { clampLimit, readJsonBodyLimited } from "./httpBody.js";
 
@@ -141,7 +142,7 @@ export function networkPrefix(ip: string): string {
  * 接続元のネットワークの鍵付きハッシュ(招待の自作自演の判定用)。生の IP は保存しない。
  * Fly.io の前段が付ける Fly-Client-IP を優先し、無ければ X-Forwarded-For の先頭。
  */
-function networkHash(req: IncomingMessage): string | null {
+export function networkHash(req: IncomingMessage): string | null {
   const fly = req.headers["fly-client-ip"];
   const forwarded = req.headers["x-forwarded-for"];
   const raw =
@@ -569,6 +570,7 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
       }
       const blocked = body["blocked"] !== false;
       await setPlayerBlocked(user.id, targetUserId, blocked);
+      if (blocked) announceUnfriend(user.id, targetUserId);
       sendJson(res, 200, { blocked });
       return true;
     }

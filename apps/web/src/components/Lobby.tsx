@@ -31,6 +31,7 @@ import { InviteCouponCard } from "./InviteCouponCard";
 import { PlayerName } from "./PlayerName";
 import { PlayerDetailModal } from "./PlayerDetailModal";
 import { PushOptInCard } from "./PushOptInCard";
+import { FriendsButton } from "./friends/FriendsButton";
 import { FriendMatchButton } from "./friend/FriendMatch";
 import type { PrivateIntent } from "@/lib/privateRoom";
 import { fetchGeoAccess } from "@/lib/geoApi";
@@ -1229,6 +1230,7 @@ export function Lobby({
         center={<TopNav activeKey={tab === "tournaments" ? "history" : tab} items={navItems} />}
         right={
           <>
+          {accessToken && <FriendsButton accessToken={accessToken} />}
           <PremiumHeaderButton />
           <span data-tour="menu" className="inline-flex rounded-full">
           <HeaderIconButton onClick={() => setMenuOpen(true)} ariaLabel={t("lobby.menuOpen")}>

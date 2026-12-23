@@ -34,6 +34,7 @@ import { PositionActionRow } from "@/components/geo/PositionActionRow";
 import { BoardCardPicker } from "@/components/geo/BoardCardPicker";
 import { Icon } from "@/components/Lobby";
 import { HamburgerIcon, Header, HeaderIconButton, HeaderLogo, PremiumHeaderButton } from "@/components/Header";
+import { FriendsButton } from "@/components/friends/FriendsButton";
 import { Footer } from "@/components/Footer";
 import { SIDE_NAV_ITEMS, TopNav } from "@/components/SideNav";
 import { GeoGuide, hasGeoGuideBeenSeen } from "@/components/geo/GeoGuide";
@@ -763,6 +764,7 @@ function GeoDatabase({
           center={<TopNav items={SIDE_NAV_ITEMS} activeKey="database" />}
           right={
             <>
+              {adminToken && <FriendsButton accessToken={adminToken} />}
               <PremiumHeaderButton />
               <HeaderIconButton onClick={() => router.push("/")} ariaLabel="ホームへ戻る">
                 <HamburgerIcon />
