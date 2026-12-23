@@ -352,11 +352,26 @@ export async function fetchTournamentReviewSummary(tournamentId: string, accessT
 }
 
 /** 1トーナメントの一括解析(局後検討=詳細)を取得。402(無料枠超過)は quota として区別する。 */
-export async function fetchTournamentReview(tournamentId: string, accessToken: string): Promise<TournamentReviewResult> {
+/** 履歴の一覧に出すバッジ。サーバーの `TournamentBadges` と同じ形。 */
+export interface TournamentBadges {
+  badge: Classification | null;
+  hands: Record<string, Classification>;
+}
+
+export async function fetchReviewBadges(tournamentIds: string[], accessToken: string): Promise<Record<string, TournamentBadges> | null> {
+  const res = await fetch(`${SERVER_URL}/api/review/badges`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ tournamentIds }),
+  });
+  return res.ok ? ((await res.json()) as Record<string, TournamentBadges>) : null;
+}
+
+export async function fetchTournamentReview(tournamentId: string, accessToken: string, handId?: string | null): Promise<TournamentReviewResult> {
   const res = await fetch(`${SERVER_URL}/api/review/tournament`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify({ tournamentId }),
+    body: JSON.stringify({ tournamentId, ...(handId ? { handId } : {}) }),
     cache: "no-store",
   });
   if (res.status === 402) {

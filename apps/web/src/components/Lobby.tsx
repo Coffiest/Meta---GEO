@@ -17,7 +17,8 @@ import { HamburgerIcon, Header, HeaderIconButton, HeaderLogo, PremiumHeaderButto
 import { Footer } from "./Footer";
 import { TopNav, type SideNavItem } from "./SideNav";
 import { LessonTab } from "./lesson/LessonTab";
-import { ReviewStarButton } from "./ReviewStarButton";
+import { ReviewBadgeButton } from "./ReviewBadgeButton";
+import { refreshReviewBadges } from "@/lib/reviewBadges";
 import { SwipeFavoriteRow } from "./SwipeFavoriteRow";
 import { Icon } from "./Icon";
 import { PlayingCard } from "./PlayingCard";
@@ -343,7 +344,7 @@ function TournamentResultsSection({
       <SectionCard>
         <div className="-mx-4 -my-2">
           {[...tournamentHistory].reverse().map((p) => (
-            <TournamentHistoryRow key={p.tournamentId} point={p} onOpenReview={setReviewTournamentId} />
+            <TournamentHistoryRow key={p.tournamentId} point={p} accessToken={accessToken} onOpenReview={setReviewTournamentId} />
           ))}
         </div>
       </SectionCard>
@@ -353,7 +354,10 @@ function TournamentResultsSection({
           <TournamentReviewModal
             tournamentId={reviewTournamentId}
             accessToken={accessToken}
-            onClose={() => setReviewTournamentId(null)}
+            onClose={() => {
+              if (accessToken) refreshReviewBadges(reviewTournamentId, accessToken);
+              setReviewTournamentId(null);
+            }}
           />
         )}
       </AnimatePresence>
@@ -361,12 +365,14 @@ function TournamentResultsSection({
   );
 }
 
-/** トーナメントの1行(Apple Music と同じ細い線の区切り。棋譜解析は星のボタンから。オーナー指示)。 */
+/** トーナメントの1行(Apple Music と同じ細い線の区切り。棋譜解析は右端のバッジから。オーナー指示)。 */
 function TournamentHistoryRow({
   point,
+  accessToken,
   onOpenReview,
 }: {
   point: TournamentHistoryPoint;
+  accessToken: string | undefined;
   onOpenReview: (tournamentId: string) => void;
 }) {
   const { t } = useI18n();
@@ -387,7 +393,7 @@ function TournamentHistoryRow({
       </div>
       <div className={`shrink-0 text-[14px] font-bold tabular-nums ${pnlClass}`}>{formatSigned(point.pnl)}</div>
       {point.tournamentId && (
-        <ReviewStarButton label={t("result.reviewCta")} onClick={() => onOpenReview(point.tournamentId)} />
+        <ReviewBadgeButton tournamentId={point.tournamentId} accessToken={accessToken} label={t("result.reviewCta")} onClick={() => onOpenReview(point.tournamentId)} />
       )}
     </div>
   );
@@ -1678,7 +1684,10 @@ export function Lobby({
                                     ))}
                                   </div>
                                 </div>
-                                <ReviewStarButton
+                                <ReviewBadgeButton
+                                  tournamentId={h.tournamentId}
+                                  handId={h.handId}
+                                  accessToken={accessToken}
                                   label={t("lobby.reviewRowHint")}
                                   onClick={() => {
                                     setReviewHandId(h.handId);
@@ -1797,6 +1806,7 @@ export function Lobby({
             accessToken={accessToken}
             initialHandId={reviewHandId}
             onClose={() => {
+              if (accessToken) refreshReviewBadges(reviewTournamentId, accessToken);
               setReviewTournamentId(null);
               setReviewHandId(null);
             }}

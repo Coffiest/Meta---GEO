@@ -28,6 +28,7 @@ export * from "./gtoPostflopStore.js";
 export * from "./preflopEvModel.js";
 export * from "./reviewGto.js";
 export * from "./review.js";
+export * from "./reviewBadges.js";
 export * from "./subscriptions.js";
 export * from "./plans.js";
 export * from "./premiumCoupons.js";

@@ -616,6 +616,20 @@ model HandReview {
   @@unique([handId, heroUserId])
 }
 
+/// 履歴の一覧に出すバッジの作り置き(1人 × 1トーナメント)。中身は `packages/db/src/reviewBadges.ts`。
+model ReviewBadge {
+  tournamentId String
+  userId       String
+  /// { badge, hands: { [handId]: 分類 } }
+  data         Json
+  /// 数えたハンド数。続いているトーナメントで、増えたら作り直す。
+  handCount    Int
+  version      Int
+  computedAt   DateTime @default(now())
+
+  @@id([tournamentId, userId])
+}
+
 /// heroの1意思決定ぶんの分析結果。
 model ReviewDecision {
   id               String     @id @default(uuid())

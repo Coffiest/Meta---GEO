@@ -1,3 +1,4 @@
+import { averageBadge, readTournamentBadges, saveTournamentBadges, worstBadge, type TournamentBadges } from "./reviewBadges.js";
 import type { SqueezeRange } from "./reviewGto.js";
 import { gtowSceneOf, judgeGtow, type GtowJudgement } from "./gtowPreflop.js";
 import { Prisma } from "@prisma/client";
@@ -706,7 +707,13 @@ function isNonReviewableHand(decisions: ReviewedDecision[]): boolean {
 export async function analyzeTournamentForHero(
   tournamentId: string,
   heroUserId: string,
-  opts: { opponents?: boolean } = {},
+  opts: {
+    opponents?: boolean;
+    /** 「振り返る価値が無いハンド」でも必ず含めるハンド(履歴でそのハンドを押したとき)。 */
+    includeHandId?: string | undefined;
+    /** バッジだけが要るとき。GEO の集計を引かない(バッジには影響しない)。 */
+    badgesOnly?: boolean;
+  } = {},
 ): Promise<TournamentReview> {
   const hands = await prisma.hand.findMany({
     where: { tournamentId, seats: { some: { userId: heroUserId } } },
@@ -740,7 +747,11 @@ export async function analyzeTournamentForHero(
 
   const reviewed: TournamentReviewHand[] = [];
   let anySolving = false;
+  const handBadges: TournamentBadges["hands"] = {};
+  const averaged: (Classification | null)[] = [];
   for (const h of hands) {
+    // 解析は重いので、1ハンドごとに対局の処理へ順番を譲る(同じサーバーで卓が動いている)。
+    await new Promise((r) => setImmediate(r));
     // 敵vs敵(hero不参加)は分類前に安価に除外。
     if (heroNotSeated(h.seats, heroUserId)) continue;
     const extractHand: ExtractHand = {
@@ -759,8 +770,13 @@ export async function analyzeTournamentForHero(
     const analyzed = analyzeExtractedHand(extractHand, heroUserId);
     if (!analyzed) continue;
     // 分類後に「振り返る価値が無いハンド」(何もしなかった/BBウォーク/BBチェックのみ/正しい定型フォールド)を除外。
-    if (isNonReviewableHand(analyzed.decisions)) continue;
-    const stillSolving = await applySavedSolverResults(h.id, heroUserId, analyzed.decisions);
+    const skip = isNonReviewableHand(analyzed.decisions);
+    const stillSolving = skip ? false : await applySavedSolverResults(h.id, heroUserId, analyzed.decisions);
+    const grades = analyzed.decisions.map((d) => d.classification);
+    const badge = worstBadge(grades);
+    if (badge) handBadges[h.id] = badge;
+    if (!skip) averaged.push(...grades);
+    if (opts.badgesOnly || (skip && h.id !== opts.includeHandId)) continue;
     anySolving = anySolving || stillSolving;
     // GEO母集団解(n≥5000)を引いて decision.geo に格納する(heroのみ。バッジは変えない)。
     await enrichHeroDecisionsWithGeo(h.id, extractHand.seats.length, analyzed.decisions);
@@ -795,6 +811,10 @@ export async function analyzeTournamentForHero(
     });
   }
 
+  await saveTournamentBadges(tournamentId, heroUserId, hands.length, { badge: averageBadge(averaged), hands: handBadges }).catch((err) =>
+    console.error("[review] badge save failed:", err),
+  );
+
   // 件数はバッジの付いた全決定、GTO精度はEV損が分かる決定だけ(summarize と同じ考え方)。
   const allClassified = reviewed.flatMap((h) => h.decisions).filter((d) => d.classification !== null);
   const withEv = allClassified.filter((d) => d.evLossBb !== null);
@@ -812,6 +832,23 @@ export async function analyzeTournamentForHero(
     hands: reviewed,
     solving: anySolving,
   };
+}
+
+/** 履歴に出すバッジ。作り置きが無いトーナメントだけ、1つずつ解析して作る(重なった依頼は順番に待つ)。 */
+let badgeQueue: Promise<unknown> = Promise.resolve();
+export async function getTournamentBadges(userId: string, tournamentIds: readonly string[]): Promise<Record<string, TournamentBadges>> {
+  const run = async () => {
+    const got = await readTournamentBadges(userId, tournamentIds);
+    const missing = tournamentIds.filter((id) => !got.has(id));
+    for (const id of missing) await analyzeTournamentForHero(id, userId, { badgesOnly: true });
+    if (missing.length > 0) for (const [id, b] of await readTournamentBadges(userId, missing)) got.set(id, b);
+    return Object.fromEntries(got);
+  };
+  const cached = await readTournamentBadges(userId, tournamentIds);
+  if (cached.size === tournamentIds.length) return Object.fromEntries(cached);
+  const job = badgeQueue.then(run, run);
+  badgeQueue = job.catch(() => undefined);
+  return job;
 }
 
 /** 9段階分類ごとの件数を集計する(広告付き無料要約画面の「最善が何個」表示に使う)。 */
@@ -866,6 +903,8 @@ export async function prewarmTournamentReview(tournamentId: string, heroUserId: 
       console.error(`[review] prewarm failed for hand ${h.id}:`, err);
     }
   }
+  // 解析がそろったので、履歴に出すバッジも作り直す。
+  await analyzeTournamentForHero(tournamentId, heroUserId, { badgesOnly: true });
 }
 
 /** レビュー画面の再生用に、1ハンドの全アクションタイムライン+席+ボード+ブラインドを返す。 */

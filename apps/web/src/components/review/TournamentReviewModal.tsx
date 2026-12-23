@@ -15,6 +15,7 @@ import { useSubscriptionStatus } from "@/lib/subscription";
 import { ReviewPaywall } from "@/components/review/ReviewPaywall";
 import {
   CLASSIFICATION_META,
+  CLASSIFICATION_ORDER,
   DISPLAY_CLASSIFICATION_ORDER,
   displayCount,
   type Classification,
@@ -202,7 +203,7 @@ export function TournamentReviewModal({
     setLoading(true);
     setError(null);
     setQuota(null);
-    fetchTournamentReview(tournamentId, accessToken)
+    fetchTournamentReview(tournamentId, accessToken, initialHandId)
       .then((res) => {
         if (cancelled) return;
         if (res.status === "ok") setData(res.data);
@@ -224,7 +225,7 @@ export function TournamentReviewModal({
         clearInterval(timer);
         return;
       }
-      fetchTournamentReview(tournamentId, accessToken).then((res) => {
+      fetchTournamentReview(tournamentId, accessToken, initialHandId).then((res) => {
         if (res.status === "ok") setData(res.data);
       });
     }, 5000);
@@ -243,6 +244,20 @@ export function TournamentReviewModal({
     () => (data && heroUserId ? buildTournamentReplay(data.hands, heroUserId) : null),
     [data, heroUserId]
   );
+
+  // ヒストリーのハンドから開いたら、総括を挟まず、そのハンドの解析をすぐ見せる(オーナー指示 2026-12-23)。開いたときの1回だけ。
+  const jumped = useRef(false);
+  useEffect(() => {
+    const start = initialHandId ? replay?.handStartIndices[initialHandId] : undefined;
+    if (jumped.current || start === undefined) return;
+    jumped.current = true;
+    // 一覧に出ていたバッジ(「!!」があればそれ、無ければいちばん悪いもの)が付いた場面を開く。
+    const graded = (data?.hands.find((h) => h.handId === initialHandId)?.decisions ?? []).filter((d) => d.classification !== null);
+    const rank = (d: (typeof graded)[number]) => (d.classification === "artistic" ? 99 : CLASSIFICATION_ORDER.indexOf(d.classification!));
+    const shown = graded.length > 0 ? graded.reduce((x, y) => (rank(y) > rank(x) ? y : x)) : null;
+    setStepIndex((shown && replay?.stepIndexByDecision[`${initialHandId}:${shown.sequenceNumber}`]) ?? start);
+    setView("replay");
+  }, [replay, initialHandId, data]);
 
   // 総括: 分類カウント / 総ロスEV。
   const summary = useMemo(() => {

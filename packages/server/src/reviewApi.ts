@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   analyzeHand,
   analyzeTournamentForHero,
+  getTournamentBadges,
   revealAllHoleCards,
   lockOpponentDecisions,
   getSubscriptionStatusForUser,
@@ -109,6 +110,17 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
       return true;
     }
 
+    // 履歴の一覧に出すバッジ(ハンドごと・トーナメントの平均)。無料の要約と同じく課金ゲートは掛けない。
+    if (url.pathname === "/api/review/badges" && req.method === "POST") {
+      const ids = (await readJsonBody(req))["tournamentIds"];
+      if (!Array.isArray(ids) || ids.length === 0 || ids.length > 8 || !ids.every((v): v is string => typeof v === "string")) {
+        sendJson(res, 400, { error: "tournamentIds required" });
+        return true;
+      }
+      sendJson(res, 200, await getTournamentBadges(user.id, [...new Set(ids)]));
+      return true;
+    }
+
     // 1トーナメントの一括解析(局後検討=詳細画面)。hero=ログイン中ユーザー。
     if (url.pathname === "/api/review/tournament" && req.method === "POST") {
       const body = await readJsonBody(req);
@@ -130,7 +142,10 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
         });
         return true;
       }
-      const analyzed = await analyzeTournamentForHero(tournamentId, user.id, { opponents: true });
+      const analyzed = await analyzeTournamentForHero(tournamentId, user.id, {
+        opponents: true,
+        includeHandId: typeof body["handId"] === "string" ? body["handId"] : undefined,
+      });
       // プラチナ(管理者の付与を含む)は、相手の手札(マックした手も)と相手の解説が見られる(オーナー確定)。
       // それ以外には相手の解説の中身を返さず、位置だけ返す(画面はぼかしてプラチナへ誘導する)。
       const { plan } = await getSubscriptionStatusForUser(user.id);
