@@ -914,6 +914,55 @@ export async function getGeoNodeForReviewSpot(params: {
   return { position: node.position, sampleSize: node.sampleSize, options: node.options, matrix };
 }
 
+/** 棋譜解析の、見比べる相手の直前の行動。 */
+export interface GeoReviewOpponent {
+  position: string;
+  street: string;
+  bucket: string;
+  matrix: HandClassMatrixResult;
+}
+
+/**
+ * 対象の決定と見比べる相手を1人選ぶ(純関数)。まだ降りていない相手のうち、今の街で最後にベット・レイズした人 →
+ * 今の街で最後に行動した人 → 前の街、の順。まだ誰も行動していなければ null。
+ */
+export function pickReviewOpponent<T extends { sequenceNumber: number; seatIndex: number; street: string; bucket: string }>(
+  decisions: readonly T[],
+  targetSequence: number,
+): T | null {
+  const target = decisions.find((d) => d.sequenceNumber === targetSequence);
+  if (!target) return null;
+  const before = decisions.filter((d) => d.sequenceNumber < targetSequence);
+  const folded = new Set(before.filter((d) => d.bucket === "fold").map((d) => d.seatIndex));
+  const live = before.filter((d) => d.seatIndex !== target.seatIndex && !folded.has(d.seatIndex));
+  const streets = ["preflop", "flop", "turn", "river"];
+  for (const street of streets.slice(0, streets.indexOf(target.street) + 1).reverse()) {
+    const here = live.filter((d) => d.street === street);
+    const hit = here.filter((d) => d.bucket !== "call" && d.bucket !== "checkOrCall").pop() ?? here.pop();
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** 対象の決定と見比べる相手の、直前の行動の場面の集計。相手がまだ行動していない・集計が無いときは null。 */
+export async function getGeoOpponentForReviewSpot(params: {
+  handId: string;
+  sequenceNumber: number;
+  playerCount?: number;
+}): Promise<GeoReviewOpponent | null> {
+  const hand = await prisma.hand.findUnique({ where: { id: params.handId }, select: RAW_HAND_SELECT });
+  if (!hand) return null;
+  const allSeats = new Map(hand.seats.map((s) => [s.seatIndex, s.holeCards]));
+  const preflop = replayPreflopDecisions(hand, allSeats);
+  const foldedSeats = new Set(preflop.filter((d) => d.bucket === "fold").map((d) => d.seatIndex));
+  const decisions = [...preflop.map((d) => ({ ...d, street: "preflop" })), ...replayPostflopDecisions(hand, allSeats, foldedSeats)];
+  const hit = pickReviewOpponent(decisions, params.sequenceNumber);
+  if (!hit) return null;
+  const node = await getGeoNodeForReviewSpot({ ...params, sequenceNumber: hit.sequenceNumber, street: hit.street });
+  if (!node || node.sampleSize === 0) return null;
+  return { position: node.position ?? hit.position, street: hit.street, bucket: hit.bucket, matrix: node.matrix };
+}
+
 // ---------------------------------------------------------------------------
 // GeoDecision(集計テーブル)の行生成
 //

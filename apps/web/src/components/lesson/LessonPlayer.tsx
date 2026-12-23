@@ -300,20 +300,21 @@ export function LessonPlayer({ lesson, accessToken, onClose }: { lesson: Lesson;
       </div>
 
       {/* 真ん中: 卓(常に出す) */}
-      <main className="relative flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-2">
+      <main className={`relative flex min-h-0 flex-1 flex-col justify-center ${view.range ? "" : "overflow-hidden"} px-2`}>
         <PokerTable {...view.table} />
         {/* レンジ表は卓の上に重ねる(卓は付け替えない)。 */}
         {view.chart && !view.range && <ChartOverlay chart={view.chart} />}
         {view.range && (
-          <div className="absolute inset-0 z-30 flex items-center px-3 py-2">
+          // 自分と相手の2つの表が収まるよう、下のボタンの上の空きまで使う。
+          <div className="absolute inset-x-0 -bottom-[30px] top-0 z-30 flex items-center px-3">
             <motion.div
               key={view.range}
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={SPRING_MOVE}
-              className="glass-panel max-h-full w-full overflow-y-auto rounded-3xl p-3"
+              className="glass-panel max-h-full w-full overflow-y-auto rounded-3xl px-3 py-2"
             >
-              <GtowRangeTable scene={view.range} stack={70} />
+              <GtowRangeTable scene={view.range} stack={70} compact />
             </motion.div>
           </div>
         )}

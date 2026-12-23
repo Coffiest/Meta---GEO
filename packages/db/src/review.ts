@@ -24,7 +24,7 @@ import {
   type DifficultActionKind,
   type GtoActionEV,
 } from "./reviewClassify.js";
-import { getGeoNodeForReviewSpot, type HandClassMatrixResult } from "./geoTree.js";
+import { getGeoNodeForReviewSpot, getGeoOpponentForReviewSpot, type GeoReviewOpponent, type HandClassMatrixResult } from "./geoTree.js";
 import {
   applyNotionGrades,
   attachStrategies,
@@ -192,6 +192,8 @@ export interface GeoDecisionInfo {
   sampleSize: number;
   options: { bucket: string; frequency: number }[];
   matrix: HandClassMatrixResult;
+  /** 見比べる相手の、直前の行動の場面の集計(誰も行動していなければ null)。 */
+  opponent?: GeoReviewOpponent | null;
 }
 
 export interface ReviewedDecision {
@@ -493,7 +495,11 @@ async function enrichHeroDecisionsWithGeo(
     }
     if (!geoNode || geoNode.sampleSize < GEO_MIN_SAMPLES) continue;
     const options = geoNode.options.map((o) => ({ bucket: o.bucket, frequency: o.frequency }));
-    d.geo = { sampleSize: geoNode.sampleSize, options, matrix: geoNode.matrix };
+    const opponent = await getGeoOpponentForReviewSpot({ handId, sequenceNumber: d.sequenceNumber, playerCount }).catch((err) => {
+      console.error("[review] GEO opponent fetch failed:", err);
+      return null;
+    });
+    d.geo = { sampleSize: geoNode.sampleSize, options, matrix: geoNode.matrix, opponent };
   }
 }
 

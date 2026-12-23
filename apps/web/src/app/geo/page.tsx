@@ -11,6 +11,7 @@ import {
   PREFLOP_BUCKET_LABELS,
   PREFLOP_DISPLAY_BUCKET_LABELS,
   POSTFLOP_BUCKET_LABELS,
+  OPEN_RAISE_SOURCE_BUCKETS,
   STACK_BUCKET_LABELS,
   GTO_STACK_TO_BAND,
   GTO_STACK_TO_BUCKET,
@@ -30,7 +31,7 @@ import { PositionPillBar, type PillBarItem, type Street, type PostflopStreet } f
 import { DesktopSpotBar, type DesktopSpotItemExtra } from "@/components/geo/DesktopSpotBar";
 import { DesktopStudyPanel } from "@/components/geo/DesktopStudyPanel";
 import { PositionActionRow } from "@/components/geo/PositionActionRow";
-import { HandClassMatrix } from "@/components/geo/HandClassMatrix";
+import { geoOpponentSpot, matrixRange, type RangeView } from "@/lib/rangeView";
 import { BoardCardPicker } from "@/components/geo/BoardCardPicker";
 import { Icon } from "@/components/Lobby";
 import { HamburgerIcon, Header, HeaderIconButton, HeaderLogo, PremiumHeaderButton } from "@/components/Header";
@@ -322,6 +323,57 @@ function GeoDatabase({
     const foldedThisStreet = new Set(currentStreetLine.filter((s) => s.bucket === "fold").map((s) => s.position));
     return activeAtStart.filter((p) => !foldedThisStreet.has(p)).length;
   }
+
+  /** 見比べる相手のレンジ(オーナー指示 2026-12-23)。自分の表が出てから、相手が最後に行動した場面を引く。undefined は読み込み中。 */
+  const [opponents, setOpponents] = useState<RangeView[] | undefined>(undefined);
+  const nodePosition = node?.position ?? null;
+  useEffect(() => {
+    setOpponents(undefined);
+    if (!node || !nodePosition || mode === "gto") return;
+    const order: PostflopStreet[] = ["flop", "turn", "river"];
+    const spot = geoOpponentSpot(
+      nodePosition,
+      [
+        { street: "preflop" as const, line: preflopLine },
+        ...(street === "preflop" ? [] : order.slice(0, order.indexOf(street) + 1).map((s) => ({ street: s, line: streetLines[s] }))),
+      ],
+      preflopOrder(),
+      [...node.options].filter((o) => OPEN_RAISE_SOURCE_BUCKETS.includes(o.bucket)).sort((a, b) => b.count - a.count)[0]?.bucket ?? "raise2-5",
+    );
+    if (!spot) return setOpponents([]);
+    let alive = true;
+    const common = { stackBucket, bubbleStage, ratingRange: ratingFilter, playerCount: playerCount || undefined };
+    const req =
+      spot.street === "preflop"
+        ? geoTreeApi.preflopNode({ ...common, line: spot.line })
+        : geoTreeApi.postflopNode({
+            ...common,
+            preflopLine,
+            board: board.slice(0, { flop: 3, turn: 4, river: 5 }[spot.street]),
+            street: spot.street,
+            postflopLine: spot.line,
+          });
+    const labels: Record<string, string> = spot.street === "preflop" ? PREFLOP_DISPLAY_BUCKET_LABELS : POSTFLOP_BUCKET_LABELS;
+    req
+      .then((res) => {
+        if (!alive) return;
+        if (res.node.sampleSize === 0) return setOpponents([]);
+        setOpponents([
+          matrixRange(res.matrix, labels, {
+            pos: res.node.position ?? spot.pos,
+            what: spot.take ? `${labels[spot.take] ?? spot.take} した手` : `${nodePosition} のオープンへの対応`,
+            mergeOpenRaise: spot.street === "preflop" && !spot.take,
+            take: spot.take,
+          }),
+        ]);
+      })
+      .catch(() => alive && setOpponents([]));
+    return () => {
+      alive = false;
+    };
+    // node は条件(requestKey)が変わるたびに入れ替わるので、それだけを見れば足りる。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [node]);
 
   // GTOポストフロップの「計算中」ポーリング。solving=true の応答が来たら数秒後に再取得する。
   const [solving, setSolving] = useState(false);
@@ -949,6 +1001,7 @@ function GeoDatabase({
               bucketLabels={bucketLabels}
               mergeOpenRaise={street === "preflop"}
               positions={preflopOrder()}
+              opponents={opponents}
             />
           ) : null}
         </div>

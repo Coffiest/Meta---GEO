@@ -23,6 +23,8 @@ export interface GeoDecisionInfo {
   sampleSize: number;
   options: { bucket: string; frequency: number }[];
   matrix: HandClassMatrixResult;
+  /** 見比べる相手の、直前の行動の場面の集計(まだ誰も行動していなければ無い。古い保存済みの解析にも無い)。 */
+  opponent?: { position: string; street: string; bucket: string; matrix: HandClassMatrixResult } | null;
 }
 
 /**

@@ -1,22 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { HandClassMatrix } from "@/components/geo/HandClassMatrix";
-import type { HandClassMatrixResult } from "@/lib/geoApi";
+import { RangePair } from "@/components/range/RangePair";
+import { HAND_NAMES, opponentScenes, SCENE_STACK_FALLBACK, sceneRange, type RangeView, type SceneFreq } from "@/lib/rangeView";
 
 /**
- * GTO Wizard の解のレンジ表を、解説の「詳しく見る」に出す(オーナー指示: 実際のレンジとほぼ同じ見た目の表)。
+ * GTO Wizard の解のレンジ表。自分の表と相手の表を並べて出す(オーナー指示 2026-12-23)。
  * データはサーバーの判定と同じ `packages/engine/data/gtow/<スタック>/<場面>.json`。場面ごとに分けて必要なときだけ読む。
- * 描画は GEO タブの 13×13 の表(HandClassMatrix)をそのまま使う(色はアクションの意味の配色)。
  */
-type Freq = { raise: number; call: number; fold: number; allIn: number; weight: number };
-
-const R = "AKQJT98765432";
-function labelOf(row: number, col: number): string {
-  if (row === col) return R[row]! + R[col]!;
-  return row < col ? `${R[row]}${R[col]}s` : `${R[col]}${R[row]}o`;
-}
-
 const POS: Record<string, string> = { LJ: "UTG" };
 const pos = (p: string) => POS[p] ?? p;
 
@@ -41,71 +32,66 @@ export function gtowSceneTitle(scene: string): string {
   }
 }
 
-function raiseName(scene: string): string {
-  const kind = scene.split("_")[0];
-  return kind === "RFI" ? "オープン" : kind === "vsOpen" ? "3bet" : kind === "vs3bet" ? "4bet" : kind === "vs4bet" ? "5bet" : "レイズ";
+type Hands = Record<string, SceneFreq>;
+
+function loadScene(stack: number, scene: string): Promise<Hands | null> {
+  return import(`@meta-geo/engine/data/gtow/${stack}/${scene}.json`)
+    .then((m: { default?: { hands: Hands }; hands?: Hands }) => (m.default ?? m).hands ?? null)
+    .catch(() => null);
 }
 
-export function GtowRangeTable({ scene, stack = 70, hand }: { scene: string; stack?: number; hand?: string }) {
-  const [hands, setHands] = useState<Record<string, Freq> | null>(null);
+async function loadOpponents(scene: string, stack: number): Promise<RangeView[]> {
+  const list = await Promise.all(
+    opponentScenes(scene).map(async (o) => {
+      for (const s of SCENE_STACK_FALLBACK[stack] ?? [stack]) {
+        const hands = await loadScene(s, o.scene);
+        if (hands) return sceneRange(o.scene, hands, { pos: o.pos, take: o.take, note: s === stack ? "" : `(${s}bb の表)` });
+      }
+      return null;
+    }),
+  );
+  return list.filter((v): v is RangeView => v !== null);
+}
+
+export function GtowRangeTable({
+  scene,
+  stack = 70,
+  hand,
+  mineName,
+  compact = false,
+}: {
+  scene: string;
+  stack?: number;
+  hand?: string | undefined;
+  mineName?: string;
+  /** レッスンの低い枠に2つの表を収める(見出しと相手の切り替えを省き、マスを詰める)。 */
+  compact?: boolean;
+}) {
+  const [views, setViews] = useState<{ mine: RangeView; opponents: RangeView[] } | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    import(`@meta-geo/engine/data/gtow/${stack}/${scene}.json`)
-      .then((m: { default?: { hands: Record<string, Freq> }; hands?: Record<string, Freq> }) => {
-        if (alive) setHands((m.default ?? m).hands ?? null);
-      })
-      .catch(() => alive && setFailed(true));
+    void Promise.all([loadScene(stack, scene), loadOpponents(scene, stack)]).then(([hands, opponents]) => {
+      if (!alive) return;
+      if (hands) setViews({ mine: sceneRange(scene, hands), opponents });
+      else setFailed(true);
+    });
     return () => {
       alive = false;
     };
   }, [scene, stack]);
 
   if (failed) return null;
-  if (!hands) return <div className="h-[220px] rounded-lg bg-white/[0.04]" />;
-
-  const matrix: HandClassMatrixResult = {
-    totalSamples: 169,
-    cells: Array.from({ length: 13 }, (_, r) =>
-      Array.from({ length: 13 }, (_, c) => {
-        const label = labelOf(r, c);
-        const f = hands[label];
-        if (!f || f.weight <= 0) return { label, count: 0, byBucket: {} };
-        const byBucket: Record<string, number> = {};
-        if (f.allIn > 0) byBucket.allIn = Math.round(f.allIn * 1000);
-        if (f.raise > 0) byBucket["raise5+"] = Math.round(f.raise * 1000);
-        if (f.call > 0) byBucket.call = Math.round(f.call * 1000);
-        if (f.fold > 0) byBucket.fold = Math.round(f.fold * 1000);
-        const count = Object.values(byBucket).reduce((a, b) => a + b, 0);
-        return { label, count, byBucket };
-      })
-    ),
-  };
-  const isRfiSb = scene === "RFI_SB";
-  const labels = {
-    allIn: "オールイン",
-    "raise5+": raiseName(scene),
-    call: isRfiSb ? "リンプ" : "コール",
-    fold: "フォールド",
-  };
-  const mine = hand ? hands[hand] : undefined;
-  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  if (!views) return <div className="h-[420px] rounded-lg bg-white/[0.04]" />;
+  const h = hand ? HAND_NAMES.indexOf(hand) : -1;
+  const shared = { mine: views.mine, hand: h >= 0 ? h : undefined, ...(mineName ? { mineName } : {}) };
+  if (compact) return <RangePair {...shared} opponents={views.opponents.slice(0, 1)} reserve={545} minCell={10} />;
   return (
     <div>
-      <p className="mb-1.5 text-[11px] font-bold text-fg-2">{gtowSceneTitle(scene)}(GTO・{stack}bb)</p>
-      <HandClassMatrix matrix={matrix} bucketLabels={labels} showCount={false} />
-      {hand && mine && (
-        <p className="mt-1.5 text-[11px] font-semibold tabular-nums text-fg-2">
-          {hand}:{[
-            mine.allIn > 0 && `${labels.allIn} ${pct(mine.allIn)}`,
-            mine.raise > 0 && `${labels["raise5+"]} ${pct(mine.raise)}`,
-            mine.call > 0 && `${labels.call} ${pct(mine.call)}`,
-            mine.fold > 0 && `${labels.fold} ${pct(mine.fold)}`,
-          ]
-            .filter(Boolean)
-            .join(" / ")}
-        </p>
-      )}
+      <p className="mb-1.5 text-[11px] font-bold text-fg-2">
+        {gtowSceneTitle(scene)}(GTO・{stack}bb)
+      </p>
+      <RangePair {...shared} opponents={views.opponents} />
     </div>
   );
 }

@@ -12,8 +12,10 @@ import { GtowRangeTable } from "@/components/review/GtowRangeTable";
 import { GeoRange } from "@/components/review/GeoPopulation";
 import { TermSegments, TermText } from "@/components/review/TermText";
 import { splitTermsMany } from "@/lib/reviewGlossary";
+import { RAFU_SPEAKER } from "@/data/reviewSpeaker";
 import { useSpeaker } from "@/lib/speakerContext";
 import { handLabel } from "@/lib/handCategory";
+import { HAND_NAMES } from "@/lib/rangeView";
 import { EMPTY_FACTS, factsForDecision, type KnowledgeContext } from "@/lib/reviewKnowledge";
 import { selectReviewNote } from "@/lib/reviewNote";
 import { Loader } from "@/components/ui/Loader";
@@ -79,9 +81,12 @@ export function DecisionHeadline({
     () => selectReviewNote(decision, { context, facts, notation }),
     [decision, context, facts, notation]
   );
+  // 相手の決定をラフくんが話しているときは、表の名前も「この人」にする。
+  const mineName = useSpeaker().speaker === RAFU_SPEAKER ? "この人" : "あなた";
+  const heroHand = handLabel(context?.heroHoleCards ?? []) ?? undefined;
   // GTO Wizard の解で判定したプリフロップは、そのレンジの 13×13 の表を「詳しく見る」にも「レンジを見る」にも出す(オーナー指示)。
   const gtowTable = decision.gtowScene ? (
-    <GtowRangeTable scene={decision.gtowScene} stack={decision.gtowStack ?? 70} hand={handLabel(context?.heroHoleCards ?? []) ?? undefined} />
+    <GtowRangeTable scene={decision.gtowScene} stack={decision.gtowStack ?? 70} hand={heroHand} mineName={mineName} />
   ) : undefined;
   const [sheet, setSheet] = useState<"detail" | "range" | null>(null);
   const points = note?.points;
@@ -154,7 +159,7 @@ export function DecisionHeadline({
       <ReviewSheet open={sheet === "range"} onClose={() => setSheet(null)} title={`${notation} のレンジ`}>
         <div className="space-y-6">
           {gtowTable}
-          {decision.geo && <GeoRange geo={decision.geo} street={decision.street} />}
+          {decision.geo && <GeoRange geo={decision.geo} street={decision.street} heroPos={decision.heroPos} hand={heroHand ? HAND_NAMES.indexOf(heroHand) : undefined} mineName={mineName} />}
         </div>
       </ReviewSheet>
     </div>

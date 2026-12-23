@@ -1,15 +1,17 @@
 "use client";
 
-import { HandClassMatrix } from "@/components/geo/HandClassMatrix";
+import { RangePair } from "@/components/range/RangePair";
+import { matrixRange } from "@/lib/rangeView";
 import { bucketColor, bucketTextColor } from "@/components/geo/colors";
 import { Icon } from "@/components/Icon";
 import { OPEN_RAISE_BUCKET, OPEN_RAISE_SOURCE_BUCKETS, PREFLOP_DISPLAY_BUCKET_LABELS, POSTFLOP_BUCKET_LABELS } from "@/lib/geoApi";
 import type { GeoDecisionInfo } from "@/lib/reviewApi";
 
+const reviewLabels = (street: string): Record<string, string> => (street === "preflop" ? PREFLOP_DISPLAY_BUCKET_LABELS : POSTFLOP_BUCKET_LABELS);
+
 /** バケットの表示名。プリフロップは表示専用の「Open Raise」統合バケットも引ける表を使う。 */
 export function reviewBucketLabel(street: string, bucket: string): string {
-  const table = street === "preflop" ? PREFLOP_DISPLAY_BUCKET_LABELS : POSTFLOP_BUCKET_LABELS;
-  return (table as Record<string, string>)[bucket] ?? bucket;
+  return reviewLabels(street)[bucket] ?? bucket;
 }
 
 interface GeoFrequency {
@@ -33,8 +35,21 @@ function mergeOpenRaise(options: { bucket: string; frequency: number }[]): GeoFr
 }
 
 /** 全画面のシートに出す、GEO 母集団解の頻度と 169 ハンドの表。 */
-export function GeoRange({ geo, street }: { geo: GeoDecisionInfo; street: string }) {
+export function GeoRange({
+  geo,
+  street,
+  heroPos,
+  hand,
+  mineName,
+}: {
+  geo: GeoDecisionInfo;
+  street: string;
+  heroPos: string;
+  hand?: number | undefined;
+  mineName: string;
+}) {
   const isPreflop = street === "preflop";
+  const labels = reviewLabels(street);
   const options: GeoFrequency[] = isPreflop ? mergeOpenRaise(geo.options) : geo.options;
   const shown = options.filter((o) => o.frequency > 0).sort((a, b) => b.frequency - a.frequency);
   return (
@@ -57,10 +72,23 @@ export function GeoRange({ geo, street }: { geo: GeoDecisionInfo; street: string
           );
         })}
       </div>
-      <HandClassMatrix
-        matrix={geo.matrix}
-        bucketLabels={isPreflop ? PREFLOP_DISPLAY_BUCKET_LABELS : POSTFLOP_BUCKET_LABELS}
-        mergeOpenRaise={isPreflop}
+      <RangePair
+        mine={matrixRange(geo.matrix, labels, { pos: heroPos, what: "行動の頻度", mergeOpenRaise: isPreflop })}
+        opponents={
+          geo.opponent
+            ? [
+                matrixRange(geo.opponent.matrix, reviewLabels(geo.opponent.street), {
+                  pos: geo.opponent.position,
+                  what: `${reviewBucketLabel(geo.opponent.street, geo.opponent.bucket)} した手`,
+                  mergeOpenRaise: false,
+                  take: geo.opponent.bucket,
+                }),
+              ]
+            : []
+        }
+        hand={hand}
+        mineName={mineName}
+        emptyText="相手がまだ行動していないので、相手の集計は無い。"
       />
     </section>
   );
