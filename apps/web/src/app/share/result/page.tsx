@@ -94,7 +94,6 @@ export default function ShareResultPage({ searchParams }: { searchParams: SP }) 
         justifyContent: "center",
         gap: "28px",
         padding: "40px 20px",
-        background: "#08090A",
         color: "#E8E4D3",
       }}
     >
@@ -128,7 +127,7 @@ export default function ShareResultPage({ searchParams }: { searchParams: SP }) 
             fontSize: "18px",
             fontWeight: 900,
             textDecoration: "none",
-            boxShadow: "0 14px 34px -10px rgba(0,174,187,0.55)",
+            boxShadow: "0 1px 0 rgba(255,255,255,0.18) inset",
           }}
         >
           無料でプレイする
