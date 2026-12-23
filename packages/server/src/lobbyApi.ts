@@ -7,7 +7,7 @@ import {
   getLeaderboards,
   getOrCreateUserByAuthId,
   getPlayerStats,
-  getPlayerTendencies,
+  getProfileNumbers,
   getPlayerNote,
   getPlayerNotesForTargets,
   getReferralSummary,
@@ -460,11 +460,12 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
         sendJson(res, 200, { ...synthetic, ...presence });
         return true;
       }
-      const [stats, rr, frames, tendencies] = await Promise.all([
-        getPlayerStats(target.id),
+      const numbers = getProfileNumbers(target.id);
+      const [stats, rr, frames, { tendencies }] = await Promise.all([
+        numbers.then((n) => getPlayerStats(target.id, n.preflop)),
         getRRRating(target.id),
         getEliteFrames([target.id]),
-        getPlayerTendencies(target.id),
+        numbers,
       ]);
       sendJson(res, 200, {
         id: target.id,

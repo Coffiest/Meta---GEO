@@ -17,6 +17,7 @@ import {
   refundBuyIn,
   computeMttPrizeStructure,
   invalidateRankedEntries,
+  refreshPlayerProfile,
   getEliteFrames,
   getRatings,
   applyTournamentRating,
@@ -1520,6 +1521,7 @@ export class MttSession implements GameSession {
       // 着順が確定したので偏差値/リーダーボードの共有キャッシュを破棄する
       // (結果画面が偏差値と全国順位の増減を出すため、ここは必ず最新値にする)。
       invalidateRankedEntries();
+      refreshPlayerProfile(human.userId).catch((err) => console.error("[profile] refresh failed:", err));
     } catch (err) {
       console.error("[mtt] recordHumanFinish db write failed:", err);
     }

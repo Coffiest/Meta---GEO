@@ -1,5 +1,5 @@
 import { prisma } from "./client.js";
-import { RANKED_TOURNAMENT } from "./rankedGame.js";
+import { PRIVATE_GAME_TYPE, RANKED_TOURNAMENT } from "./rankedGame.js";
 
 /**
  * プレイヤー詳細に出す、プレイの傾向の数字(KKPoker などのプレイヤー情報と同じ項目)。
@@ -167,31 +167,35 @@ export function computeTendencies(hands: readonly TendencyHand[], titles: number
 }
 
 export async function getPlayerTendencies(userId: string, limit = TENDENCY_HAND_LIMIT): Promise<PlayerTendencies> {
-  const [seats, titles] = await Promise.all([
-    prisma.handSeat.findMany({
-      where: { userId, hand: { tournament: RANKED_TOURNAMENT } },
-      orderBy: { hand: { createdAt: "desc" } },
-      take: Math.min(limit, TENDENCY_HAND_LIMIT),
-      select: {
-        seatIndex: true,
-        isSmallBlind: true,
-        isBigBlind: true,
-        resultStackDelta: true,
-        hand: {
-          select: {
-            actions: {
-              where: { kind: { notIn: ["postBlind", "postAnte"] } },
-              orderBy: { sequenceNumber: "asc" },
-              select: { seatIndex: true, street: true, kind: true },
-            },
-          },
-        },
-      },
-    }),
+  // 1ハンド = 1行に畳んで受け取る(行動は「席・ストリートの頭文字・行動」をつないだ短い文字列)。
+  const [rows, titles] = await Promise.all([
+    prisma.$queryRaw<(Omit<TendencyHand, "actions"> & { acts: string | null })[]>`
+      SELECT s."seatIndex", s."isSmallBlind", s."isBigBlind", s."resultStackDelta", x.acts
+      FROM (
+        SELECT s."handId", s."seatIndex", s."isSmallBlind", s."isBigBlind", s."resultStackDelta"
+        FROM "HandSeat" s
+        JOIN "Hand" h ON h."id" = s."handId"
+        JOIN "Tournament" t ON t."id" = h."tournamentId" AND t."gameType" <> ${PRIVATE_GAME_TYPE}
+        WHERE s."userId" = ${userId}
+        ORDER BY h."createdAt" DESC
+        LIMIT ${Math.min(limit, TENDENCY_HAND_LIMIT)}
+      ) s
+      CROSS JOIN LATERAL (
+        SELECT string_agg(a."seatIndex" || left(a."street", 1) || a."kind", ',' ORDER BY a."sequenceNumber") AS acts
+        FROM "HandAction" a
+        WHERE a."handId" = s."handId" AND a."kind" NOT IN ('postBlind', 'postAnte')
+      ) x`,
     prisma.tournamentEntry.count({ where: { userId, finishPosition: 1, tournament: RANKED_TOURNAMENT } }),
   ]);
   return computeTendencies(
-    seats.map((s) => ({ ...s, actions: s.hand.actions })),
+    rows.map(({ acts, ...seat }) => ({ ...seat, actions: acts ? acts.split(",").map(unpackAction) : [] })),
     titles,
   );
+}
+
+const STREETS: Record<string, string> = { p: "preflop", f: "flop", t: "turn", r: "river" };
+
+function unpackAction(packed: string): TendencyHand["actions"][number] {
+  const [, seat, street, kind] = /^(\d+)([pftr])(.+)$/.exec(packed)!;
+  return { seatIndex: Number(seat), street: STREETS[street!]!, kind: kind! };
 }

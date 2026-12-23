@@ -12,12 +12,12 @@ import { RANKED_TOURNAMENT } from "./rankedGame.js";
  *  同じデータを何度も引かないだけで、ホーム表示のDB往復は3回以上→1回になる。
  *
  * 鮮度について:
- *  キャッシュは数秒で失効し、さらにトーナメント結果が確定した時点で明示的に破棄する
+ *  1分たったら裏で取り直し(待たせない)、トーナメント結果が確定した時点で明示的に破棄する
  *  (結果画面が偏差値の増減を出すため、古い値を返すと「増減0」に見えてしまう)。
  */
 
-/** キャッシュの寿命。ホーム表示の同時多発呼び出しを1回にまとめるだけの短さに留める。 */
-const CACHE_TTL_MS = 5_000;
+/** これより古ければ、いまある値を返しながら裏で取り直す(名前・アイコンの変更や退会を拾うため)。結果の確定は下の破棄で即反映。 */
+const CACHE_TTL_MS = 60_000;
 
 export interface RankedEntryRow {
   userId: string;
@@ -55,7 +55,14 @@ async function fetchRows(): Promise<RankedEntryRow[]> {
 
 /** 順位確定済みエントリー(実プレイヤーのみ)。短時間キャッシュ+同時リクエストの合流つき。 */
 export async function getRankedEntries(): Promise<RankedEntryRow[]> {
-  if (cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.rows;
+  if (cache) {
+    if (Date.now() - cache.at > CACHE_TTL_MS) load().catch((err) => console.error("[ranked] refresh failed:", err));
+    return cache.rows;
+  }
+  return load();
+}
+
+function load(): Promise<RankedEntryRow[]> {
   if (inflight) return inflight;
   inflight = fetchRows()
     .then((rows) => {

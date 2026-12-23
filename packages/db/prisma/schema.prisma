@@ -72,8 +72,17 @@ model User {
   couponsRedeemed      PremiumCouponCode[]   @relation("CouponRedeemer")
   errorReports         ErrorReport[]
   feedbacks            Feedback[]
+  profileCache         PlayerProfileCache?
 
   @@index([deletedAt])
+}
+
+/// プレイヤー詳細の「ハンドを数えて出す数字」の作り置き。何度でも作り直せる派生データ(playerProfileCache.ts)。
+model PlayerProfileCache {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data       Json
+  computedAt DateTime @default(now())
 }
 
 /// Web Push(PWAプッシュ通知)の購読情報。1ユーザーが複数端末を登録できる。

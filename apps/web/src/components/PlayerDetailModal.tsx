@@ -22,7 +22,9 @@ import {
   setPlayerBlocked,
   type PlayerReportReason,
 } from "@/lib/playerModeration";
-import { LoaderBlock } from "./ui/Loader";
+
+/** この起動中に開いた人の、最後に見た数字。 */
+const lastSeen = new Map<string, PublicPlayerProfile>();
 
 /** 対戦相手をタップしたときに開くプレイヤー詳細モーダル。
  * 公開スタッツ(KKPoker のプレイヤー情報と同じ項目+収支/ROI/偏差値/全国順位)+ 5色マーキング + 自由メモ。
@@ -43,8 +45,8 @@ export function PlayerDetailModal({
   /** ブロック状態が変わったとき、テーブル側のチャット表示フィルタを更新するためのコールバック。 */
   onBlockChanged?: (userId: string, blocked: boolean) => void;
 }) {
-  const [profile, setProfile] = useState<PublicPlayerProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  // 前に開いた人は、そのときの数字をすぐ出してから取り直す。
+  const [profile, setProfile] = useState<PublicPlayerProfile | null>(() => lastSeen.get(target.userId) ?? null);
   const [blocked, setBlocked] = useState(false);
   const [blockBusy, setBlockBusy] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -62,30 +64,25 @@ export function PlayerDetailModal({
   useEffect(() => {
     let alive = true;
     const accessToken = token.current;
-    if (!accessToken || !hasProfile) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (!accessToken || !hasProfile) return;
+    const show = (p: PublicPlayerProfile) => {
+      if (alive) setProfile(p);
+    };
     // 相手が誰であっても同じ経路で取得する(取得方法の違いから相手の種別が分かってはいけない)。
     // サーバーが返せなかった場合だけ、userIdシードの決定論的な擬似スタッツで埋める。
-    void Promise.all([
-      fetchPlayerProfile(accessToken, target.userId),
-      fetchBlockedUserIds(accessToken),
-    ])
-      .then(([prof, blockedIds]) => {
-        if (!alive) return;
-        setProfile(prof ?? syntheticPlayerProfile(target.userId, target.displayName, target.avatarKey));
-        setBlocked(blockedIds.includes(target.userId));
-        setLoading(false);
-      })
-      .catch(() => {
-        // 取得失敗でもスピナーのまま固まらせない。相手の種別を悟らせないため、通常プレイヤー同様に
-        // 決定論的な擬似スタッツで枠を埋めて表示する(挙動を分岐させない)。
-        if (!alive) return;
-        setProfile(syntheticPlayerProfile(target.userId, target.displayName, target.avatarKey));
-        setLoading(false);
-      });
+    const fallback = () => lastSeen.get(target.userId) ?? syntheticPlayerProfile(target.userId, target.displayName, target.avatarKey);
+    fetchPlayerProfile(accessToken, target.userId).then(
+      (p) => {
+        if (p) lastSeen.set(target.userId, p);
+        show(p ?? fallback());
+      },
+      () => show(fallback()),
+    );
+    // ブロックの状態は数字を待たせない。
+    fetchBlockedUserIds(accessToken).then(
+      (ids) => alive && setBlocked(ids.includes(target.userId)),
+      () => {},
+    );
     return () => {
       alive = false;
     };
@@ -113,8 +110,9 @@ export function PlayerDetailModal({
 
   const s = profile?.stats;
   const rr = profile?.rrRating;
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
-  const chips = (v: number) => v.toLocaleString("ja-JP");
+  // 届くまでも枠とラベルは先に出し、数字の所だけ「--」にする(開いた瞬間から読めて、届いても並びが動かない)。
+  const pct = (v: number | undefined) => (v == null ? "--" : `${Math.round(v * 100)}%`);
+  const chips = (v: number | undefined) => (v == null ? "--" : v.toLocaleString("ja-JP"));
 
   const signedOut = !accessToken;
   return (
@@ -144,10 +142,6 @@ export function PlayerDetailModal({
 
         {!hasProfile ? (
           <p className="py-10 text-center text-sm text-fg-2">このプレイヤーの統計は取得できません。</p>
-        ) : loading ? (
-          <LoaderBlock size="md" label="スタッツを読み込み中" style={{ height: 420 }} />
-        ) : !profile || !s || !rr ? (
-          <p className="py-10 text-center text-sm text-fg-2">スタッツを取得できませんでした。</p>
         ) : (
           <div className="mt-5 space-y-5">
             {/* スタッツ。どのプレイヤーでも同じ項目・同じ枠を必ず並べる。
@@ -158,44 +152,44 @@ export function PlayerDetailModal({
                   cells={[
                     {
                       label: "収支",
-                      value: s.profit == null ? "--" : `${s.profit >= 0 ? "+" : ""}${chips(s.profit)}`,
-                      tone: s.profit == null ? "flat" : s.profit >= 0 ? "up" : "down",
+                      value: s?.profit == null ? "--" : `${s.profit >= 0 ? "+" : ""}${chips(s.profit)}`,
+                      tone: s?.profit == null ? "flat" : s.profit >= 0 ? "up" : "down",
                     },
-                    { label: "ROI", value: pct(s.roi) },
-                    { label: "偏差値", value: rr.rrRating == null ? "--" : rr.rrRating.toFixed(1) },
-                    { label: "全国順位", value: rr.nationalRank == null ? "--" : `${rr.nationalRank}` },
+                    { label: "ROI", value: pct(s?.roi) },
+                    { label: "偏差値", value: rr?.rrRating == null ? "--" : rr.rrRating.toFixed(1) },
+                    { label: "全国順位", value: rr?.nationalRank == null ? "--" : `${rr.nationalRank}` },
                   ]}
                 />
                 <StatRow
                   cells={[
-                    { label: "参加数", value: chips(s.tournamentsPlayed) },
-                    { label: "ITM", value: pct(s.itmRate) },
-                    { label: "優勝", value: chips(s.titles) },
+                    { label: "参加数", value: chips(s?.tournamentsPlayed) },
+                    { label: "ITM", value: pct(s?.itmRate) },
+                    { label: "優勝", value: chips(s?.titles) },
                   ]}
                 />
               </div>
               <div className={`${GROUP} mt-2.5`}>
                 <StatRow
                   cells={[
-                    { label: "ハンド数", value: chips(s.hands) },
-                    { label: "VPIP", value: pct(s.vpipRate) },
-                    { label: "PFR", value: pct(s.pfrRate) },
+                    { label: "ハンド数", value: chips(s?.hands) },
+                    { label: "VPIP", value: pct(s?.vpipRate) },
+                    { label: "PFR", value: pct(s?.pfrRate) },
                   ]}
                 />
                 <StatRow
                   cells={[
-                    { label: "3-Bet", value: pct(s.threeBetRate) },
-                    { label: "Fold to 3-Bet", value: pct(s.foldTo3BetRate) },
-                    { label: "C-Bet", value: pct(s.cbetRate) },
-                    { label: "Fold to C-Bet", value: pct(s.foldToCbetRate) },
+                    { label: "3-Bet", value: pct(s?.threeBetRate) },
+                    { label: "Fold to 3-Bet", value: pct(s?.foldTo3BetRate) },
+                    { label: "C-Bet", value: pct(s?.cbetRate) },
+                    { label: "Fold to C-Bet", value: pct(s?.foldToCbetRate) },
                   ]}
                 />
                 <StatRow
                   cells={[
-                    { label: "Steal", value: pct(s.stealRate) },
-                    { label: "Check-Raise", value: pct(s.checkRaiseRate) },
-                    { label: "WTSD", value: pct(s.wtsdRate) },
-                    { label: "W$SD", value: pct(s.wsdRate) },
+                    { label: "Steal", value: pct(s?.stealRate) },
+                    { label: "Check-Raise", value: pct(s?.checkRaiseRate) },
+                    { label: "WTSD", value: pct(s?.wtsdRate) },
+                    { label: "W$SD", value: pct(s?.wsdRate) },
                   ]}
                 />
               </div>

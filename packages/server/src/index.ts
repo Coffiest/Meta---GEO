@@ -15,7 +15,7 @@ import { handleLessonApiRequest } from "./lessonApi.js";
 import { handleResearchApiRequest } from "./researchApi.js";
 import { checkAdminAccess, warnIfDefaultAdminPasscode } from "./adminAuth.js";
 import { startPrimeTimeNotifier } from "./primeTimeNotifier.js";
-import { pruneResolvedErrorReports, assignMissingAvatars } from "@meta-geo/db";
+import { pruneResolvedErrorReports, assignMissingAvatars, backfillPlayerProfiles } from "@meta-geo/db";
 import {
   getDiagnostics,
   recordError,
@@ -208,4 +208,10 @@ httpServer.listen(PORT, () => {
   warnIfDefaultAdminPasscode();
   // Database の最初の画面のノードを先に計算しておく(起動直後の最初の人を待たせない)。
   setTimeout(() => void warmGeoTree(), 5_000);
+  // プレイヤー詳細の作り置きが無い人の分を、裏で少しずつ作る。
+  setTimeout(() => {
+    backfillPlayerProfiles()
+      .then((n) => n > 0 && console.log(`[profile] prepared ${n} profile(s)`))
+      .catch((err) => console.error("[profile] backfill failed:", err));
+  }, 20_000).unref();
 });

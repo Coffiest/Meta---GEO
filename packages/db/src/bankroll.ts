@@ -1,7 +1,8 @@
 import { type Card, computeAllInEquity, parseCard, sngPayouts } from "@meta-geo/engine";
 import { prisma } from "./client.js";
 import { RR_RATING_SHRINKAGE_K, computeRRRatingPopulationStats, ratingFromAdjustedRoi } from "./rrRating.js";
-import { RANKED_TOURNAMENT } from "./rankedGame.js";
+import { PRIVATE_GAME_TYPE, RANKED_TOURNAMENT } from "./rankedGame.js";
+import { getRankedEntries } from "./rankedEntries.js";
 
 /**
  * 収支(バンクロール)はTenFourPokerと同様の「±方式」: 残高という疑似通貨を貯める仕組みではなく、
@@ -156,9 +157,7 @@ export interface PlayerStats {
   threeBetRate: number;
 }
 
-const AGGRESSIVE_KINDS = new Set(["bet", "raise", "allIn"]);
-
-interface PreflopStats {
+export interface PreflopStats {
   vpipCount: number;
   vpipOpportunities: number;
   pfrCount: number;
@@ -175,74 +174,53 @@ interface PreflopStats {
  * VPIP・PFRとも、BBがアンレイズドポットでチェックしたハンド(意思決定の余地が無い)は
  * 回数・機会のどちらにも含めない(実測のプレイスタイルとして意味を持たないため)。
  */
-async function getPreflopStats(userId: string): Promise<PreflopStats> {
-  const seats = await prisma.handSeat.findMany({
-    where: { userId, hand: { tournament: RANKED_TOURNAMENT } },
-    select: {
-      seatIndex: true,
-      isBigBlind: true,
-      hand: {
-        select: {
-          actions: {
-            where: { street: "preflop" },
-            orderBy: { sequenceNumber: "asc" },
-            select: { seatIndex: true, kind: true },
-          },
-        },
-      },
-    },
-  });
+export async function getPreflopStats(userId: string): Promise<PreflopStats> {
+  // DB の中で数えて1行だけ受け取る。以前は全ハンドをアプリへ読み出していて、遊んだ数に比例して遅くなり、転送量も食っていた。
+  const [row] = await prisma.$queryRaw<PreflopStats[]>`
+    WITH acts AS (
+      SELECT a."handId", a."sequenceNumber" AS seq, a."kind", a."seatIndex" = s."seatIndex" AS mine, s."isBigBlind" AS bb,
+        count(*) FILTER (WHERE a."kind" IN ('bet', 'raise', 'allIn'))
+          OVER (PARTITION BY a."handId" ORDER BY a."sequenceNumber" ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS raises
+      FROM "HandSeat" s
+      JOIN "Hand" h ON h."id" = s."handId"
+      JOIN "Tournament" t ON t."id" = h."tournamentId" AND t."gameType" <> ${PRIVATE_GAME_TYPE}
+      JOIN "HandAction" a ON a."handId" = s."handId" AND a."street" = 'preflop' AND a."kind" NOT IN ('postBlind', 'postAnte')
+      WHERE s."userId" = ${userId}
+    ), first_own AS (
+      SELECT DISTINCT ON ("handId") "kind", raises, NOT (bb AND raises = 0 AND "kind" = 'check') AS counted
+      FROM acts WHERE mine ORDER BY "handId", seq
+    )
+    SELECT
+      (count(*) FILTER (WHERE counted AND "kind" IN ('call', 'bet', 'raise', 'allIn')))::int AS "vpipCount",
+      (count(*) FILTER (WHERE counted))::int AS "vpipOpportunities",
+      (count(*) FILTER (WHERE counted AND "kind" IN ('bet', 'raise', 'allIn')))::int AS "pfrCount",
+      (count(*) FILTER (WHERE counted))::int AS "pfrOpportunities",
+      (count(*) FILTER (WHERE raises = 1 AND "kind" IN ('raise', 'allIn')))::int AS "threeBetCount",
+      (count(*) FILTER (WHERE raises = 1))::int AS "threeBetOpportunities"
+    FROM first_own`;
+  return row!;
+}
 
-  let vpipCount = 0;
-  let vpipOpportunities = 0;
-  let pfrCount = 0;
-  let pfrOpportunities = 0;
-  let threeBetCount = 0;
-  let threeBetOpportunities = 0;
-
-  for (const seat of seats) {
-    const actions = seat.hand.actions.filter((a) => a.kind !== "postBlind" && a.kind !== "postAnte");
-    let raisesSoFar = 0;
-    let firstOwnAction: { kind: string } | null = null;
-    let raisesBeforeFirstOwnAction = 0;
-
-    for (const action of actions) {
-      if (action.seatIndex === seat.seatIndex) {
-        firstOwnAction = action;
-        raisesBeforeFirstOwnAction = raisesSoFar;
-        break;
-      }
-      if (AGGRESSIVE_KINDS.has(action.kind)) raisesSoFar++;
-    }
-
-    if (!firstOwnAction) continue;
-
-    const isBbFreeCheck = seat.isBigBlind && raisesBeforeFirstOwnAction === 0 && firstOwnAction.kind === "check";
-    if (!isBbFreeCheck) {
-      vpipOpportunities++;
-      pfrOpportunities++;
-      if (firstOwnAction.kind === "call" || AGGRESSIVE_KINDS.has(firstOwnAction.kind)) vpipCount++;
-      if (AGGRESSIVE_KINDS.has(firstOwnAction.kind)) pfrCount++;
-    }
-
-    if (raisesBeforeFirstOwnAction === 1) {
-      threeBetOpportunities++;
-      if (firstOwnAction.kind === "raise" || firstOwnAction.kind === "allIn") threeBetCount++;
-    }
-  }
-
-  return { vpipCount, vpipOpportunities, pfrCount, pfrOpportunities, threeBetCount, threeBetOpportunities };
+/** 収支順の順位(1始まり)。全員の結果は、偏差値・ランキングと同じ共有キャッシュから受け取る。 */
+async function getProfitRank(userId: string): Promise<{ rank: number | null; total: number }> {
+  const profit = new Map<string, number>();
+  for (const e of await getRankedEntries()) profit.set(e.userId, (profit.get(e.userId) ?? 0) + e.payout - e.buyIn);
+  const mine = profit.get(userId);
+  if (mine === undefined) return { rank: null, total: profit.size };
+  let above = 0;
+  for (const v of profit.values()) if (v > mine) above += 1;
+  return { rank: above + 1, total: profit.size };
 }
 
 /** ROI・収支・イン・ザ・マネー率・VPIP/PFR/3Bet・全国ランクなどのロビー用サマリースタッツ。 */
-export async function getPlayerStats(userId: string): Promise<PlayerStats> {
-  const [entries, leaderboard, preflop] = await Promise.all([
+export async function getPlayerStats(userId: string, preflopReady?: PreflopStats): Promise<PlayerStats> {
+  const [entries, ranking, preflop] = await Promise.all([
     prisma.tournamentEntry.findMany({
       where: { userId, finishPosition: { not: null }, tournament: RANKED_TOURNAMENT },
       select: { payout: true, tournament: { select: { buyIn: true } } },
     }),
-    getLeaderboard(100000),
-    getPreflopStats(userId),
+    getProfitRank(userId),
+    preflopReady ?? getPreflopStats(userId),
   ]);
 
   const tournamentsPlayed = entries.length;
@@ -250,7 +228,6 @@ export async function getPlayerStats(userId: string): Promise<PlayerStats> {
   const totalBuyIns = entries.reduce((sum, e) => sum + e.tournament.buyIn, 0);
   const totalPayouts = entries.reduce((sum, e) => sum + e.payout, 0);
   const profit = totalPayouts - totalBuyIns;
-  const rankIndex = leaderboard.findIndex((r) => r.userId === userId);
 
   return {
     tournamentsPlayed,
@@ -260,8 +237,8 @@ export async function getPlayerStats(userId: string): Promise<PlayerStats> {
     totalPayouts,
     profit,
     roi: totalBuyIns > 0 ? totalPayouts / totalBuyIns : 0,
-    nationalRank: rankIndex === -1 ? null : rankIndex + 1,
-    totalRankedPlayers: leaderboard.length,
+    nationalRank: ranking.rank,
+    totalRankedPlayers: ranking.total,
     vpipCount: preflop.vpipCount,
     vpipOpportunities: preflop.vpipOpportunities,
     vpipRate: preflop.vpipOpportunities > 0 ? preflop.vpipCount / preflop.vpipOpportunities : 0,
