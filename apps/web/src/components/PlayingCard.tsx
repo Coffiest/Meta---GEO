@@ -1,25 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-
-const SUIT_GLYPH: Record<string, string> = { s: "♠", h: "♥", d: "♦", c: "♣" };
-// 差し込み済みカードデザインに合わせた4色デッキ(スペード=黒, ハート=赤, ダイヤ=青, クラブ=緑)
-const SUIT_TEXT_CLASS: Record<string, string> = {
-  s: "text-fg",
-  h: "text-crimson-300",
-  d: "text-azure-400",
-  c: "text-mint-400",
-};
+import { CARD_BACK_SRC, cardFaceSrc } from "@/data/cardImages";
 
 /**
  * エンジンの表記("As" "10h" "Kd" 等、ランクはA/K/Q/J/2-10)を、差し込み済みデザイン
  * アセットのファイル名規則(`public/cards/{1-13}{suit}.png`、1=A, 11=J, 12=Q, 13=K)に変換する。
  */
-function cardToAssetName(card: string): string {
+export function cardToAssetName(card: string): string {
   const suit = card.slice(-1);
   const rankStr = card.slice(0, -1);
-  const rankNum = rankStr === "A" ? 1 : rankStr === "K" ? 13 : rankStr === "Q" ? 12 : rankStr === "J" ? 11 : rankStr;
+  const rankNum = rankStr === "A" ? 1 : rankStr === "K" ? 13 : rankStr === "Q" ? 12 : rankStr === "J" ? 11 : rankStr === "T" ? 10 : rankStr;
   return `${rankNum}${suit}`;
 }
 
@@ -48,36 +40,40 @@ function dimsFor(size: "xs" | "sm" | "md" | "lg" | "xl" | "board"): string {
 }
 
 /**
- * `public/cards/{code}.png` (例: As.png, 10h.png, Kh.png) が存在すればそれを描画に使い、
- * 無ければ現行のCSS描画にフォールバックする。デザイン画像を後から public/cards/ に
- * 置くだけで、コード変更なしに反映される(詳細は public/cards/README.md 参照)。
+ * 札の絵。画像はアプリ本体に埋め込んであり(data/cardImages.ts)、通信しないので欠けない。
+ * 万一端末が絵を開けなかったときも、文字だけの代わりの札は出さず、元のファイルと交互に開き直す。
  */
-function CardFace({ card, dims }: { card: string; dims: string }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const rank = card.slice(0, -1);
-  const suit = card.slice(-1);
-
-  if (!imgFailed) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- 差し込みデザインは静的最適化不要な小さな画像のため素のimgでよい
-      <img
-        src={`/cards/${cardToAssetName(card)}.png`}
-        alt={card}
-        draggable={false}
-        onError={() => setImgFailed(true)}
-        className={`${dims} ${FACE_ASPECT} block select-none rounded-md object-contain shadow-e1 ring-1 ring-black/40`}
-      />
-    );
-  }
-
-  const suitClass = SUIT_TEXT_CLASS[suit] ?? "text-fg";
+function CardImage({ src, file, alt, className }: { src: string; file: string; alt: string; className: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
-    <div
-      className={`${dims} ${FACE_ASPECT} rounded-md bg-canvas ring-1 ring-line-strong flex flex-col items-center justify-center leading-none select-none`}
-    >
-      <span className={`font-semibold ${suitClass}`}>{rank}</span>
-      <span className={suitClass}>{SUIT_GLYPH[suit]}</span>
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={attempt}
+      src={attempt % 2 === 0 ? src : `${file}?r=${attempt}`}
+      alt={alt}
+      draggable={false}
+      decoding="sync"
+      onError={() => {
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setAttempt((n) => n + 1), Math.min(4000, 150 * 2 ** attempt));
+      }}
+      className={className}
+    />
+  );
+}
+
+function CardFace({ card, dims }: { card: string; dims: string }) {
+  const name = cardToAssetName(card);
+  return (
+    <CardImage
+      key={name}
+      src={cardFaceSrc(name)}
+      file={`/cards/${name}.png`}
+      alt={card}
+      className={`${dims} ${FACE_ASPECT} block select-none rounded-md bg-[#fff] object-contain shadow-e1 ring-1 ring-black/40`}
+    />
   );
 }
 
@@ -104,26 +100,8 @@ function CardFace({ card, dims }: { card: string; dims: string }) {
  * 切り落とされていた)。
  */
 function CardBack({ dims }: { dims: string }) {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  if (!imgFailed) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src="/cards/back_v3.png"
-        alt=""
-        draggable={false}
-        onError={() => setImgFailed(true)}
-        className={`${dims} ${BACK_ASPECT} block select-none object-contain`}
-      />
-    );
-  }
-
   return (
-    <div className={`${dims} ${BACK_ASPECT} rounded-md bg-gradient-to-br from-n-5 to-n-5 ring-1 ring-line-strong relative overflow-hidden`}>
-      <div className="absolute inset-[3px] rounded-[5px] border border-n-5/30" />
-      <div className="absolute inset-0 flex items-center justify-center text-fg-2/50 text-[10px] tracking-widest">♠</div>
-    </div>
+    <CardImage src={CARD_BACK_SRC} file="/cards/back_v3.png" alt="" className={`${dims} ${BACK_ASPECT} block select-none object-contain`} />
   );
 }
 

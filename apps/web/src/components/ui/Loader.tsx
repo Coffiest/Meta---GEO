@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CARD_BACK_SRC, cardFaceSrc } from "@/data/cardImages";
 
 /**
  * 読み込み中の表示。アプリ全体でこの1つに統一する。
@@ -37,7 +38,7 @@ const CARD_W: Record<"md" | "lg", number> = { md: 20, lg: 28 };
 function assetOf(card: string): string {
   const r = card[0]!;
   const n = r === "A" ? 1 : r === "K" ? 13 : r === "Q" ? 12 : r === "J" ? 11 : r === "T" ? 10 : Number(r);
-  return `/cards/${n}${card[1]}.png`;
+  return cardFaceSrc(`${n}${card[1]}`);
 }
 
 function randomCards(): string[] {
@@ -78,7 +79,7 @@ function CardRing({ size, label, className }: { size: "md" | "lg"; label: string
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={assetOf(c)} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none rounded-[2px] object-contain" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/cards/back_v3.png" alt="" draggable={false} className="card-ring-back absolute inset-0 h-full w-full select-none object-contain" />
+            <img src={CARD_BACK_SRC} alt="" draggable={false} className="card-ring-back absolute inset-0 h-full w-full select-none object-contain" />
           </span>
         ))}
       </span>
