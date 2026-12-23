@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPRING_MOVE, SPRING_SHEET, SPRING_SNAPPY } from "@/lib/motion";
@@ -57,49 +58,6 @@ export function FriendMatchButton({ onEnter }: { onEnter: (intent: PrivateIntent
   );
 }
 
-/** 下から出るシートの外枠(ほかのシートと同じ素材・同じばね)。 */
-export function Sheet({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70"
-    >
-      <motion.div
-        role="dialog"
-        aria-label={label}
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        exit={{ y: "100%" }}
-        transition={SPRING_SHEET}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto glass-sheet rounded-t-sheet p-5 pb-[calc(env(safe-area-inset-bottom)+20px)] shadow-e4"
-      >
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
-
-function SheetHeader({ title, onBack, onClose }: { title: string; onBack?: () => void; onClose: () => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="mb-4 flex items-center gap-2">
-      {onBack ? (
-        <button type="button" onClick={onBack} aria-label={t("common.back")} className="pressable -ml-1 grid h-8 w-8 place-items-center rounded-full text-fg-2">
-          <Icon name="chevron-left" className="h-5 w-5" />
-        </button>
-      ) : null}
-      <h2 className="min-w-0 flex-1 truncate text-[18px] font-black tracking-tight text-fg">{title}</h2>
-      <button type="button" onClick={onClose} aria-label={t("common.close")} className="glass-btn pressable grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-fg-2">
-        <Icon name="close" className="h-4 w-4" />
-      </button>
-    </div>
-  );
-}
-
 function FriendSheet({ onClose, onEnter }: { onClose: () => void; onEnter: (intent: PrivateIntent) => void }) {
   const { t } = useI18n();
   const [step, setStep] = useState<"choose" | "create" | "join">("choose");
@@ -109,17 +67,20 @@ function FriendSheet({ onClose, onEnter }: { onClose: () => void; onEnter: (inte
     <Sheet onClose={onClose} label={t("friend.title")}>
       {step === "choose" && (
         <>
-          <SheetHeader title={t("friend.title")} onClose={onClose} />
+          <SheetHeader title={t("friend.title")} />
+          <SheetBody>
           <div className="space-y-2.5">
             <ChoiceRow icon="plus" title={t("friend.create")} desc={t("friend.create.desc")} onClick={() => setStep("create")} />
             <ChoiceRow icon="group" title={t("friend.join")} desc={t("friend.join.desc")} onClick={() => setStep("join")} />
           </div>
           <p className="mt-4 text-center text-[11px] text-fg-3">{t("friend.note")}</p>
+          </SheetBody>
         </>
       )}
       {step === "create" && (
         <>
-          <SheetHeader title={t("friend.create")} onBack={() => setStep("choose")} onClose={onClose} />
+          <SheetHeader title={t("friend.create")} onBack={() => setStep("choose")} />
+          <SheetBody>
           <PrivateSettingsForm value={settings} onChange={setSettings} />
           <button
             type="button"
@@ -129,12 +90,15 @@ function FriendSheet({ onClose, onEnter }: { onClose: () => void; onEnter: (inte
             {t("friend.makeTable")}
           </button>
           <p className="mt-3 text-center text-[11px] text-fg-3">{t("friend.note")}</p>
+          </SheetBody>
         </>
       )}
       {step === "join" && (
         <>
-          <SheetHeader title={t("friend.join")} onBack={() => setStep("choose")} onClose={onClose} />
+          <SheetHeader title={t("friend.join")} onBack={() => setStep("choose")} />
+          <SheetBody>
           <JoinForm onJoin={(code, spectate) => onEnter({ mode: "join", code, spectate })} />
+          </SheetBody>
         </>
       )}
     </Sheet>

@@ -57,9 +57,9 @@ function FeedbackPhoto({ id, passcode, accessToken }: { id: string; passcode: st
         <img src={url} alt="" className="h-full w-full object-cover" />
       </button>
       {big && (
-        <button type="button" onClick={() => setBig(false)} className="fixed inset-0 z-[95] flex items-center justify-center bg-black/90 p-4">
+        <button type="button" onClick={() => setBig(false)} className="fixed inset-0 z-[95] flex items-center justify-center bg-black/70 p-4 backdrop-blur-xl">
           {/* eslint-disable-next-line @next/next/no-img-element -- Blob の URL */}
-          <img src={url} alt="" className="max-h-full max-w-full object-contain" />
+          <img src={url} alt="" className="max-h-full max-w-full rounded-[20px] object-contain" />
         </button>
       )}
     </>

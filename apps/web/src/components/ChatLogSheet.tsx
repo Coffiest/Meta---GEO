@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { SPRING_SHEET } from "@/lib/motion";
@@ -44,30 +45,8 @@ export function ChatLogSheet({
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70"
-    >
-      <motion.div
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        exit={{ y: "100%" }}
-        transition={SPRING_SHEET}
-        onClick={(e) => e.stopPropagation()}
-        className="flex h-[72vh] w-full max-w-md flex-col glass-sheet rounded-t-sheet shadow-e4"
-      >
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.22em] text-fg-3">Table chat</p>
-            <h2 className="text-lg font-extrabold tracking-tight text-fg">チャットログ</h2>
-          </div>
-          <button onClick={onClose} className="pressable text-[12px] font-semibold text-fg-2">
-            閉じる
-          </button>
-        </div>
+    <Sheet onClose={onClose} label="チャットログ" className="h-[72dvh]">
+      <SheetHeader title="チャットログ" />
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
           {messages.length === 0 ? (
@@ -100,7 +79,7 @@ export function ChatLogSheet({
         </div>
 
         {/* 最下部の入力欄+送信ボタン。ここからも発言でき、自席の吹き出しにも反映される。 */}
-        <form onSubmit={submit} className="safe-area-bottom flex items-center gap-2 border-t border-line px-3 pb-4 pt-2.5">
+        <form onSubmit={submit} className="flex shrink-0 items-center gap-2 px-3 pb-3 pt-2">
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -117,7 +96,6 @@ export function ChatLogSheet({
             <Icon name="arrow-right" className="h-[18px] w-[18px]" />
           </button>
         </form>
-      </motion.div>
-    </motion.div>
+    </Sheet>
   );
 }

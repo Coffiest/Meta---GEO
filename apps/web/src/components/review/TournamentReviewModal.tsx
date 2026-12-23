@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody } from "@/components/ui/Modal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, PresenceContext, useIsPresent, useReducedMotion } from "framer-motion";
 import { SPRING_MOVE, SPRING_SHEET } from "@/lib/motion";
@@ -313,26 +314,8 @@ export function TournamentReviewModal({
     const freeMax = Math.max(1, ...freeShown.map((x) => x.n));
 
     return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-        style={backdropStyle}
-        className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 backdrop-blur-xl"
-      >
-        <motion.div
-          initial={{ y: "100%" }}
-          animate={{ y: 0 }}
-          exit={{ y: "100%" }}
-          transition={SPRING_SHEET}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-[36px] px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] shadow-e4"
-          style={{ background: SHEET_BG }}
-        >
-          <div className="sticky top-0 z-10 -mx-4 px-4 pt-2.5 pb-1" style={{ background: SHEET_BG }}>
-            <div className="mx-auto h-[5px] w-9 rounded-full bg-black/50" />
-          </div>
+      <Sheet size="large" onClose={onClose} label="棋譜解析" z="z-[70]">
+        <SheetBody className="px-4 pb-[calc(env(safe-area-inset-bottom)+20px)]">
 
           <div className="mt-2 mb-4 flex items-start gap-2">
             <div className="min-w-0">
@@ -422,8 +405,8 @@ export function TournamentReviewModal({
               </motion.div>
             </motion.div>
           ) : null}
-        </motion.div>
-      </motion.div>
+        </SheetBody>
+      </Sheet>
     );
   }
 
@@ -434,27 +417,8 @@ export function TournamentReviewModal({
   const maxClassCount = Math.max(1, ...shownClasses.map((x) => x.n));
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      style={backdropStyle}
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 backdrop-blur-xl"
-    >
-      <motion.div
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        exit={{ y: "100%" }}
-        transition={SPRING_SHEET}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-[36px] px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] shadow-e4"
-        style={{ background: SHEET_BG }}
-      >
-        {/* グラバー */}
-        <div className="sticky top-0 z-10 -mx-4 px-4 pt-2.5 pb-1" style={{ background: SHEET_BG }}>
-          <div className="mx-auto h-[5px] w-9 rounded-full bg-black/50" />
-        </div>
+    <Sheet size="large" onClose={onClose} label="棋譜解析" z="z-[70]">
+      <SheetBody className="px-4 pb-[calc(env(safe-area-inset-bottom)+20px)]">
 
         {/* ラージタイトル行 */}
         <div className="mt-2 mb-4 flex items-start gap-2">
@@ -610,7 +574,7 @@ export function TournamentReviewModal({
             </motion.div>
           </motion.div>
         ) : null}
-      </motion.div>
-    </motion.div>
+      </SheetBody>
+    </Sheet>
   );
 }

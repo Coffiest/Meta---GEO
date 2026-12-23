@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
@@ -69,29 +70,9 @@ export function TrialOfferPopup() {
   return (
     <AnimatePresence>
       {visible && (
-        <motion.div
-          key="trial-offer"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70"
-        >
-          <motion.div
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={SPRING_SHEET}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-label="特別オファー"
-            className="w-full max-w-md glass-sheet rounded-t-sheet p-5 pb-[calc(env(safe-area-inset-bottom)+20px)] text-center shadow-e4"
-          >
-            <div className="flex justify-end">
-              <button onClick={() => setOpen(false)} className="pressable text-fg-3" aria-label="閉じる">
-                <Icon name="close" className="h-5 w-5" />
-              </button>
-            </div>
+        <Sheet key="trial-offer" onClose={() => setOpen(false)} label="特別オファー" z="z-[80]">
+          <SheetHeader />
+          <SheetBody className="-mt-4 px-5 pb-5 text-center">
             <p className="text-[11px] font-black uppercase tracking-[0.28em] text-fg-3">SPECIAL OFFER</p>
             <h2 className="mt-1.5 text-[22px] font-black leading-tight text-fg">
               インマネ10回達成
@@ -120,8 +101,8 @@ export function TrialOfferPopup() {
             <p className="mt-2.5 text-[10.5px] leading-relaxed text-fg-3">
               体験中に解約すれば料金はかかりません。次のオファーはインマネ10回ごとに出ます。
             </p>
-          </motion.div>
-        </motion.div>
+          </SheetBody>
+        </Sheet>
       )}
     </AnimatePresence>
   );

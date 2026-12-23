@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { SPRING_SNAPPY } from "@/lib/motion";
@@ -46,30 +47,9 @@ export function BoardCardPicker({
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70"
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 40, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 40, scale: 0.97 }}
-        transition={SPRING_SNAPPY}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[85vh] overflow-y-auto glass-sheet rounded-t-sheet sm:rounded-sheet p-4 shadow-e4"
-      >
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-extrabold tracking-tight text-fg">
-            <span className="mr-1 font-mono text-fg-3">{"$"}</span>
-            ボードカードを選択({selected.length}/{cardsNeeded})
-          </p>
-          <button onClick={onClose} className="pressable text-fg-2 text-xs font-semibold">
-            閉じる
-          </button>
-        </div>
+    <Sheet onClose={onClose} label="ボードカードを選択">
+      <SheetHeader title={`ボードを選択(${selected.length}/${cardsNeeded})`} />
+      <SheetBody>
 
         <div className="space-y-1.5">
           {SUITS.map((suit) => (
@@ -111,7 +91,7 @@ export function BoardCardPicker({
         >
           確定
         </motion.button>
-      </motion.div>
-    </motion.div>
+      </SheetBody>
+    </Sheet>
   );
 }

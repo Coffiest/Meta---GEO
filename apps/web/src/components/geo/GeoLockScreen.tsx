@@ -151,7 +151,7 @@ function ItmLockCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={SPRING_MOVE}
-      className="w-full max-w-[360px] rounded-2xl bg-surface-2 p-6 shadow-e4"
+      className="glass-sheet w-full max-w-[360px] rounded-[34px] p-6"
     >
       <div className="flex items-center gap-2">
         <Icon name="lock" className="h-4 w-4 shrink-0 text-fg-2" />

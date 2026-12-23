@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPRING_SHEET } from "@/lib/motion";
@@ -306,30 +307,9 @@ export function GameHandHistorySheet({
   const canExpand = Boolean(accessToken);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70"
-    >
-      <motion.div
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        exit={{ y: "100%" }}
-        transition={SPRING_SHEET}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[82vh] overflow-y-auto glass-sheet rounded-t-sheet p-4 pb-8 shadow-e4"
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.22em] text-fg-2">This tournament</p>
-            <h2 className="text-lg font-extrabold tracking-tight text-fg">ハンド履歴</h2>
-          </div>
-          <button onClick={onClose} className="pressable text-[12px] font-semibold text-fg-2">
-            閉じる
-          </button>
-        </div>
+    <Sheet onClose={onClose} label="ハンド履歴">
+      <SheetHeader title="ハンド履歴" subtitle="このトーナメント" />
+      <SheetBody>
 
         {rows.length === 0 ? (
           <p className="py-12 text-center text-sm text-fg-2">まだ記録されたハンドがありません。</p>
@@ -440,7 +420,7 @@ export function GameHandHistorySheet({
             })}
           </ul>
         )}
-      </motion.div>
-    </motion.div>
+      </SheetBody>
+    </Sheet>
   );
 }

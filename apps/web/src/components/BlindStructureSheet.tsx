@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -61,31 +62,9 @@ export function BlindStructureSheet({
   const standings = tournamentInfo?.standings ?? [];
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70"
-    >
-      <motion.div
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        exit={{ y: "100%" }}
-        transition={SPRING_SHEET}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[88vh] overflow-y-auto glass-sheet rounded-t-sheet p-5 pb-[calc(env(safe-area-inset-bottom)+20px)] shadow-e4"
-      >
-        {/* ヘッダー: タイトル + LEVEL + 閉じる */}
-        <div className="mb-3 flex items-start justify-between">
-          <div className="min-w-0">
-            <h2 className="text-lg font-black tracking-tight text-fg">{gameLabel ?? "トーナメント"}</h2>
-            <p className="text-[10px] font-black uppercase tracking-[0.28em] text-fg-3">LEVEL {lv}</p>
-          </div>
-          <button onClick={onClose} className="pressable shrink-0 text-[12px] font-semibold text-fg-2">
-            閉じる
-          </button>
-        </div>
+    <Sheet onClose={onClose} label="ブラインドと順位">
+      <SheetHeader title={gameLabel ?? "トーナメント"} subtitle={`レベル ${lv}`} />
+      <SheetBody>
 
         {/* 大きなカウントダウン */}
         <div className="text-center">
@@ -280,7 +259,7 @@ export function BlindStructureSheet({
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.div>
-    </motion.div>
+      </SheetBody>
+    </Sheet>
   );
 }

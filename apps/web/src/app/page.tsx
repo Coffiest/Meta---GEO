@@ -1,10 +1,12 @@
 "use client";
 
+import { AlertDialog } from "@/components/ui/Modal";
 import { BlindLevelBanner } from "@/components/BlindLevelBanner";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BLIND_STRUCTURE } from "@meta-geo/engine/src/blindStructure.js";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { FADE, SPRING_SNAPPY } from "@/lib/motion";
 import { usePokerSocket, type GameKey, type LevelInfo, type TournamentInfo, type SeatPlayerInfo, type SocketDiag, type TournamentOverInfo } from "@/lib/socket";
 import { PokerTable } from "@/components/PokerTable";
 import { ActionBar } from "@/components/ActionBar";
@@ -27,7 +29,7 @@ import { fetchBlockedUserIds } from "@/lib/playerModeration";
 import type { AmountDisplayMode } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { tierLabel } from "@/lib/sngTiers";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { Loader } from "@/components/ui/Loader";
 import { TermPrompt } from "@/components/Header";
 import { liveHands, useRunoutEquity } from "@/lib/runoutEquity";
@@ -182,40 +184,40 @@ function SettingsPopover({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const reduce = useReducedMotion();
+  const rows: { icon: IconName; label: string; run: () => void }[] = [
+    { icon: "history", label: t("settings.handHistory"), run: onShowHistory },
+    { icon: "layers", label: t("settings.blindStructure"), run: onShowStructure },
+    ...(onShowChatLog ? [{ icon: "chat" as const, label: t("settings.chatLog"), run: onShowChatLog }] : []),
+  ];
   return (
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} />
-      <div className="absolute right-4 top-[calc(env(safe-area-inset-top)+44px)] z-50 w-60 rounded-2xl glass-panel p-2 space-y-1">
-        <button
-          onClick={() => {
-            onClose();
-            onShowHistory();
-          }}
-          className="w-full text-left rounded-xl px-3 py-2.5 text-sm text-fg hover:bg-n-2 transition-[background-color,transform] pressable"
-        >
-          {t("settings.handHistory")}
-        </button>
-        <button
-          onClick={() => {
-            onClose();
-            onShowStructure();
-          }}
-          className="w-full text-left rounded-xl px-3 py-2.5 text-sm text-fg hover:bg-n-2 transition-[background-color,transform] pressable"
-        >
-          {t("settings.blindStructure")}
-        </button>
-        {onShowChatLog && (
+      {/* 押したボタン(右上)から広がる iOS のメニュー。 */}
+      <motion.div
+        role="menu"
+        initial={{ opacity: 0, scale: reduce ? 1 : 0.4 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: reduce ? 1 : 0.4 }}
+        transition={reduce ? FADE : SPRING_SNAPPY}
+        className="glass-sheet absolute right-3 top-[calc(env(safe-area-inset-top)+44px)] z-50 w-60 origin-top-right rounded-[26px] p-2"
+      >
+        {rows.map((r) => (
           <button
+            key={r.label}
+            type="button"
+            role="menuitem"
             onClick={() => {
               onClose();
-              onShowChatLog();
+              r.run();
             }}
-            className="w-full text-left rounded-xl px-3 py-2.5 text-sm text-fg hover:bg-n-2 transition-[background-color,transform] pressable"
+            className="flex h-12 w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-fg active:bg-white/[0.12]"
           >
-            {t("settings.chatLog")}
+            <Icon name={r.icon} className="h-5 w-5 shrink-0 text-fg-2" />
+            {r.label}
           </button>
-        )}
-      </div>
+        ))}
+      </motion.div>
     </>
   );
 }
@@ -248,43 +250,24 @@ function LeaveTableButton({ onLeave }: { onLeave: () => void }) {
       </button>
       <AnimatePresence>
         {confirming && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setConfirming(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-8"
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 500, damping: 34 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[300px] rounded-2xl glass-panel p-5 shadow-e4"
-            >
-              <p className="text-center text-sm leading-relaxed text-fg">{t("settings.leaveConfirm")}</p>
-              <div className="mt-4 flex gap-2.5">
-                <button
-                  onClick={() => setConfirming(false)}
-                  className="glass-btn pressable flex-1 rounded-xl bg-n-4 text-n-10 text-sm font-bold py-2.5"
-                >
-                  {t("settings.leaveCancel")}
-                </button>
-                <button
-                  onClick={() => {
-                    // 先に確認モーダルを閉じる。閉じずに離脱すると、モーダル(z-50)が結果画面(z-30)の
-                    // 前に残り続け、結果画面に重なっていた(オーナー指摘)。
-                    setConfirming(false);
-                    onLeave();
-                  }}
-                  className="glass-btn pressable flex-1 rounded-xl bg-crimson-600 text-white text-sm font-bold py-2.5"
-                >
-                  {t("settings.leaveDo")}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+          <AlertDialog
+            key="leave"
+            onClose={() => setConfirming(false)}
+            label={t("settings.leave")}
+            message={t("settings.leaveConfirm")}
+            actions={[
+              { label: t("settings.leaveCancel"), onClick: () => setConfirming(false) },
+              {
+                label: t("settings.leaveDo"),
+                tone: "danger",
+                onClick: () => {
+                  // 先に確認を閉じる。閉じずに離脱すると、確認が結果画面の前に残り続ける(オーナー指摘)。
+                  setConfirming(false);
+                  onLeave();
+                },
+              },
+            ]}
+          />
         )}
       </AnimatePresence>
     </>
@@ -806,6 +789,7 @@ function GameScreen({
             <Icon name="settings" className="h-4 w-4" />
           </button>
         </div>
+        <AnimatePresence>
         {settingsOpen && (
           <SettingsPopover
             onShowStructure={() => setStructureOpen(true)}
@@ -814,6 +798,7 @@ function GameScreen({
             onClose={() => setSettingsOpen(false)}
           />
         )}
+        </AnimatePresence>
       </header>
       {/* ブラインドが上がったら、新しい額の最初のハンドでヘッダーの下にカプセルを出す(オーナー指示)。 */}
       <BlindLevelBanner handBigBlind={state?.bigBlind} level={level} top="calc(env(safe-area-inset-top) + 46px)" />
@@ -931,18 +916,28 @@ function GameScreen({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="pointer-events-auto w-full max-w-[260px] rounded-2xl glass-panel p-5 text-center"
+              transition={SPRING_SNAPPY}
+              className="glass-sheet pointer-events-auto w-full max-w-[300px] rounded-[34px] p-3.5 text-center"
             >
-              <Loader size="lg" label="読み込み中" />
-              <div className="mt-2.5 text-xs font-semibold text-fg">
+              <div className="px-2.5 pt-4">
+              <Loader size="md" label="読み込み中" />
+              <div className="mt-3 text-[17px] font-bold tracking-[-0.01em] text-fg">
                 {matching ? "マッチング中…" : "トーナメント開始準備中…"}
               </div>
               {/* SNG(matching)のみ集合状況を表示。MTT(waiting)は人数やボット補充を一切匂わせない中立表示にする。
                   途中で行の増減が起きて2段階に見えないよう、matching/waitingの間は常に同じ2行構成で固定する。 */}
               {matching ? (
                 <>
-                  <div className="text-[11px] text-n-9 mt-1.5">{`${matching.registered} / ${matching.needed} 人集まりました`}</div>
-                  <div className="text-[11px] text-fg-2 mt-0.5">
+                  <div className="mt-1 text-[13px] tabular-nums text-fg-2">{`${matching.registered} / ${matching.needed} 人集まりました`}</div>
+                  <div aria-hidden className="mx-auto mt-3 flex max-w-[180px] gap-1.5">
+                    {Array.from({ length: matching.needed }, (_, i) => (
+                      <span
+                        key={i}
+                        className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < matching.registered ? "bg-accent" : "bg-white/[0.14]"}`}
+                      />
+                    ))}
+                  </div>
+                  <div className="mt-3 text-[12px] leading-snug text-fg-2">
                     {isEliteGame ? t("tier.waitingFull") : "プレイヤーが集まり次第スタートします"}
                   </div>
                   {/* 集まるのを待っている間は、いつでも取り消してロビーへ戻れる(参加費はまだ払っていない)。 */}
@@ -952,14 +947,15 @@ function GameScreen({
                       leaveGame();
                       onExit();
                     }}
-                    className="glass-btn pressable mt-3 rounded-full bg-surface-2 px-4 py-1.5 text-[12px] font-bold text-fg"
+                    className="glass-btn mt-5 flex h-12 w-full items-center justify-center bg-white/[0.12] text-[15px] font-bold text-fg"
                   >
                     {t("tier.cancelWaiting")}
                   </button>
                 </>
               ) : (
-                <div className="text-[11px] text-fg-2 mt-1.5">まもなく着席します…</div>
+                <div className="mt-1 pb-4 text-[13px] text-fg-2">まもなく着席します…</div>
               )}
+              </div>
             </motion.div>
           </div>
         )}
@@ -998,7 +994,7 @@ function GameScreen({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-40 mx-auto w-[92%] max-w-md rounded-2xl glass-panel p-4 shadow-e3"
+            className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-40 mx-auto w-[92%] max-w-md rounded-[28px] glass-sheet p-4"
           >
             <div className="flex items-start gap-3">
               <Loader size="sm" label="再同期中" className="mt-0.5 shrink-0" />
@@ -1051,7 +1047,7 @@ function GameScreen({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-40 mx-auto w-[92%] max-w-md rounded-2xl glass-panel p-4 shadow-e3"
+            className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-40 mx-auto w-[92%] max-w-md rounded-[28px] glass-sheet p-4"
           >
             <div className="flex items-start gap-3">
               <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-fg" />

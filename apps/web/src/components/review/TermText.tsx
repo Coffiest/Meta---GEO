@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -71,49 +72,16 @@ function TermSheet({ entry, onClose }: { entry: GlossaryEntry | null; onClose: (
   return createPortal(
     <AnimatePresence>
       {entry && (
-        <motion.div
-          key="term-sheet"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={FADE}
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-          className="fixed inset-0 z-[96] flex items-end justify-center bg-black/60"
-        >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={entry.term}
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={SPRING_SHEET}
-            onClick={(e) => e.stopPropagation()}
-            // 「詳しく見る」のシート(ガラス)の上にも重なるので、透けない面にする(半透明どうしを重ねると読めない)。
-            className="safe-area-bottom w-full max-w-xl rounded-t-sheet border-t border-line bg-surface-2 px-5 pb-6 pt-4 shadow-e4"
-          >
-            <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-black text-fg-3">用語</p>
-                <h2 className="mt-0.5 text-[18px] font-black leading-snug tracking-tight text-fg">{entry.term}</h2>
-                {entry.aliases && entry.aliases.length > 0 && (
-                  <p className="mt-0.5 text-[12px] font-semibold text-fg-2">{entry.aliases.join(" / ")}</p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="glass-btn pressable shrink-0 rounded-full bg-surface-3 px-3 py-1.5 text-[12px] font-bold text-fg"
-              >
-                閉じる
-              </button>
-            </div>
-            <p className="mt-3 text-[15px] leading-[1.8] text-fg-2">{entry.desc}</p>
-          </motion.div>
-        </motion.div>
+        <Sheet key="term-sheet" onClose={onClose} label={entry.term} z="z-[96]">
+          <SheetHeader
+            eyebrow="用語"
+            title={entry.term}
+            subtitle={entry.aliases && entry.aliases.length > 0 ? entry.aliases.join(" / ") : undefined}
+          />
+          <SheetBody>
+            <p className="text-[15px] leading-[1.8] text-fg-2">{entry.desc}</p>
+          </SheetBody>
+        </Sheet>
       )}
     </AnimatePresence>,
     document.body

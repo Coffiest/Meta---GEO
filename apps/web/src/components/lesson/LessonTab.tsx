@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -167,22 +168,9 @@ function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
       {/* 今日の回数を使い切ったとき */}
       <AnimatePresence>
         {limitOpen && (
-          <motion.div
-            className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 px-4 pb-[max(env(safe-area-inset-bottom),16px)]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={FADE}
-            onClick={() => setLimitOpen(false)}
-          >
-            <motion.div
-              className="glass-sheet w-full max-w-md rounded-3xl p-5"
-              initial={{ y: 40 }}
-              animate={{ y: 0 }}
-              exit={{ y: 40 }}
-              transition={SPRING_MOVE}
-              onClick={(e) => e.stopPropagation()}
-            >
+          <Sheet onClose={() => setLimitOpen(false)} label="今日のレッスンはここまで" z="z-[90]">
+            <SheetHeader title="今日はここまで" />
+            <SheetBody>
               <div className="flex items-start gap-3">
                 {REVIEW_SPEAKER && (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -202,8 +190,8 @@ function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
               >
                 プランを見る
               </button>
-            </motion.div>
-          </motion.div>
+            </SheetBody>
+          </Sheet>
         )}
       </AnimatePresence>
 

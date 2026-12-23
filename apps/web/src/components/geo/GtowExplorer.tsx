@@ -1,5 +1,7 @@
 "use client";
 
+import { AnimatePresence } from "framer-motion";
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
@@ -209,9 +211,14 @@ export function GtowExplorer({
 
   return (
     <div>
+      <AnimatePresence>
       {stackOpen && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={() => setStackOpen(false)}>
-          <div className="w-full max-w-sm rounded-2xl bg-[#1b1b1d] p-3 shadow-e4" onClick={(e) => e.stopPropagation()}>
+        <Sheet onClose={() => setStackOpen(false)} label="スタックを選ぶ" z="z-[90]">
+          <SheetHeader
+            title="エフェクティブスタック"
+            subtitle={mode === "cash" ? "キャッシュゲーム・8人卓・100BB・ライブレーキ10%" : "MTT・8人卓・ChipEV"}
+          />
+          <SheetBody>
             <SegmentedTabs
               className="mb-3"
               ariaLabel="トーナメント・キャッシュゲーム"
@@ -228,8 +235,6 @@ export function GtowExplorer({
                 setHand(null);
               }}
             />
-            <p className="mb-1 px-1 text-[14px] font-black text-[#e6e6e6]">エフェクティブスタック</p>
-            <p className="mb-3 px-1 text-[11px] text-[#9a9a9a]">{mode === "cash" ? "キャッシュゲーム・8人卓・100BB・ライブレーキ10%" : "MTT・8人卓・ChipEV"}</p>
             <div className="grid grid-cols-3 gap-1.5">
               {(mode === "cash" ? CASH_STACKS : TRAINER_STACKS).map((s) => (
                 <button
@@ -242,16 +247,17 @@ export function GtowExplorer({
                     setStackOpen(false);
                   }}
                   className={`glass-btn pressable h-11 rounded-xl text-[14px] font-black tabular-nums ${
-                    stack === s ? "bg-fg text-canvas" : "bg-[#252528] text-[#e6e6e6]"
+                    stack === s ? "bg-fg text-canvas" : "bg-white/[0.12] text-fg"
                   }`}
                 >
                   {s}bb
                 </button>
               ))}
             </div>
-          </div>
-        </div>
+          </SheetBody>
+        </Sheet>
       )}
+      </AnimatePresence>
       {/* 席の帯。席ごとの板に、席名・残りスタックと選べる行動を並べ、押して手順を進める(GTO Wizard と同じ使い方)。
           選んだ行動は白、手番の席は緑の枠。 */}
       <div className="mb-3 flex items-stretch gap-1 overflow-x-auto rounded-xl bg-[#1b1b1d] p-1">

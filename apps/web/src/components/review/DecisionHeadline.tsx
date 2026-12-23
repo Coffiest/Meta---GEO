@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -323,47 +324,24 @@ function ReviewSheet({ open, onClose, title, children }: { open: boolean; onClos
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div
-          key="review-sheet"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={FADE}
-          onClick={onClose}
-          className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70"
-        >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={title}
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={SPRING_SHEET}
-            onClick={(e) => e.stopPropagation()}
-            className="flex h-[92dvh] w-full max-w-xl flex-col rounded-t-sheet glass-sheet shadow-e4"
-          >
-            <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-              {speaker && (
+        <Sheet key="review-sheet" size="large" onClose={onClose} label={title} z="z-[90]">
+          <SheetHeader
+            eyebrow={speaker?.name}
+            title={title}
+            leading={
+              speaker && (
                 <img
                   src={speaker.avatarSrc}
                   alt=""
                   draggable={false}
-                  className="h-10 w-auto shrink-0 select-none"
+                  className="h-11 w-auto shrink-0 select-none"
                   style={{ aspectRatio: voice.aspect }}
                 />
-              )}
-              <div className="min-w-0 flex-1">
-                {speaker && <p className="text-[11px] font-black text-fg-3">{speaker.name}</p>}
-                <h2 className="text-[16px] font-black leading-snug tracking-tight text-fg">{title}</h2>
-              </div>
-              <button type="button" onClick={onClose} className="glass-btn pressable shrink-0 rounded-full bg-surface-3 px-3 py-1.5 text-[12px] font-bold text-fg">
-                閉じる
-              </button>
-            </div>
-            <div className="safe-area-bottom flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-4">{children}</div>
-          </motion.div>
-        </motion.div>
+              )
+            }
+          />
+          <SheetBody className="safe-area-bottom px-5 pb-8 pt-1">{children}</SheetBody>
+        </Sheet>
       )}
     </AnimatePresence>,
     document.body,

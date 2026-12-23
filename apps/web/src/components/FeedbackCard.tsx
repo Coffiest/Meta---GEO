@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -96,33 +97,9 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={FADE}
-            className="absolute inset-0 bg-black/70"
-            onClick={onClose}
-          />
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t("feedback.card.title")}
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={SPRING_SHEET}
-            className="relative flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-sheet glass-sheet shadow-e4"
-          >
-            <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4">
-              <p className="text-[16px] font-black text-fg">{t("feedback.sheet.title")}</p>
-              <button type="button" onClick={onClose} className="pressable text-[13px] font-bold text-fg-2">
-                {t("common.close")}
-              </button>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+        <Sheet onClose={onClose} label={t("feedback.card.title")} z="z-[90]">
+          <SheetHeader title={t("feedback.sheet.title")} />
+          <SheetBody>
               <AnimatePresence mode="wait" initial={false}>
                 {result === "ok" ? (
                   <motion.div key="done" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={SPRING_SNAPPY}>
@@ -236,9 +213,8 @@ function FeedbackSheet({ open, onClose, accessToken }: { open: boolean; onClose:
                   </motion.div>
                 )}
               </AnimatePresence>
-            </div>
-          </motion.div>
-        </div>
+          </SheetBody>
+        </Sheet>
       )}
     </AnimatePresence>,
     document.body,

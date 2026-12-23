@@ -373,7 +373,7 @@ export function TournamentResultScreen({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 px-4 py-6 backdrop-blur-xl"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 px-4 py-6 backdrop-blur-md"
     >
       {/* カードの背後の発光(静止)。結果の瞬間を「舞台の照明」で強調する。 */}
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[min(160vw,900px)] w-[min(160vw,900px)] -translate-x-1/2 -translate-y-1/2">
@@ -390,7 +390,7 @@ export function TournamentResultScreen({
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: 48, scale: 0.86, filter: "blur(14px)" }}
         animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
         transition={reduce ? FADE : SPRING_MOVE}
-        className="glass-sheet relative max-h-full w-full max-w-[380px] overflow-y-auto rounded-[32px] p-4"
+        className="glass-sheet relative max-h-full w-full max-w-[380px] overflow-y-auto rounded-[36px] p-4"
       >
         {/* 上端: シェア(左)/ 閉じる(右) */}
         <div className="flex items-center justify-between">

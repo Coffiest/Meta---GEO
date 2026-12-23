@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { motion } from "framer-motion";
 import { SPRING_SNAPPY } from "@/lib/motion";
 import {
@@ -102,30 +103,9 @@ export function GeoSettingsModal({
 }) {
   const isGto = mode === "gto";
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70"
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 40, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 40, scale: 0.97 }}
-        transition={SPRING_SNAPPY}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[85vh] overflow-y-auto glass-sheet rounded-t-sheet sm:rounded-sheet p-4 shadow-e4"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <p className="text-sm font-extrabold tracking-tight text-fg">
-            <span className="mr-1 font-mono text-fg-3">{"$"}</span>
-            詳細設定
-          </p>
-          <button onClick={onClose} className="pressable text-fg-2 text-xs font-semibold">
-            閉じる
-          </button>
-        </div>
+    <Sheet onClose={onClose} label="詳細設定">
+      <SheetHeader title="詳細設定" />
+      <SheetBody>
 
         <div className={isGto ? "" : "mb-5"}>
           <p className="text-[11px] tracking-wide text-fg-2 uppercase font-bold mb-2">エフェクティブスタック</p>
@@ -231,7 +211,7 @@ export function GeoSettingsModal({
             </div>
           </>
         )}
-      </motion.div>
-    </motion.div>
+      </SheetBody>
+    </Sheet>
   );
 }

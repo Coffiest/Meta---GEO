@@ -1,5 +1,6 @@
 "use client";
 
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -598,40 +599,28 @@ function buildStatInfo(key: StatInfoKey, s: PlayerStats, t: TFn): StatInfoDef {
 function StatInfoModal({ info, onClose }: { info: StatInfoDef; onClose: () => void }) {
   const { t } = useI18n();
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-      <div
-        className="relative w-full max-w-md rounded-t-3xl bg-n-2 ring-1 ring-line p-5 pb-[calc(env(safe-area-inset-bottom)+20px)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between mb-3">
-          <div>
-            <h2 className="text-base font-bold text-fg">{info.title}</h2>
-            {info.subtitle && <p className="text-[11px] text-n-9">{info.subtitle}</p>}
-          </div>
-          <button onClick={onClose} className="pressable text-n-9 text-xl leading-none px-2" aria-label={t("common.close")}>
-            ×
-          </button>
-        </div>
+    <Sheet onClose={onClose} label={info.title}>
+      <SheetHeader title={info.title} subtitle={info.subtitle} />
+      <SheetBody>
 
         {info.value && <div className="text-2xl font-bold tabular-nums text-fg mb-3">{info.value}</div>}
         <p className="text-sm text-n-10 mb-4">{info.description}</p>
 
         {info.breakdown && (
-          <div className="rounded-xl bg-n-5/70 list-rows mb-3">
-            <div className="px-3 py-2.5">
-              <div className="text-[11px] text-mint-400 font-semibold">{info.breakdown.execLabel}</div>
+          <div className="rounded-[22px] bg-white/[0.06] list-rows mb-3">
+            <div className="px-4 py-3">
+              <div className="text-[11px] text-fg font-semibold">{info.breakdown.execLabel}</div>
               <div className="text-xs text-n-10 mt-0.5">{info.breakdown.execDesc}</div>
             </div>
-            <div className="px-3 py-2.5">
-              <div className="text-[11px] text-mint-400 font-semibold">{info.breakdown.oppLabel}</div>
+            <div className="px-4 py-3">
+              <div className="text-[11px] text-fg font-semibold">{info.breakdown.oppLabel}</div>
               <div className="text-xs text-n-10 mt-0.5">{info.breakdown.oppDesc}</div>
             </div>
           </div>
         )}
 
         {info.notes && info.notes.length > 0 && (
-          <div className="rounded-xl bg-n-5/40 px-3 py-2.5 space-y-1">
+          <div className="rounded-[22px] bg-white/[0.06] px-4 py-3 space-y-1">
             {info.notes.map((n, i) => (
               <p key={i} className="text-[11px] text-n-9">
                 ※ {n}
@@ -639,8 +628,8 @@ function StatInfoModal({ info, onClose }: { info: StatInfoDef; onClose: () => vo
             ))}
           </div>
         )}
-      </div>
-    </div>
+      </SheetBody>
+    </Sheet>
   );
 }
 
@@ -909,14 +898,14 @@ function HamburgerMenu({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/50"
       />
       <motion.div
         initial={{ x: "100%" }}
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={SPRING_SHEET}
-        className="relative h-full w-[82%] max-w-sm bg-n-2 ring-1 ring-line pt-6 pb-[calc(env(safe-area-inset-bottom)+20px)] overflow-y-auto"
+        className="glass-sheet relative my-[max(env(safe-area-inset-top),8px)] mr-2 w-[82%] max-w-sm overflow-y-auto rounded-[36px] pb-6 pt-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 flex items-center gap-3 mb-2">
@@ -1753,7 +1742,9 @@ export function Lobby({
         <Footer activeKey={tab} items={navItems} />
       </div>
 
-      {stats && infoKey && <StatInfoModal info={buildStatInfo(infoKey, stats, t)} onClose={() => setInfoKey(null)} />}
+      <AnimatePresence>
+        {stats && infoKey && <StatInfoModal key="stat-info" info={buildStatInfo(infoKey, stats, t)} onClose={() => setInfoKey(null)} />}
+      </AnimatePresence>
       <AnimatePresence>
         {menuOpen && (
           <HamburgerMenu
@@ -1825,7 +1816,7 @@ export function Lobby({
             <Link
               href="/geo"
               onClick={() => setShowGeoToast(false)}
-              className="flex max-w-[360px] items-center gap-3 rounded-2xl border border-n-5 bg-n-4 px-4 py-3 text-left shadow-e3"
+              className="glass-sheet flex max-w-[360px] items-center gap-3 rounded-[26px] px-4 py-3 text-left"
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.10] text-fg">
                 {/* データベースアイコン(絵文字禁止のためSVG) */}

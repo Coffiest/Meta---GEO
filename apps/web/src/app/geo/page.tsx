@@ -1028,7 +1028,9 @@ function GeoDatabase({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 px-6 py-8"
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/50 px-6 py-8"
             onClick={closeBoardPicker}
           >
             <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[360px]">

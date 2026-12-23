@@ -190,7 +190,7 @@ export function CoachTour({ onDone }: { onDone: () => void }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={FADE}
-            className="mx-auto w-full max-w-md rounded-[20px] glass-sheet p-3.5 shadow-e4"
+            className="mx-auto w-full max-w-md rounded-[28px] glass-sheet p-4"
           >
             <BallyBubble size={step.target ? "md" : "lg"}>
               {step.id === "intro" && <span className="mb-1 block text-[15px] font-black text-fg">{t("tour.intro.title")}</span>}

@@ -159,14 +159,17 @@ body {
   box-shadow: inset 0 1px 0 rgb(232 228 211 / 0.09);
 }
 
-/* 下から出るシート。面が最も大きいので最も厚く見せる(強いぼかし+深い影)。 */
+/* ポップアップ(シート・アラート・メニュー・お知らせ)の素材。後ろの画面が大きくぼけて透ける。
+   周りをぐるりと細い光が縁取り、上端がいちばん明るい(iOS のシートと同じ見え方)。部品は components/ui/Modal.tsx。 */
 .glass-sheet {
-  background: rgb(var(--n-2) / 0.94);
-  backdrop-filter: blur(36px) saturate(190%) brightness(1.08);
-  -webkit-backdrop-filter: blur(36px) saturate(190%) brightness(1.08);
+  background: rgb(26 28 30 / 0.78);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
   box-shadow:
-    inset 0 1px 0 rgb(232 228 211 / 0.20),
-    0 -20px 60px -20px rgb(0 0 0 / 0.8);
+    inset 0 0 0 0.5px rgb(232 228 211 / 0.2),
+    inset 0 1px 0.5px rgb(232 228 211 / 0.3),
+    inset 0 0 14px rgb(232 228 211 / 0.05),
+    0 24px 60px -12px rgb(0 0 0 / 0.7);
 }
 
 /* ── 透けるタイル(データベースタブのポジションピル・アクションカード) ──────────
@@ -1217,7 +1220,18 @@ textarea:focus-visible,
 /* 読み込みのトランプの輪(components/ui/Loader.tsx の CardRing。出典: uiverse.io by ilkhoeri)。 */
 .card-ring {
   transform-style: preserve-3d;
-  animation: card-ring-rotate 8s linear infinite;
+  animation: card-ring-rotate 6s linear infinite;
+}
+.card-ring-card {
+  transform-style: preserve-3d;
+}
+.card-ring-card > img {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.card-ring-back {
+  transform: rotateY(180deg);
+  opacity: 0.45;
 }
 @keyframes card-ring-rotate {
   from {

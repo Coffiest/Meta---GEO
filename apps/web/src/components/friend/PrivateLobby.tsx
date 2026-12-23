@@ -1,12 +1,13 @@
 "use client";
 
+import { AlertDialog, Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SPRING_SNAPPY } from "@/lib/motion";
 import { useI18n } from "@/lib/i18n";
 import { Icon } from "../Icon";
 import { Avatar } from "../Avatar";
-import { PrivateSettingsForm, Sheet } from "./FriendMatch";
+import { PrivateSettingsForm } from "./FriendMatch";
 import { BLIND_SPEEDS, type PrivateAck, type PrivateClosedReason, type PrivateRoomInfo, type PrivateRoomSettings } from "@/lib/privateRoom";
 
 /**
@@ -201,12 +202,8 @@ export function PrivateSettingsSheet({
   const [error, setError] = useState<string | null>(null);
   return (
     <Sheet onClose={onClose} label={t("friend.settings")}>
-      <div className="mb-4 flex items-center gap-2">
-        <h2 className="min-w-0 flex-1 truncate text-[18px] font-black tracking-tight text-fg">{t("friend.settings")}</h2>
-        <button type="button" onClick={onClose} aria-label={t("common.close")} className="glass-btn pressable grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-fg-2">
-          <Icon name="close" className="h-4 w-4" />
-        </button>
-      </div>
+      <SheetHeader title={t("friend.settings")} />
+      <SheetBody>
       <PrivateSettingsForm value={draft} onChange={setDraft} />
       {error && <p className="mt-3 text-center text-[12px] text-crimson-300">{error}</p>}
       <button
@@ -230,6 +227,7 @@ export function PrivateSettingsSheet({
       >
         {t("friend.disband")}
       </button>
+      </SheetBody>
     </Sheet>
   );
 }
@@ -239,24 +237,12 @@ export function PrivateClosedNotice({ reason, message, onHome }: { reason: Priva
   const { t } = useI18n();
   const key = reason === "KICKED" ? "friend.closed.KICKED" : reason === "EXPIRED" ? "friend.closed.EXPIRED" : "friend.closed.DISBANDED";
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={SPRING_SNAPPY}
-        role="alertdialog"
-        className="w-full max-w-[300px] rounded-2xl glass-sheet p-5 text-center shadow-e4"
-      >
-        <p className="text-[14px] font-bold text-fg">{message ?? t(key)}</p>
-        <button
-          type="button"
-          onClick={onHome}
-          className="glass-btn pressable mt-4 flex h-11 w-full items-center justify-center rounded-xl bg-accent text-[14px] font-black text-on-accent shadow-glow"
-        >
-          {t("friend.dismiss")}
-        </button>
-      </motion.div>
-    </div>
+    <AlertDialog
+      label={message ?? t(key)}
+      message={message ?? t(key)}
+      actions={[{ label: t("friend.dismiss"), onClick: onHome, tone: "accent" }]}
+      z="z-50"
+    />
   );
 }
 
@@ -323,26 +309,15 @@ export function PrivateReentryPrompt({ endsAt, onYes, onNo }: { endsAt: number; 
   }, []);
   const left = Math.max(0, Math.ceil((endsAt - now) / 1000));
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-6">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={SPRING_SNAPPY}
-        role="alertdialog"
-        className="w-full max-w-[320px] rounded-2xl glass-sheet p-5 text-center shadow-e4"
-      >
-        <p className="text-[16px] font-black text-fg">{t("friend.reentry.ask")}</p>
-        <p className="mt-1 text-[12px] font-semibold tabular-nums text-fg-2">{t("friend.reentry.left", { n: left })}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onNo} className="glass-btn pressable h-11 rounded-xl bg-white/[0.12] text-[13px] font-bold text-fg-2">
-            {t("friend.reentry.no")}
-          </button>
-          <button type="button" onClick={onYes} className="glass-btn pressable h-11 rounded-xl bg-accent text-[14px] font-black text-on-accent shadow-glow">
-            {t("friend.reentry.yes")}
-          </button>
-        </div>
-      </motion.div>
-    </div>
+    <AlertDialog
+      label={t("friend.reentry.ask")}
+      title={t("friend.reentry.ask")}
+      message={<span className="tabular-nums">{t("friend.reentry.left", { n: left })}</span>}
+      actions={[
+        { label: t("friend.reentry.no"), onClick: onNo },
+        { label: t("friend.reentry.yes"), onClick: onYes, tone: "accent" },
+      ]}
+    />
   );
 }
 
@@ -364,10 +339,12 @@ export function PrivateBustedSheet({
   return (
     <Sheet onClose={onWatch} label={t("friend.result.title")}>
       <p className="text-center text-[11px] font-black tracking-[0.14em] text-fg-3">{t("friend.title")}</p>
-      <p className="mt-2 text-center text-[22px] font-black tracking-tight text-fg">
-        {place === 1 ? t("friend.result.won") : place ? t("friend.result.busted", { n: place }) : t("friend.result.title")}
-      </p>
-      <div className={`mt-5 grid gap-2 ${canReEntry ? "grid-cols-2" : "grid-cols-1"}`}>
+      <SheetHeader
+        eyebrow={t("friend.title")}
+        title={place === 1 ? t("friend.result.won") : place ? t("friend.result.busted", { n: place }) : t("friend.result.title")}
+      />
+      <SheetBody>
+      <div className={`mt-2 grid gap-2 ${canReEntry ? "grid-cols-2" : "grid-cols-1"}`}>
         <button
           type="button"
           onClick={onWatch}
@@ -387,6 +364,7 @@ export function PrivateBustedSheet({
           </button>
         )}
       </div>
+      </SheetBody>
     </Sheet>
   );
 }
@@ -415,17 +393,9 @@ export function PrivateStandingsSheet({
     if (!res.ok) setError(res.message);
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70">
-      <motion.div
-        role="dialog"
-        aria-label={t("friend.result.title")}
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        transition={SPRING_SNAPPY}
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto glass-sheet rounded-t-sheet p-5 pb-[calc(env(safe-area-inset-bottom)+20px)] shadow-e4"
-      >
-        <p className="text-[11px] font-black tracking-[0.14em] text-fg-3">{t("friend.title")}</p>
-        <h2 className="mt-1 text-[20px] font-black tracking-tight text-fg">{t("friend.result.title")}</h2>
+    <Sheet label={t("friend.result.title")}>
+      <SheetHeader eyebrow={t("friend.title")} title={t("friend.result.title")} />
+      <SheetBody>
         <ol className="mt-3">
           {standings.map((s) => (
             <li
@@ -472,7 +442,7 @@ export function PrivateStandingsSheet({
             </button>
           </>
         )}
-      </motion.div>
-    </div>
+      </SheetBody>
+    </Sheet>
   );
 }

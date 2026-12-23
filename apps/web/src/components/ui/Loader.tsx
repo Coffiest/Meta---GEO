@@ -25,13 +25,14 @@ const SCALE: Record<"sm" | "md" | "lg", number> = {
 
 /**
  * 画面・枠の読み込みは、卓と同じトランプの表8枚が輪になって回る表示(オーナー指示。
- * 出典: uiverse.io by ilkhoeri。枠は付けない)。8枚は毎回ランダム。1周8秒。
+ * 出典: uiverse.io by ilkhoeri。枠は付けない)。8枚は毎回ランダム。1周6秒。
+ * 小さくまとめ、向こう側を向いた札は裏面を見せて奥へ薄く沈める(オーナー指示 2026-12-23)。
  * ボタンの中の小さな表示(size="sm")は従来のハートのまま(小さすぎて輪が見えないため)。
  */
 const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "T", "J", "Q", "K"];
 const SUITS = ["s", "h", "d", "c"];
 const RING_COUNT = 8;
-const CARD_W: Record<"md" | "lg", number> = { md: 30, lg: 52 };
+const CARD_W: Record<"md" | "lg", number> = { md: 20, lg: 28 };
 
 function assetOf(card: string): string {
   const r = card[0]!;
@@ -61,23 +62,24 @@ function CardRing({ size, label, className }: { size: "md" | "lg"; label: string
       role="status"
       aria-label={label}
       className={`relative inline-block shrink-0 ${className}`}
-      style={{ width: box, height: h * 1.9 }}
+      style={{ width: box, height: Math.round(h * 1.7) }}
     >
       <span
         aria-hidden
         className="card-ring absolute"
-        style={{ width: w, height: h, left: (box - w) / 2, top: h * 0.45 }}
+        style={{ width: w, height: h, left: (box - w) / 2, top: h * 0.35 }}
       >
         {cards?.map((c, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <span
             key={c}
-            src={assetOf(c)}
-            alt=""
-            draggable={false}
-            className="absolute inset-0 h-full w-full select-none rounded-[4px] object-contain"
+            className="card-ring-card absolute inset-0"
             style={{ transform: `rotateY(${(360 / RING_COUNT) * i}deg) translateZ(${radius}px)` }}
-          />
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={assetOf(c)} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none rounded-[2px] object-contain" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/cards/back_v3.png" alt="" draggable={false} className="card-ring-back absolute inset-0 h-full w-full select-none object-contain" />
+          </span>
         ))}
       </span>
     </span>
