@@ -1,5 +1,6 @@
 import type { PublicHandState, PublicSeatState, Street } from "@meta-geo/engine";
 // 値のimportはindex(node:crypto依存のdeck.tsを含む)を経由せず、deep pathで行う(webバンドル対策)。
+import { blindSeatsFromActions } from "@meta-geo/engine/src/review/reviewPositions.js";
 import { parseCard, type Card } from "@meta-geo/engine/src/types/card.js";
 import type { SeatAction, SeatPlayerInfo } from "./socket";
 import type { ReviewedDecision, ReviewHandTimeline, TournamentReviewHand } from "./reviewApi";
@@ -83,14 +84,11 @@ function buildHandSteps(hand: TournamentReviewHand, heroUserId: string): ReplayS
   let currentStreet = "preflop";
   let potSoFar = 0; // 現時点の総ポット(全席のhand+street拠出合計)
 
-  // ポジション表示用のSB/BB席。記録されたpostBlindアクションの額から特定する
-  // (SBデッドのハンドではlevelSmallBlind額のpostBlindが存在せずnullになる)。
-  const smallBlindSeat =
-    t.actions.find((a) => a.kind === "postBlind" && a.toAmount === t.levelSmallBlind)?.seatIndex ?? null;
-  const bigBlindSeat =
-    t.actions.find((a) => a.kind === "postBlind" && a.toAmount === t.levelBigBlind)?.seatIndex ??
-    t.seats[0]?.seatIndex ??
-    0;
+  // ポジション表示用のSB/BB席。出した順(先がSB、後がBB。1回だけならデッドSB)で読む。額では決めない:
+  // チップが足りず 0.3bb だけ出した BB は大ブラインドの額と一致せず、別の席が BB と表示されていた。
+  const blinds = blindSeatsFromActions(t.actions);
+  const smallBlindSeat = blinds.smallBlind;
+  const bigBlindSeat = blinds.bigBlind ?? t.seats[0]?.seatIndex ?? 0;
 
   function snapshot(street: string, actingSeatIndex: number | null): PublicHandState {
     const seats: PublicSeatState[] = t.seats.map((s) => ({
