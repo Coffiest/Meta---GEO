@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -777,23 +778,16 @@ function GeoDatabase({
       <div className="mx-auto flex w-full max-w-3xl lg:max-w-none lg:px-4">
         <main className="min-w-0 flex-1 px-4 pb-28 lg:px-0 lg:pb-12">
         {/* GEO(実際のプレイの集計)と GTO(GTO Wizard の解そのもの)の切り替え */}
-        <div className="mx-auto mb-1 mt-3 grid max-w-xs grid-cols-2 gap-1 rounded-2xl bg-white/[0.05] p-1">
-          {(
-            [
-              ["geo", "GEO"],
-              ["gto", "GTO"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setView(k)}
-              className={`pressable h-9 rounded-xl text-[13px] font-black ${view === k ? "bg-surface-3 text-fg shadow-e0" : "text-fg-2"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          className="mx-auto mb-1 mt-3 max-w-xs"
+          ariaLabel="GEO・GTO"
+          items={[
+            { key: "geo", label: "GEO" },
+            { key: "gto", label: "GTO" },
+          ]}
+          value={view}
+          onChange={setView}
+        />
         {view === "gto" ? (
           <div className="pt-3">
             <GtowExplorer key={gtoLink ? `${gtoLink.mode}|${gtoLink.stack}|${gtoLink.pa}` : "default"} initialMode={gtoLink?.mode} initialStack={gtoLink?.stack} initialPa={gtoLink?.pa} />

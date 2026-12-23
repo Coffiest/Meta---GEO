@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
+import { GlassGlider } from "./ui/SegmentedTabs";
 
 export interface SideNavItem {
   key: string;
@@ -72,15 +73,16 @@ export const SIDE_NAV_ITEMS: SideNavItem[] = [
 
 /**
  * PC(lg以上)のヘッダー中央に置く横並びナビ(GTO Wizard の Play / Study / Practice と同じ位置・形)。
- * 現在地は面の明度差とアクセントの文字で示す(中のアクセント。強いアクセントは画面に1つまで)。
+ * 素材は全タブ共通のガラスの切り替え(`.glass-tabs`)。
  */
 export function TopNav({ items, activeKey }: { items: SideNavItem[]; activeKey: string | null }) {
   return (
-    <nav className="flex items-center gap-1" aria-label="メインメニュー">
+    <nav className="glass-tabs" aria-label="メインメニュー">
+      <GlassGlider index={items.findIndex((i) => i.key === activeKey)} count={items.length} />
       {items.map((item) => {
         const active = activeKey === item.key;
-        const cls = `pressable flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-bold transition-colors ${
-          active ? "bg-surface-2 text-fg" : "text-fg-2 hover:bg-white/[0.06] hover:text-fg"
+        const cls = `flex h-10 w-[124px] items-center justify-center gap-2 text-[13px] font-semibold transition-colors duration-300 ${
+          active ? "text-fg" : "text-n-8 hover:text-fg"
         }`;
         const inner = (
           <>

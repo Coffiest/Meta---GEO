@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -647,26 +648,12 @@ export default function AdminPage() {
         {/* タブ(オーナー指示 2026-10-15: 種類ごとに分けて使いやすく)。上に貼り付くガラスのバーで、選んだ塗りは滑って移る。 */}
         {passcode && (
           <nav className="glass-header sticky top-0 z-20 -mx-4 mb-5 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] lg:-mx-8 lg:px-8">
-            <div className="flex rounded-[12px] bg-surface-2/80 p-1">
-              {ADMIN_TABS.map((t) => {
-                const active = t.key === tab;
-                return (
-                  <button
-                    key={t.key}
-                    type="button"
-                    onClick={() => selectTab(t.key)}
-                    aria-pressed={active}
-                    className={`pressable relative flex flex-1 flex-col items-center gap-0.5 rounded-[9px] py-1.5 text-[11px] font-bold ${
-                      active ? "text-fg" : "text-fg-3"
-                    }`}
-                  >
-                    {active && <motion.span layoutId="admin-tab" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-[9px] bg-n-4 shadow-e1" />}
-                    <Icon name={t.icon} className="relative h-4 w-4" />
-                    <span className="relative">{t.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedTabs
+              ariaLabel="管理者画面のメニュー"
+              items={ADMIN_TABS.map((t) => ({ key: t.key, label: t.label, icon: <Icon name={t.icon} className="h-4 w-4" /> }))}
+              value={tab}
+              onChange={selectTab}
+            />
           </nav>
         )}
 
@@ -1319,26 +1306,16 @@ export default function AdminPage() {
                             </span>
                           </p>
                         </div>
-                        <div className="mt-2 flex overflow-hidden rounded-full bg-white/[0.08] text-[11px] font-black">
-                          {GEO_OVERRIDE_OPTIONS.map((opt) => {
-                            const selected = u.geoAccess.override === opt.value;
-                            return (
-                              <button
-                                key={opt.label}
-                                onClick={() => {
-                                  if (!selected) void setGeoOverride(u.id, opt.value);
-                                }}
-                                disabled={busy}
-                                aria-pressed={selected}
-                                className={`pressable flex-1 px-2 py-1.5 transition-colors disabled:opacity-40 ${
-                                  selected ? "bg-white/[0.10] text-fg" : "text-fg-2"
-                                }`}
-                              >
-                                {opt.label}
-                              </button>
-                            );
-                          })}
-                        </div>
+                        <SegmentedTabs
+                          className={`mt-2 ${busy ? "pointer-events-none opacity-40" : ""}`}
+                          ariaLabel="GEOの利用"
+                          items={GEO_OVERRIDE_OPTIONS.map((opt) => ({ key: opt.label, label: opt.label }))}
+                          value={GEO_OVERRIDE_OPTIONS.find((opt) => opt.value === u.geoAccess.override)?.label ?? null}
+                          onChange={(label) => {
+                            const opt = GEO_OVERRIDE_OPTIONS.find((o) => o.label === label);
+                            if (opt && !busy && opt.value !== u.geoAccess.override) void setGeoOverride(u.id, opt.value);
+                          }}
+                        />
                       </div>
 
                       {/* GEOプレイラインデータの管理(論理削除/復元) */}

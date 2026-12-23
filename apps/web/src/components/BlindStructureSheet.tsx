@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPRING_SHEET } from "@/lib/motion";
@@ -146,35 +147,18 @@ export function BlindStructureSheet({
           </div>
         </div>
 
-        {/* 順位 / プライズ / ブラインド表 の切替ボタン。もう一度押すと閉じる開閉トグルの
-            集まりなので(常にどれか1つが選ばれているとは限らない)共通のSegmentedTabsは
-            使わず、活性面だけをその意匠(半透明ガラス片)へ揃えている。 */}
-        <div className="segmented mt-4 gap-2">
-          <button
-            onClick={() => setView((v) => (v === "ranking" ? "clock" : "ranking"))}
-            className={`pressable flex-1 rounded-full py-2.5 text-[12px] font-black transition-colors ${
-              view === "ranking" ? "bg-white/[0.14] text-fg backdrop-blur-sm" : "text-fg-3"
-            }`}
-          >
-            順位
-          </button>
-          <button
-            onClick={() => setView((v) => (v === "prize" ? "clock" : "prize"))}
-            className={`pressable flex-1 rounded-full py-2.5 text-[12px] font-black transition-colors ${
-              view === "prize" ? "bg-white/[0.14] text-fg backdrop-blur-sm" : "text-fg-3"
-            }`}
-          >
-            プライズ
-          </button>
-          <button
-            onClick={() => setView((v) => (v === "structure" ? "clock" : "structure"))}
-            className={`pressable flex-1 rounded-full py-2.5 text-[12px] font-black transition-colors ${
-              view === "structure" ? "bg-white/[0.14] text-fg backdrop-blur-sm" : "text-fg-3"
-            }`}
-          >
-            ブラインド表
-          </button>
-        </div>
+        {/* 順位 / プライズ / ブラインド表。もう一度押すと閉じるので、どれも選ばれていないこともある。 */}
+        <SegmentedTabs
+          className="mt-4"
+          ariaLabel="順位・プライズ・ブラインド表"
+          items={[
+            { key: "ranking", label: "順位" },
+            { key: "prize", label: "プライズ" },
+            { key: "structure", label: "ブラインド表" },
+          ]}
+          value={view === "clock" ? null : view}
+          onChange={(k) => setView((v) => (v === k ? "clock" : k))}
+        />
 
         <AnimatePresence mode="wait">
           {view === "ranking" && (

@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { SPRING_MOVE } from "@/lib/motion";
 import { Icon, type IconName } from "./Icon";
+import { GlassGlider } from "./ui/SegmentedTabs";
 
 export interface FooterNavItem {
   key: string;
@@ -19,9 +18,8 @@ export interface FooterNavItem {
  * 画面幅いっぱいの不透明な帯ではなく、下端から浮いた1枚のリキッドグラスとして作る。
  * コンテンツはこのバーの下を流れ続けるので、画面の下端が帯に食われない。
  *
- * 現在地は色ではなく「光の当たっている面」で示す。インジケータは layoutId で
- * 項目から項目へスプリングで滑るため、どこからどこへ移ったかが動きとして読める
- * (点いて消えるだけだと、移動した先を目で追えない)。
+ * 素材は全タブ共通のガラスの切り替え(globals.css の `.glass-tabs`)。下を流れる中身が透けて見え、
+ * 光る板が項目から項目へ滑るので、どこからどこへ移ったかが動きとして読める。
  */
 export function Footer({
   items,
@@ -33,7 +31,8 @@ export function Footer({
 }) {
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),12px)]">
-      <div className="glass-bar pointer-events-auto flex w-full max-w-md items-center justify-between rounded-full px-1.5 py-1.5">
+      <div className="glass-tabs glass-tabs-float pointer-events-auto w-full max-w-md">
+        <GlassGlider index={items.findIndex((i) => i.key === activeKey)} count={items.length} />
         {items.map((item) => (
           <TabButton key={item.key} item={item} active={activeKey === item.key} />
         ))}
@@ -42,28 +41,15 @@ export function Footer({
   );
 }
 
-/** インジケータの共有ID。全項目で同じにすることで、選択が項目間を滑って移動する。 */
-const INDICATOR_ID = "tabbar-indicator";
-
 function TabButton({ item, active }: { item: FooterNavItem; active: boolean }) {
   const content = (
     <>
-      {active && (
-        <motion.span
-          layoutId={INDICATOR_ID}
-          transition={SPRING_MOVE}
-          className="glass-indicator absolute inset-0 rounded-full"
-          aria-hidden
-        />
-      )}
-      <span className="relative flex flex-col items-center gap-0.5">
-        <Icon name={item.icon} className="h-[22px] w-[22px]" />
-        <span className="text-[8.5px] font-semibold leading-none">{item.label}</span>
-      </span>
+      <Icon name={item.icon} className="h-[22px] w-[22px]" />
+      <span className="text-[8.5px] font-semibold leading-none">{item.label}</span>
     </>
   );
-  const className = `pressable relative flex h-[52px] flex-1 items-center justify-center rounded-full ${
-    active ? "text-fg" : "text-fg-3"
+  const className = `flex h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 transition-colors duration-300 ${
+    active ? "text-fg" : "text-n-8"
   }`;
   if (item.href) {
     return (

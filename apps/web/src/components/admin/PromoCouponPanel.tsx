@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
@@ -103,25 +104,7 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex rounded-[10px] bg-surface-2 p-0.5">
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            onClick={() => onChange(o.value)}
-            aria-pressed={active}
-            className={`pressable relative flex-1 rounded-[8px] px-2 py-1.5 text-[12px] font-bold ${active ? "text-fg" : "text-fg-3"}`}
-          >
-            {active && (
-              <motion.span layoutId={`seg-${id}`} transition={SPRING_SNAPPY} className="absolute inset-0 rounded-[8px] bg-n-4 shadow-e1" />
-            )}
-            <span className="relative">{o.label}</span>
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedTabs ariaLabel={id} items={options.map((o) => ({ key: o.value, label: o.label }))} value={value} onChange={onChange} />
   );
 }
 

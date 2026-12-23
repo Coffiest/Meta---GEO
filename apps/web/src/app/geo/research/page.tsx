@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -123,20 +124,16 @@ export default function ResearchPage() {
 
       <main className="mx-auto max-w-3xl px-4">
         {/* 対象 */}
-        <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-surface p-1" role="tablist" aria-label="対象">
-          {(["all", "me"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="tab"
-              aria-selected={scope === s}
-              onClick={() => setScope(s)}
-              className={`pressable rounded-lg py-2 text-[13px] font-bold ${scope === s ? "bg-surface-2 text-fg shadow-e1" : "text-fg-2"}`}
-            >
-              {s === "all" ? "全プレイヤー" : "自分"}
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          className="mt-4"
+          ariaLabel="対象"
+          items={[
+            { key: "all", label: "全プレイヤー" },
+            { key: "me", label: "自分" },
+          ]}
+          value={scope}
+          onChange={setScope}
+        />
 
         {/* プリセット(代表的な問い) */}
         <h2 className="mb-2 mt-6 px-1 text-[12px] font-black tracking-[0.08em] text-fg-3">よく見る問い</h2>

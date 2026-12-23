@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PlayingCard } from "@/components/PlayingCard";
@@ -211,24 +212,22 @@ export function GtowExplorer({
       {stackOpen && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={() => setStackOpen(false)}>
           <div className="w-full max-w-sm rounded-2xl bg-[#1b1b1d] p-3 shadow-e4" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-[#252528] p-1">
-              {(["mtt", "cash"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    if (m === mode) return;
-                    setMode(m);
-                    setStack(100);
-                    setPa("");
-                    setHand(null);
-                  }}
-                  className={`pressable h-9 rounded-lg text-[13px] font-black ${mode === m ? "bg-[#3a3a3d] text-[#e6e6e6]" : "text-[#9a9a9a]"}`}
-                >
-                  {m === "mtt" ? "トーナメント" : "キャッシュゲーム"}
-                </button>
-              ))}
-            </div>
+            <SegmentedTabs
+              className="mb-3"
+              ariaLabel="トーナメント・キャッシュゲーム"
+              items={[
+                { key: "mtt", label: "トーナメント" },
+                { key: "cash", label: "キャッシュゲーム" },
+              ]}
+              value={mode}
+              onChange={(m) => {
+                if (m === mode) return;
+                setMode(m);
+                setStack(100);
+                setPa("");
+                setHand(null);
+              }}
+            />
             <p className="mb-1 px-1 text-[14px] font-black text-[#e6e6e6]">エフェクティブスタック</p>
             <p className="mb-3 px-1 text-[11px] text-[#9a9a9a]">{mode === "cash" ? "キャッシュゲーム・8人卓・100BB・ライブレーキ10%" : "MTT・8人卓・ChipEV"}</p>
             <div className="grid grid-cols-3 gap-1.5">
@@ -425,19 +424,13 @@ export function GtowExplorer({
 
 export function PanelTabs({ tabs, active, onPick }: { tabs: string[]; active: string; onPick?: (t: string) => void }) {
   return (
-    <div className="flex">
-      {tabs.map((t) => (
-        <button
-          key={t}
-          type="button"
-          onClick={() => onPick?.(t)}
-          disabled={!onPick && t !== active}
-          className={`rounded-t-xl px-4 py-1.5 text-[14px] ${t === active ? "bg-[#1b1b1d] font-bold text-white" : "text-[#9a9a9a] disabled:cursor-default"}`}
-        >
-          {t}
-        </button>
-      ))}
-    </div>
+    <SegmentedTabs
+      className="mb-2"
+      ariaLabel={tabs.join("・")}
+      items={tabs.map((k) => ({ key: k, label: k }))}
+      value={active}
+      onChange={(k) => onPick?.(k)}
+    />
   );
 }
 

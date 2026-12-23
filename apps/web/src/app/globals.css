@@ -204,16 +204,6 @@ body {
   background: rgb(var(--tile-tint));
 }
 
-/* ガラスの上を滑る選択インジケータ(タブバーの現在地など)。面ではなく
-   「光の当たっている部分」として描くので、塗りではなく明るいアルファで作る。 */
-.glass-indicator {
-  background: rgb(232 228 211 / 0.16);
-  box-shadow:
-    inset 0 1px 0 rgb(232 228 211 / 0.28),
-    inset 0 -1px 0 rgb(0 0 0 / 0.18),
-    0 2px 8px -2px rgb(0 0 0 / 0.45);
-}
-
 /* 浮遊するUIとコンテンツが重なる境目は、1pxの罫線ではなくグラデーションで溶かす。
    罫線は「区切り」を主張しすぎ、スクロールが下に流れていく感覚を断ち切ってしまう。 */
 .scroll-edge-top {
@@ -554,9 +544,6 @@ textarea:focus-visible,
   .glass-sheet {
     background: rgb(var(--n-2));
   }
-  .glass-indicator {
-    background: rgb(var(--n-5));
-  }
   .aura {
     display: none;
   }
@@ -652,39 +639,71 @@ textarea:focus-visible,
   }
 }
 
-/* ── セグメント切り替え(下を滑るグライダー) ───────────────────────
-   出典: uiverse.io by Pradeepsaranbishnoi。
-   原案は radio + CSS だけで位置を出しているが、項目数が可変なので
-   グライダーの幅と移動量は React 側から比率で渡す。
-   選択状態は「色が変わる」ではなく「面が滑ってくる」ことで示す
-   ―― どこから来てどこへ行ったかを目で追えるようにするため。 */
-.segmented {
+/* ── ガラスの切り替え(タブ・フッターのメニュー・プラン選び) ───────────────────
+   From Uiverse.io by chase2k25 - https://uiverse.io/chase2k25/slimy-chipmunk-97
+   MIT License, Copyright (c) chase2k25 (chandu.exe)
+
+   ごく薄いガラスの箱の中を、光る板(グライダー)が弾みながら滑る。箱の影・ぼかし・板の動きは元のまま。
+   このアプリに合わせて変えたのは次の点。
+   - 項目の数は画面ごとに違うので、板の幅と位置は部品(components/ui/SegmentedTabs.tsx)から渡す。
+   - 板の色は銀だけを使う(金・水色はプラン選びの PlanToggle だけ)。右端が明るすぎて文字が読めないので、濃さを落とす。
+   - 下を文字が流れるので、透けて見えるものを少し暗くする(brightness)。明るい文字どうしが重なると読めない。 */
+.glass-tabs {
   position: relative;
   display: flex;
-  padding: 0.3rem;
-  border-radius: 99px;
-  background: rgb(var(--n-3));
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.06);
+  backdrop-filter: blur(12px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  box-shadow:
+    inset 1px 1px 4px rgb(255 255 255 / 0.2),
+    inset -1px -1px 6px rgb(0 0 0 / 0.3),
+    0 4px 12px rgb(0 0 0 / 0.15);
+  overflow: hidden;
 }
-.segmented > * {
+.glass-tabs > :not(.glass-tabs-glider) {
   position: relative;
   z-index: 2;
 }
-/* 選択面(グライダー)。ソリッドのアクセント面ではなく、島の中を滑る「もう1枚のガラス片」
-   として作る ―― 明るい半透明+ぼかしで、上端に光を拾うハイライト、縁取りはリング。
-   (出典: uiverse.io by _7948の「黒い島+スライドするインジケータ」構造を、
-   Apple Musicのリキッドグラス素材へ改変。Framer Motionのspringで動かす=CSS
-   transitionではなく`SegmentedTabs`側でSPRING_MOVEを使う) */
-.segmented-glider {
+.glass-tabs-glider {
   position: absolute;
-  top: 0.3rem;
-  bottom: 0.3rem;
-  left: 0.3rem;
+  top: 0;
+  bottom: 0;
+  left: 0;
   z-index: 1;
-  border-radius: 99px;
-  background: rgb(var(--n-5));
-  box-shadow: inset 0 1px 0 rgb(232 228 211 / 0.14), 0 2px 8px -2px rgb(0 0 0 / 0.5);
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgb(192 192 192 / 0.16), rgb(224 224 224 / 0.42));
+  box-shadow:
+    0 0 18px rgb(192 192 192 / 0.22),
+    inset 0 0 10px rgb(255 255 255 / 0.22);
+  transition:
+    transform 0.5s cubic-bezier(0.37, 1.95, 0.66, 0.56),
+    opacity 0.3s ease-in-out,
+    background 0.4s ease-in-out,
+    box-shadow 0.4s ease-in-out;
 }
-
+/* 画面の下に浮くメニュー。中身がこの下を流れるので、影を深くして浮かせる。 */
+.glass-tabs-float {
+  border-radius: 1.65rem;
+  backdrop-filter: blur(10px) saturate(180%) brightness(0.6);
+  -webkit-backdrop-filter: blur(10px) saturate(180%) brightness(0.6);
+  box-shadow:
+    inset 1px 1px 4px rgb(255 255 255 / 0.24),
+    inset -1px -1px 6px rgb(0 0 0 / 0.3),
+    0 12px 32px -8px rgb(0 0 0 / 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-tabs-glider {
+    transition: opacity 0.2s ease;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-tabs {
+    background: rgb(var(--n-3));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
 
 /* ── 卓の画面の背景 ── ほかの画面と同じ等高線(上の `.table-bg::before`)。
    プレイ画面と棋譜解析の再生で同じものを使う。画面ごと重ねて出すので、地の色を自分で持つ。 */
@@ -870,6 +889,8 @@ textarea:focus-visible,
   overflow: hidden;
   color: #fff;
   background-color: var(--af-bg);
+  /* 色ガラス。後ろがわずかに透ける(ぼかしは卓の発熱対策で付けない)。 */
+  background-color: color-mix(in srgb, var(--af-bg) 80%, transparent);
 }
 /* 押した瞬間に左端から塗りが広がる面。幅の transition なので、指を離せば同じ経路で戻る
    (往復の経路を対称にする、というきまりに沿う)。 */
@@ -986,10 +1007,24 @@ textarea:focus-visible,
     background-position calc(var(--gb-time) * 1.25) var(--gb-ease),
     --gb-sheen calc(var(--gb-time) * 1.25) var(--gb-ease);
 }
-/* 半透明の面だけ、後ろをわずかにぼかす。色で塗った面は透けないので掛けない。 */
-.glass-btn[class*="bg-white/"] {
-  backdrop-filter: blur(clamp(1px, 0.125em, 4px));
-  -webkit-backdrop-filter: blur(clamp(1px, 0.125em, 4px));
+/* 色を持たないボタンは、置き場所の指定(bg-white/… や bg-surface-2 など)によらず、同じ薄いガラスにする。
+   後ろの絵や文字が透けて見えるよう、塗りはごく薄く、ぼかしも弱くする(オーナー指示 2026-12-23)。 */
+.glass-btn:is([class*="bg-white/"], .bg-surface, .bg-surface-2, .bg-surface-3, .bg-n-4, .glass-panel, [class*="bg-[#252528]"]) {
+  background-color: rgb(232 228 211 / 0.07);
+}
+.glass-btn,
+.hero-btn {
+  backdrop-filter: blur(2px) brightness(1.4);
+  -webkit-backdrop-filter: blur(2px) brightness(1.4);
+}
+/* 大きい面は、等高線がガラスの向こうに見えるよう、ぼかしを弱めて後ろを明るくする。 */
+.hero-btn {
+  backdrop-filter: blur(0.6px) brightness(3);
+  -webkit-backdrop-filter: blur(0.6px) brightness(3);
+}
+.hero-btn-plain {
+  backdrop-filter: blur(1px) brightness(2);
+  -webkit-backdrop-filter: blur(1px) brightness(2);
 }
 .table-bg .glass-btn {
   backdrop-filter: none;
@@ -999,6 +1034,10 @@ textarea:focus-visible,
 .glass-btn.bg-accent,
 .hero-btn {
   --gb-l: 1;
+}
+/* ティールの面も色ガラスにして、後ろを透かす。黒い文字が 4.5:1 を保てる濃さまで。 */
+.glass-btn.bg-accent {
+  background-color: rgb(var(--accent) / 0.78);
 }
 /* 縁。上下で光と影が入れ替わる細い輪。 */
 .glass-btn::after,
@@ -1075,9 +1114,14 @@ textarea:focus-visible,
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-btn {
+  .glass-btn,
+  .hero-btn {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+  .glass-btn.bg-accent,
+  .hero-btn:not(.hero-btn-plain) {
+    background-color: rgb(var(--accent));
   }
 }
 
@@ -1085,12 +1129,12 @@ textarea:focus-visible,
      .hero-btn        … 主役。ティール+黒い文字。1画面に1つだけ(ホームなら Play)
      .hero-btn-plain  … 脇役。カードと同じ無彩色+アイボリーの文字 */
 .hero-btn {
-  background-color: rgb(var(--accent));
+  background-color: rgb(var(--accent) / 0.78);
   color: rgb(var(--on-accent));
 }
 .hero-btn-plain {
   --gb-l: 0.36;
-  background-color: rgb(var(--n-3));
+  background-color: rgb(232 228 211 / 0.07);
   color: rgb(var(--n-11));
 }
 

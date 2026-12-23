@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CURRICULUM, type Lesson } from "@/data/lessons";
@@ -27,23 +28,16 @@ export function LessonTab({ accessToken }: { accessToken: string | undefined }) 
   }, []);
   return (
     <div>
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
-        {(
-          [
-            ["learn", "学ぶ"],
-            ["train", "特訓"],
-          ] as const
-        ).map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setSub(k)}
-            className={`pressable h-10 rounded-xl text-[14px] font-black ${sub === k ? "bg-surface-3 text-fg shadow-e0" : "text-fg-2"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedTabs
+        className="mb-4"
+        ariaLabel="学ぶ・特訓"
+        items={[
+          { key: "learn", label: "学ぶ" },
+          { key: "train", label: "特訓" },
+        ]}
+        value={sub}
+        onChange={setSub}
+      />
       {sub === "learn" ? <LessonLearn accessToken={accessToken} /> : <TrainerTab />}
     </div>
   );
