@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { CARD_BACK_SRC, cardFaceSrc } from "@/data/cardImages";
+import { useDealIn } from "@/lib/cardMotion";
 
 /**
  * エンジンの表記("As" "10h" "Kd" 等、ランクはA/K/Q/J/2-10)を、差し込み済みデザイン
@@ -120,9 +120,12 @@ export function PlayingCard({
   highlight?: boolean;
 }) {
   const dims = dimsFor(size);
+  // 札は置いた瞬間から見えている。動かすのは位置と大きさだけ(理由は lib/cardMotion.ts)。
+  const ref = useDealIn(dealDelay);
 
   return (
-    <motion.div
+    <div
+      ref={ref}
       // inline-block: ハンドショウ/ショウダウンの「ペラッ」めくり(Seat.tsx の FlipRevealCard)は
       // この要素を position:absolute な面の中に入れる。その文脈では、flex の並び(.flex gap-1)の
       // 外に出るため、無指定の block 要素は「中身(画像)の幅」ではなく「親の幅いっぱい」に広がって
@@ -131,11 +134,8 @@ export function PlayingCard({
       // 指定でも強制的に block 扱いになるため無害)、flex の外では常に中身の画像の実寸に合わせて
       // 縮むので、枠が常にカードちょうどを囲む。
       className={`inline-block ${size === "board" ? "w-full" : "shrink-0"} ${highlight && !faceDown && card ? "rounded-md outline outline-[1.5px] outline-[#FF9F0A]" : ""}`}
-      initial={{ opacity: 0, y: -8, scale: 0.85 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ delay: dealDelay, duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
     >
       {faceDown || !card ? <CardBack dims={dims} /> : <CardFace card={card} dims={dims} />}
-    </motion.div>
+    </div>
   );
 }

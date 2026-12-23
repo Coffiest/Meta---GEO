@@ -9,12 +9,13 @@ import { CLASSIFICATION_META, type Classification } from "@/lib/classification";
 function focusColor(classification: string | null): string {
   return (classification && CLASSIFICATION_META[classification as Classification]?.color) || "rgb(var(--accent))";
 }
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { SPRING_MOVE, SPRING_SNAPPY, SPRING_THROW } from "@/lib/motion";
 
 /** オールインマーカーの画像。原画 public/table/allin_marker_source.png から scripts/table-markers.py で書き出した版。 */
 const ALLIN_MARKER_SRC = "/table/allin_marker_v1.png";
+import { runCardMotion, useTremble } from "@/lib/cardMotion";
 import { PlayingCard } from "./PlayingCard";
 import { Avatar } from "./Avatar";
 import { formatAmount, formatBb, formatChips, type AmountDisplayMode } from "@/lib/format";
@@ -82,39 +83,37 @@ function ChipIcon({ size }: { size: number }) {
 }
 
 /**
- * ハンドショウ/ショウダウンで公開されるカードの「ペラッ」めくり演出。
- * 3Dの Y軸回転で、伏せた裏面(前面)→表面(背面)へ半回転して表を見せる。
- * reduced-motion 時やカード未確定時は演出せず、そのまま表示する。
+ * ハンドショウ/ショウダウンで公開されるカードの「ペラッ」めくり演出。横幅を閉じて、表に替えて、開く。
+ * 3D の回転で裏と表を重ねる作り(backface-visibility)は、iPhone で面ごと消えることがあるので使わない(lib/cardMotion.ts)。
  */
 function FlipRevealCard({ card, size, delay, highlight = false }: { card?: string; size: "sm" | "xl"; delay: number; highlight?: boolean }) {
   const reduced = useReducedMotion();
-  if (reduced || !card) {
-    return <PlayingCard card={card} faceDown={!card} size={size} highlight={highlight} />;
-  }
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const face = Boolean(card) && (open || Boolean(reduced));
+  useEffect(() => {
+    if (!card || reduced || !ref.current) return;
+    const stop = runCardMotion(ref.current, {
+      delay,
+      duration: FLIP_SECONDS,
+      frame: (p) => `scaleX(${Math.max(0.04, Math.abs(Math.cos(Math.PI * p))).toFixed(3)})`,
+    });
+    // 表への差し替えは描き直しと切り離す(動きが止まっても、必ず表になる)。
+    const timer = setTimeout(() => setOpen(true), (delay + FLIP_SECONDS / 2) * 1000);
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+    // めくるのは1回だけ。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card, reduced]);
   return (
-    <div style={{ perspective: 700 }}>
-      <motion.div
-        className="relative"
-        style={{ transformStyle: "preserve-3d" }}
-        initial={{ rotateY: 0 }}
-        animate={{ rotateY: 180 }}
-        transition={{ duration: 0.5, delay, ease: [0.2, 0.7, 0.25, 1] }}
-      >
-        {/* 前面: 裏面(めくり始めに見えている面) */}
-        <div style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>
-          <PlayingCard faceDown size={size} />
-        </div>
-        {/* 背面: 表面(半回転しきると見える面) */}
-        <div
-          className="absolute inset-0"
-          style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-        >
-          <PlayingCard card={card} size={size} highlight={highlight} />
-        </div>
-      </motion.div>
+    <div ref={ref}>
+      <PlayingCard card={face ? card : undefined} faceDown={!face} size={size} highlight={highlight} />
     </div>
   );
 }
+const FLIP_SECONDS = 0.4;
 
 /**
  * 卓上バッジの配色。プレイヤーが行ったアクションは色で意味を分ける(オーナー指示により、
@@ -247,6 +246,7 @@ export function Seat({
   const folded = status === "folded";
   // フォールドした席は通常伏せカードごと表示しないが、ハンドショウで公開された席は表示する。
   const showCards = !isEmpty && (!folded || shown);
+  const trembleRef = useTremble(status === "allIn" && showCards);
 
   return (
     <div
@@ -312,10 +312,11 @@ export function Seat({
         const anyArmed = Boolean(heroShowArmed?.[0] || heroShowArmed?.[1]);
         return (
           // オールインしている間は、手札が鼓動で震えるように小刻みに揺れる(オーナー指示。
-          // 出典: uiverse.io by xbeat_5120 の glitch。CSS は globals.css の .allin-tremble)。
+          // 出典: uiverse.io by xbeat_5120 の glitch。動かすのは lib/cardMotion.ts の useTremble)。
           // 相手の席は、手札が無くても同じ高さを空けておく(降りた瞬間に席ごと動くのを防ぐ)。
           <div
-            className={`relative z-30 flex gap-1 ${status === "allIn" && showCards ? "allin-tremble" : ""}`}
+            ref={trembleRef}
+            className="relative z-30 flex gap-1"
             style={isHero ? undefined : { height: SEAT_BOX.cards }}
           >
             {showCards &&

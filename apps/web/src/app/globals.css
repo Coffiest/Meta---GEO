@@ -889,12 +889,11 @@ html[data-blink] .term-cursor {
   background: linear-gradient(rgb(var(--accent-hi)), rgb(var(--accent)));
   opacity: 0;
   transition: opacity 240ms ease-out;
-  animation: hero-card-slot-spin 3.2s linear infinite;
-  animation-play-state: paused;
 }
 .hero-card-slot[data-on="true"]::before {
   opacity: 1;
-  animation-play-state: running;
+  /* 選んだ札だけに付ける。止めたままでも付けておくと、端末が札を別の描画面に分けてしまう(札が消える原因になる)。 */
+  animation: hero-card-slot-spin 3.2s linear infinite;
   box-shadow: 0 0 16px 1px rgb(var(--accent) / 0.4);
 }
 .hero-card-slot > * {
@@ -1390,37 +1389,6 @@ html[data-blink] .term-cursor {
   .premium-btn-stars-inner::before,
   .premium-btn-stars-inner::after,
   .premium-btn-circle {
-    animation: none;
-  }
-}
-
-/* ── オールイン中の手札の震え ────────────────────────────────
-   出典: uiverse.io by xbeat_5120(uiverse-glitch-input)。オールインした席の手札を、
-   心臓の鼓動で震えるように 1px ずつ小刻みに揺らす。transform だけを動かすので
-   コンポジタで完結する(卓の発熱対策)。視差に弱い人の設定では止める。 */
-@keyframes allin-tremble {
-  0% {
-    transform: translate(0);
-  }
-  25% {
-    transform: translate(-1px, 1px);
-  }
-  50% {
-    transform: translate(1px, -1px);
-  }
-  75% {
-    transform: translate(-1px, -1px);
-  }
-  100% {
-    transform: translate(0);
-  }
-}
-.allin-tremble {
-  animation: allin-tremble 0.3s steps(2) infinite;
-  will-change: transform;
-}
-@media (prefers-reduced-motion: reduce) {
-  .allin-tremble {
     animation: none;
   }
 }

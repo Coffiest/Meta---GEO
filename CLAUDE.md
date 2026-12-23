@@ -90,6 +90,7 @@
   - **裏面はオーナー支給の原画 `public/cards/back_source.jpg` から `scripts/card-back.py` で `public/cards/back_v3.png` を書き出す。** 支給ファイルは加工せず残す。差し替えたらスクリプトを再実行し、`PlayingCard.tsx` の `BACK_ASPECT` を出力寸法に合わせること(比率がズレると歪む)。**裏面はCSSで一切クリップしない(`rounded-md` も `ring` も付けない)。** 絵に角丸と白い縁が描き込まれており、`rounded-md`(6px)は絵の角丸(幅の4.4% = 描画時1.5〜2.7px)よりずっと大きいので、掛けると黒い台紙どころか白い縁と中身まで削れて**四隅が切り落とされて見える**(実際に起きた不具合)。台紙の黒はスクリプト側で透過にしてあるので、クリップしなくても黒は出ない。落ち影も付けない(box-shadowは透明部分を無視して長方形の影を落とす)。
 
 - **カードの絵は通信で取りに行かない(オーナー指示 2026-12-23「絵が出ないバグを絶対にないように」)。** `scripts/card-bundle.py` が `public/cards/*.png` から `apps/web/src/data/cardImages.ts`(JS に埋め込む WebP)を書き出し、`PlayingCard` と `Loader` はそれだけを使う。画像を差し替えたら必ず再実行する。文字だけの代わりの札(「T♥」)を戻さない。
+  - **札の動きは `lib/cardMotion.ts` だけで作り、札を透明にしない(オーナー指示 2026-12-23「札が表示されないことを絶対に無くす」)。** iPhone で「透明 → 不透明」の動きが残り、配られた札が見えないままになった。札には framer-motion・CSS のアニメーション・`will-change`・3D の回転(`backface-visibility`)・不透明度の変化を使わない。動かすのは位置と大きさだけで、終わったらスタイルを外す。`test/cardMotion.test.ts` が守る。
 
 - **卓のマーカー(ディーラーボタン / オールインマーカー)はオーナー支給の原画 `public/table/dealer_button_source.png` / `allin_marker_source.png` から `scripts/table-markers.py` で `dealer_button_v1.png` / `allin_marker_v1.png` を書き出す。** 支給ファイルは加工せず残す。台紙(#151513)だけを四隅からの塗り広げで透過にし(円の黒い縁取り #000 は残す)、余白を切り落として縮小する。オールインマーカーはオールインした席のピルの左上に置く(`Seat.tsx`)。差し替えたらスクリプトを再実行し、意味が変わったら出力名を変える。
 
