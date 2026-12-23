@@ -17,6 +17,7 @@ import {
 } from "@meta-geo/db";
 import { authAvailable, verifyAccessToken } from "./auth.js";
 import { activeGames } from "./activeGames.js";
+import { friendWatch } from "./friendWatch.js";
 import { readJsonBodyLimited } from "./httpBody.js";
 import { networkHash } from "./lobbyApi.js";
 import { playerPresence } from "./presence.js";
@@ -31,20 +32,17 @@ import { sendPushToUser } from "./push.js";
  *  GET  /api/friends/messages?userId=&before=   → DM(開いたら読んだことにする)
  *  POST /api/friends/messages  { userId, text }
  *  POST /api/friends/read      { userId }
+ *  POST /api/friends/settings  { allowWatch }   → フレンドに自分のプレイを見せるか
  * 変化はソケットで相手の画面へすぐ届ける(`friendsChanged` / `dm`)。アプリを開いていなければプッシュ通知。
  */
 
 let io: Server | null = null;
-/** フレンドをやめた・ブロックしたときに呼ぶ(見ている画面を閉じる)。 */
-const unfriendListeners: ((a: string, b: string) => void)[] = [];
-export function onUnfriend(fn: (a: string, b: string) => void): void {
-  unfriendListeners.push(fn);
-}
 
 const userRoom = (userId: string) => `user:${userId}`;
 
 export function initFriends(server: Server): void {
   io = server;
+  friendWatch.onChange = (targetId, names) => notify(targetId, "watchers", { names });
 }
 
 /** アプリを開いている間だけつなぐソケット。本人を確かめて、その人宛ての部屋に入れる。 */
@@ -67,7 +65,7 @@ function isOpen(userId: string): boolean {
 export function announceUnfriend(a: string, b: string): void {
   notify(a, "friendsChanged", {});
   notify(b, "friendsChanged", {});
-  for (const fn of unfriendListeners) fn(a, b);
+  friendWatch.endPair(a, b);
 }
 
 /** DM の本文を整える(改行は残し、続く空白と空行は詰める)。空なら null。 */
@@ -127,7 +125,7 @@ export async function handleFriendsApiRequest(req: IncomingMessage, res: ServerR
   if (!authAvailable()) return send(res, 503, { error: "auth unavailable" }), true;
   const verified = await verifyAccessToken(bearer(req));
   const me = verified
-    ? await prisma.user.findUnique({ where: { authId: verified.authId }, select: { id: true, displayName: true } })
+    ? await prisma.user.findUnique({ where: { authId: verified.authId }, select: { id: true, displayName: true, allowWatch: true } })
     : null;
   if (!me) return send(res, 401, { error: "unauthorized" }), true;
   if (await isUserBanned(me.id)) return send(res, 403, { error: "banned" }), true;
@@ -138,9 +136,13 @@ export async function handleFriendsApiRequest(req: IncomingMessage, res: ServerR
     const [code, o] = await Promise.all([getOrCreateReferralCode(me.id), getFriendsOverview(me.id)]);
     send(res, 200, {
       code,
+      allowWatch: me.allowWatch,
+      watchers: friendWatch.watcherNames(me.id),
       friends: o.friends.map((f) => ({
         ...personPayload(f),
         playing: activeGames.getActive(f.userId) !== null,
+        // 「プレイを見る」を押せるか。押せないなら理由。
+        watch: f.allowWatch ? friendWatch.check(me.id, f.userId) ?? "OK" : "OFF",
         unread: f.unread,
         lastMessage: f.lastMessage ? { text: f.lastMessage.text, at: f.lastMessage.at.toISOString(), mine: f.lastMessage.mine } : null,
       })),
@@ -199,6 +201,13 @@ export async function handleFriendsApiRequest(req: IncomingMessage, res: ServerR
     const ok = await removeFriend(me.id, other);
     if (ok) announceUnfriend(me.id, other);
     send(res, 200, { ok });
+    return true;
+  }
+  if (path === "/settings") {
+    const allowWatch = body["allowWatch"] === true;
+    await prisma.user.update({ where: { id: me.id }, data: { allowWatch }, select: { id: true } });
+    if (!allowWatch) friendWatch.endTarget(me.id, "OFF");
+    send(res, 200, { ok: true });
     return true;
   }
   if (path === "/read") {

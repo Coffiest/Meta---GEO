@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import type { GameKey } from "@/lib/socket";
+import type { WatchTarget } from "@/lib/friends";
 import { SPRING_MOVE, SPRING_SHEET } from "@/lib/motion";
 import { APP_VERSION } from "@/lib/version";
 import { useI18n } from "@/lib/i18n";
@@ -1026,6 +1027,7 @@ export function Lobby({
   userId,
   accessToken,
   onJoin,
+  onWatch,
   onFriend,
   onEditProfile,
   onSignOut,
@@ -1039,6 +1041,8 @@ export function Lobby({
   accessToken?: string;
   onJoin: (gameKey: GameKey, unlockCode?: string) => void;
   /** フレンド対戦のルームを作る / コードで入る。 */
+  /** フレンドの「プレイを見る」。 */
+  onWatch?: (target: WatchTarget) => void;
   onFriend?: (intent: PrivateIntent) => void;
   onEditProfile: () => void;
   onSignOut?: () => void;
@@ -1230,7 +1234,7 @@ export function Lobby({
         center={<TopNav activeKey={tab === "tournaments" ? "history" : tab} items={navItems} />}
         right={
           <>
-          {accessToken && <FriendsButton accessToken={accessToken} />}
+          {accessToken && <FriendsButton accessToken={accessToken} onWatch={onWatch} />}
           <PremiumHeaderButton />
           <span data-tour="menu" className="inline-flex rounded-full">
           <HeaderIconButton onClick={() => setMenuOpen(true)} ariaLabel={t("lobby.menuOpen")}>

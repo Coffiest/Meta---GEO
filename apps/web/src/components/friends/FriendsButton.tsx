@@ -10,10 +10,13 @@ import {
   removeFriend,
   requestFriend,
   respondFriend,
+  setAllowWatch,
   useFriends,
+  watchFromHome,
   type Friend,
   type FriendPerson,
   type FriendsData,
+  type WatchTarget,
 } from "@/lib/friends";
 import { buildInviteUrl, takePendingFriendCode } from "@/lib/referral";
 import { Avatar } from "../Avatar";
@@ -22,6 +25,7 @@ import { HeaderIconButton } from "../Header";
 import { Icon, type IconName } from "../Icon";
 import { PlayerDetailModal } from "../PlayerDetailModal";
 import { PlayerName } from "../PlayerName";
+import { Switch } from "../ui/Switch";
 import { AlertDialog, Popover } from "../ui/Modal";
 import { SegmentedTabs } from "../ui/SegmentedTabs";
 import { DmThread, dmTime } from "./DmThread";
@@ -31,7 +35,7 @@ import { QrCode, QrScanner, qrImage } from "./QrCode";
  * ヘッダーのフレンドのボタン。押すと吹き出しが開き、フレンドの一覧と追加ができる(オーナー指示 2026-12-23)。
  * 数字は、まだ答えていない申請と、まだ読んでいない DM の数。
  */
-export function FriendsButton({ accessToken }: { accessToken: string }) {
+export function FriendsButton({ accessToken, onWatch = watchFromHome }: { accessToken: string; onWatch?: (target: WatchTarget) => void }) {
   const { t } = useI18n();
   const data = useFriends(accessToken);
   const anchor = useRef<HTMLSpanElement>(null);
@@ -78,7 +82,7 @@ export function FriendsButton({ accessToken }: { accessToken: string }) {
               setInviteCode(null);
             }}
           >
-            <FriendsPanel data={data} accessToken={accessToken} inviteCode={inviteCode} />
+            <FriendsPanel data={data} accessToken={accessToken} inviteCode={inviteCode} onWatch={onWatch} />
           </Popover>
         )}
       </AnimatePresence>
@@ -94,13 +98,25 @@ export function CountBadge({ n, className = "" }: { n: number; className?: strin
   );
 }
 
-function FriendsPanel({ data, accessToken, inviteCode }: { data: FriendsData | null; accessToken: string; inviteCode: string | null }) {
+function FriendsPanel({
+  data,
+  accessToken,
+  inviteCode,
+  onWatch,
+}: {
+  data: FriendsData | null;
+  accessToken: string;
+  inviteCode: string | null;
+  onWatch: (target: WatchTarget) => void;
+}) {
   const { t } = useI18n();
   const [adding, setAdding] = useState(inviteCode !== null);
   const [tab, setTab] = useState<"friends" | "dm">("friends");
   const [thread, setThread] = useState<Friend | null>(null);
   const [detail, setDetail] = useState<FriendPerson | null>(null);
   const [removing, setRemoving] = useState<Friend | null>(null);
+  /** 「プレイを見る」を押したが見られなかった人(理由を行の下に出す)。 */
+  const [refused, setRefused] = useState<string | null>(null);
 
   if (thread) {
     return (
@@ -182,11 +198,35 @@ function FriendsPanel({ data, accessToken, inviteCode }: { data: FriendsData | n
                 </div>
               )}
               {data.friends.map((f) => (
-                <PersonRow key={f.userId} person={f} onAvatar={() => setDetail(f)}>
-                  <RoundButton icon="chat" label={t("friends.dmStart")} onClick={() => setThread(f)} />
-                  <RoundButton icon="more" label={t("friends.remove")} onClick={() => setRemoving(f)} />
-                </PersonRow>
+                <div key={f.userId} className="border-b border-line py-2.5 last:border-b-0">
+                  <PersonRow person={f} bare onAvatar={() => setDetail(f)}>
+                    <RoundButton icon="chat" label={t("friends.dmStart")} onClick={() => setThread(f)} />
+                    <RoundButton icon="more" label={t("friends.remove")} onClick={() => setRemoving(f)} />
+                  </PersonRow>
+                  {/* 見られないときも場所は残し、押すと理由を出す。 */}
+                  <button
+                    type="button"
+                    onClick={() => (f.watch === "OK" ? onWatch({ userId: f.userId, displayName: f.displayName }) : setRefused(f.userId))}
+                    className={`glass-btn pressable mt-2 flex h-10 w-full items-center justify-center gap-2 text-[13px] font-bold ${
+                      f.watch === "OK" ? "bg-fg text-ink" : "bg-white/[0.06] text-fg-3"
+                    }`}
+                  >
+                    <Icon name="eye" className="h-[18px] w-[18px]" />
+                    {t("friends.watch")}
+                  </button>
+                  {refused === f.userId && f.watch !== "OK" && (
+                    <p role="status" className="mt-1.5 text-[11.5px] leading-relaxed text-fg-2">
+                      {t(`friends.watch.${f.watch ?? "NOT_PLAYING"}`)}
+                    </p>
+                  )}
+                </div>
               ))}
+              {data.friends.length > 0 && (
+                <div className="flex items-center gap-3 border-t border-line py-3">
+                  <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-fg">{t("friends.allowWatch")}</span>
+                  <Switch on={data.allowWatch ?? true} onToggle={(on) => void setAllowWatch(on)} label={t("friends.allowWatch")} />
+                </div>
+              )}
               {data.outgoing.length > 0 && (
                 <Section title={t("friends.outgoing")}>
                   {data.outgoing.map((p) => (
@@ -292,10 +332,24 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function PersonRow({ person, quiet = false, onAvatar, children }: { person: FriendPerson & { playing?: boolean }; quiet?: boolean; onAvatar?: () => void; children: ReactNode }) {
+function PersonRow({
+  person,
+  quiet = false,
+  bare = false,
+  onAvatar,
+  children,
+}: {
+  person: FriendPerson & { playing?: boolean };
+  /** 状態を出さない(申請中の人)。 */
+  quiet?: boolean;
+  /** 区切り線と余白を外側に任せる。 */
+  bare?: boolean;
+  onAvatar?: () => void;
+  children: ReactNode;
+}) {
   const { t } = useI18n();
   return (
-    <div className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
+    <div className={`flex items-center gap-3 ${bare ? "" : "border-b border-line py-2.5 last:border-b-0"}`}>
       <button type="button" onClick={onAvatar} disabled={!onAvatar} aria-label={person.displayName} className="shrink-0 rounded-full">
         <Avatar avatarKey={person.avatarKey} displayName={person.displayName} size={42} userId={person.userId} />
       </button>

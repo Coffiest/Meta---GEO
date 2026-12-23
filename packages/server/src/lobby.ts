@@ -1,5 +1,5 @@
 import type { Server, Socket } from "socket.io";
-import { getEliteStats, getOrCreateUserByAuthId, isUserBanned, prisma } from "@meta-geo/db";
+import { areFriends, getEliteStats, getOrCreateUserByAuthId, isUserBanned, prisma } from "@meta-geo/db";
 import { qualifiesForTier, type SngTier } from "@meta-geo/engine";
 import { authAvailable, verifyAccessToken } from "./auth.js";
 import type { GameSession, HumanPlayer } from "./gameServer.js";
@@ -8,6 +8,7 @@ import { MttScheduler } from "./mttScheduler.js";
 import { activeGames } from "./activeGames.js";
 import { touchPresence } from "./presence.js";
 import { isValidUnlockCode } from "./adminAuth.js";
+import { friendWatch } from "./friendWatch.js";
 import { handleFriendsConnection } from "./friendsApi.js";
 import { PrivateRoomManager } from "./privateRoom.js";
 
@@ -83,6 +84,10 @@ export class Lobby {
         },
       },
     );
+    friendWatch.lookup = (userId) => {
+      const session = this.activeSessions.get(userId);
+      return session && !session.isFinished() ? session : null;
+    };
     // 終了済みセッションを activeSessions から掃除する(H9: 放置するとセッション実体を永久保持し、
     // 512MB VMでメモリが枯渇する)。start()失敗で finished=true になった卓もここで除去される(H5)。
     const timer = setInterval(() => this.pruneFinishedSessions(), 60_000);
@@ -114,6 +119,12 @@ export class Lobby {
   handleConnection(socket: Socket): void {
     this.privateRooms.handleConnection(socket);
     handleFriendsConnection(socket, (s) => this.resolveUser(s));
+    socket.on("watchFriend", (payload: { userId?: unknown }) => {
+      this.handleWatchFriend(socket, payload).catch((err) => {
+        console.error("[lobby] watchFriend failed:", err);
+        socket.emit("watchEnded", { reason: "NOT_PLAYING" });
+      });
+    });
     socket.on("joinGame", (payload: { gameKey?: string; unlockCode?: string }) => {
       this.handleJoinGame(socket, payload ?? {}).catch((err) => {
         console.error(`[lobby] joinGame failed for ${socket.id}:`, err);
@@ -144,6 +155,23 @@ export class Lobby {
         this.activeSessions.delete(userId);
       }
     });
+  }
+
+  /** フレンドの「プレイを見る」。決まりは friendWatch.ts の冒頭。 */
+  private async handleWatchFriend(socket: Socket, payload: { userId?: unknown }): Promise<void> {
+    const targetId = typeof payload?.userId === "string" ? payload.userId : "";
+    const viewer = await this.resolveUser(socket);
+    if (!viewer || (await isUserBanned(viewer.userId)) || !(await areFriends(viewer.userId, targetId))) {
+      socket.emit("watchEnded", { reason: "NOT_FRIENDS" });
+      return;
+    }
+    const target = await prisma.user.findUnique({ where: { id: targetId }, select: { allowWatch: true } });
+    if (!target?.allowWatch) {
+      socket.emit("watchEnded", { reason: "OFF" });
+      return;
+    }
+    touchPresence(viewer.userId, viewer.displayName);
+    friendWatch.start(viewer, targetId, socket);
   }
 
   private async resolveUser(socket: Socket): Promise<ResolvedUser | null> {

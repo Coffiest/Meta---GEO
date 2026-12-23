@@ -219,6 +219,8 @@ export interface SocketDiag {
 }
 
 export interface PokerSocketState {
+  /** 「プレイを見る」が終わった理由(サーバーの WatchEndReason)。 */
+  watchEnded: string | null;
   connected: boolean;
   spectating: boolean;
   state: PublicHandState | null;
@@ -298,8 +300,8 @@ const ACTION_ACK_MESSAGES: Record<string, string> = {
   HANDLER_ERROR: "サーバー内部エラーでアクションを処理できませんでした",
 };
 
-/** "sng" は参加費1,000、"sng_hr" は High Roller、"sng_shr" は Super High Roller。"private" はフレンド対戦。 */
-export type GameKey = "sng" | "sng_hr" | "sng_shr" | "mtt" | "private";
+/** "sng" は参加費1,000、"sng_hr" は High Roller、"sng_shr" は Super High Roller。"private" はフレンド対戦、"watch" はフレンドのプレイを見る(自分は席に着かない)。 */
+export type GameKey = "sng" | "sng_hr" | "sng_shr" | "mtt" | "private" | "watch";
 
 export interface PokerSocketParams {
   displayName: string;
@@ -311,9 +313,11 @@ export interface PokerSocketParams {
   unlockCode?: string;
   /** フレンド対戦の入り方(ルームを作る / コードで入る / 入っているルームへ戻る)。gameKey が "private" のときだけ使う。 */
   privateIntent?: PrivateIntent;
+  /** 「プレイを見る」相手。gameKey が "watch" のときだけ使う。 */
+  watchUserId?: string;
 }
 
-export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, unlockCode, privateIntent }: PokerSocketParams) {
+export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, unlockCode, privateIntent, watchUserId }: PokerSocketParams) {
   const socketRef = useRef<Socket | null>(null);
   // 一度でも joinGame(新規参加)を送ったか。再接続時は resumeGame にして新規ゲームを作らせない。
   const hasJoinedRef = useRef(false);
@@ -364,6 +368,7 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
     spectatorCanSeeCards: false,
     spectatorCards: null,
     reentryWaitEndsAt: null,
+    watchEnded: null,
   });
 
   // ショウダウン後フリーズの監視タイマー。handEndedから一定時間ハンドが進まなければ
@@ -464,6 +469,7 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
         return;
       }
       if (gameKey === "private") s.emit("privateResume", {});
+      else if (gameKey === "watch") s.emit("watchFriend", { userId: watchUserId });
       else if (hasStartedRef.current) s.emit("resumeGame");
       else s.emit("joinGame", { gameKey, unlockCode: unlockCodeRef.current });
       clearResyncFallback();
@@ -551,7 +557,9 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
       armWatchdog();
       // 初回は joinGame(新規参加)。以降の再接続は、対局開始後なら resumeGame(進行中の卓へ復帰。
       // 新しいSNG卓を勝手に立てない)、まだマッチング中ならもう一度 joinGame でキューへ再参加する。
-      if (gameKey === "private") {
+      if (gameKey === "watch") {
+        socket.emit("watchFriend", { userId: watchUserId });
+      } else if (gameKey === "private") {
         // フレンド対戦: 最初だけ作る/入る。以降(再接続)は入っているルームへ戻る(卓が進行中なら卓にも戻る)。
         const intent = hasJoinedRef.current ? ({ mode: "resume" } as const) : privateIntentRef.current ?? { mode: "resume" };
         hasJoinedRef.current = true;
@@ -610,6 +618,7 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
           : {}),
       }));
     });
+    socket.on("watchEnded", (payload: { reason?: string }) => setData((d) => ({ ...d, watchEnded: payload?.reason ?? "ENDED" })));
     socket.on("spectating", (payload: { canSeeCards?: boolean }) =>
       setData((d) => ({ ...d, spectating: true, spectatorCanSeeCards: Boolean(payload?.canSeeCards), spectatorCards: payload?.canSeeCards ? d.spectatorCards : null })),
     );

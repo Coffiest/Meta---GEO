@@ -19,6 +19,7 @@ import { lastAggressorSeat } from "./bot.js";
 import { decideStrongBotAction, randomPersona, type BotPersona } from "./botStrategy/index.js";
 import { computeRevealedSeats, SHOWDOWN_REVEAL_STEP_MS, showdownOrder } from "./showdown.js";
 import { HandActionClock } from "./actionClock.js";
+import { friendWatch, type WatchableSession } from "./friendWatch.js";
 import { activeGames } from "./activeGames.js";
 import { touchSeated } from "./presence.js";
 import { forgetPhaseScope, recordPhase, type ProgressPhase } from "./diagnostics.js";
@@ -450,7 +451,7 @@ export interface TableSessionConfig {
 }
 
 /** ロビーが扱うゲームセッションの共通インターフェース(SNG/MTT)。 */
-export interface GameSession {
+export interface GameSession extends WatchableSession {
   isFinished(): boolean;
   /** 指定ユーザーの結果が確定済みか(バスト/離脱後)。trueなら新しいゲームに参加できる。 */
   isUserDone(userId: string): boolean;
@@ -786,6 +787,36 @@ export class TableSession implements GameSession {
     }
   }
 
+  // ---- フレンドの「プレイを見る」(friendWatch.ts)------------------------------------------------
+
+  watchRoom(targetId: string): string | null {
+    const human = this.latestHumanOf(targetId);
+    return this.tournament && !this.finished && human && !human.done && !human.left ? this.roomId : null;
+  }
+
+  blocksWatching(viewerId: string): boolean {
+    if (this.finished) return false;
+    if (this.pendingSeats.some((p) => p.player.userId === viewerId)) return true;
+    const human = this.latestHumanOf(viewerId);
+    return Boolean(human) && ((!human!.done && !human!.left) || this.canReenter(viewerId));
+  }
+
+  syncWatcher(socket: Socket, targetId: string): void {
+    const seatIndex = [...this.humansBySeat.entries()].find(([, h]) => h.userId === targetId && !h.done)?.[0];
+    socket.emit("players", { players: this.playersPayload() });
+    if (this.tournament) socket.emit("levelUp", { level: this.currentLevel(), endsAt: this.levelEndsAt });
+    this.broadcastTournamentInfo();
+    if (!this.hand || seatIndex === undefined) return;
+    const state = this.hand.getPublicState();
+    socket.emit("state", state);
+    if (state.seats.some((seat) => seat.seatIndex === seatIndex)) {
+      socket.emit("yourCards", { seatIndex, cards: this.hand.getSeatHoleCards(seatIndex).map(cardToString) });
+    }
+    if (this.lastTurn && this.lastTurn.endsAt > Date.now() && this.hand.getActingSeatIndex() === this.lastTurn.seatIndex) {
+      socket.emit("turnTimer", this.lastTurn);
+    }
+  }
+
   // ---- フレンド対戦: 途中参加(レイトイン)・リエントリー・観戦 ------------------------------------
 
   /** レイトイン(とリエントリー)の受付中か。レベル〇の終わりまで(オーナー確定)。 */
@@ -861,6 +892,8 @@ export class TableSession implements GameSession {
       socket?.emit("reEntered");
     }
     this.pendingSeats.push({ player, socket });
+    // 座る予約をしたら、この大会のフレンドのプレイは見られなくなる。
+    friendWatch.viewerSeated(player.userId);
     // 座るまでの間も卓は見える(手札は見せない)。
     if (socket) this.addSpectator(player.userId, socket);
     // 最後の1人のところでリエントリーを待っていたなら、待たずに次のハンドへ。
@@ -1779,6 +1812,10 @@ export class TableSession implements GameSession {
       if (!human.socket || !dealt.has(seatIndex)) continue;
       // ショーダウン前でも自分自身のホールカードだけは常に見える
       human.socket.emit("yourCards", { seatIndex, cards: this.hand.getSeatHoleCards(seatIndex).map(cardToString) });
+    }
+    for (const seatIndex of dealt) {
+      const human = this.humansBySeat.get(seatIndex);
+      if (human) friendWatch.sendCards(human.userId, { seatIndex, cards: this.hand.getSeatHoleCards(seatIndex).map(cardToString) });
     }
     this.broadcastSpectatorCards();
   }

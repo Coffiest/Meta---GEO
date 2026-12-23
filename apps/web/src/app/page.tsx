@@ -12,6 +12,8 @@ import { PokerTable } from "@/components/PokerTable";
 import { ActionBar } from "@/components/ActionBar";
 import { useAuth } from "@/lib/useAuth";
 import { useProfile, saveProfile } from "@/lib/profile";
+import { FriendWatchBar } from "@/components/friends/FriendWatchBar";
+import { takePendingWatch, useFriends, type WatchTarget } from "@/lib/friends";
 import { capturePendingReferralCode, redeemReferral, takePendingReferralCode } from "@/lib/referral";
 import { LoginScreen } from "@/components/LoginScreen";
 import { Onboarding } from "@/components/Onboarding";
@@ -343,6 +345,7 @@ function GameScreen({
   accessToken,
   unlockCode,
   privateIntent,
+  watchTarget,
   onExit,
   onPlayAgain,
 }: {
@@ -353,6 +356,8 @@ function GameScreen({
   unlockCode?: string;
   /** フレンド対戦の入り方(作る / コードで入る / 入っているルームへ戻る)。 */
   privateIntent?: PrivateIntent;
+  /** フレンドの「プレイを見る」。この人の席から見た卓を出す(操作はできない)。 */
+  watchTarget?: WatchTarget;
   onExit: () => void;
   /** 同じ種類のトーナメントにもう一度参加する(結果のポップアップの「もう一度プレイ」)。 */
   onPlayAgain?: () => void;
@@ -400,10 +405,14 @@ function GameScreen({
     spectatorCards,
     reentryWaitEndsAt,
     declineReEntry,
-  } = usePokerSocket({ displayName, avatarKey, gameKey, accessToken, unlockCode, privateIntent });
+    watchEnded,
+  } = usePokerSocket({ displayName, avatarKey, gameKey, accessToken, unlockCode, privateIntent, watchUserId: watchTarget?.userId });
+  const friends = useFriends(accessToken);
+  const watchers = watchTarget ? [] : friends?.watchers ?? [];
+  const [watchersOpen, setWatchersOpen] = useState(false);
   const { t } = useI18n();
   /** チャットは High Roller / Super High Roller の卓だけ(サーバーが卓ごとに可否を送る)。 */
-  const chatEnabled = tournamentInfo?.chat === true;
+  const chatEnabled = tournamentInfo?.chat === true && !watchTarget;
   /** 自動で卓を埋めない卓(6人そろったら開始)。 */
   const isEliteGame = gameKey === "sng_hr" || gameKey === "sng_shr";
   // フレンド対戦の待合(スタート前)。盤面がまだ無い間は、参加者を入った順に卓へ座らせて見せる。
@@ -483,7 +492,7 @@ function GameScreen({
   // そのうえで、卓が本当に消えている(サーバー再起動やセッション終了)場合に画面が固まったまま
   // 何も操作できなくなるのを防ぐため、案内と「ホームへ戻る」導線だけを出す(強制退出はしない)。
   // 盤面(state)が届けば socket 側で自動的に解除されるため、一時的な再接続では出ない。
-  const showGameGone = gameGone && !tournamentOver && !leftResult && !matching && !waiting;
+  const showGameGone = gameGone && !watchTarget && !tournamentOver && !leftResult && !matching && !waiting;
 
   const yourSeat = useMemo(
     () => (yourSeatIndex !== null ? state?.seats.find((s) => s.seatIndex === yourSeatIndex) : undefined),
@@ -733,7 +742,19 @@ function GameScreen({
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <LeaveTableButton
+          {/* 自分のプレイを見ているフレンドがいる間だけ出す。押すと名前が分かる。 */}
+          {watchers.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setWatchersOpen(true)}
+              aria-label={`${t("friends.watchers")} (${watchers.length})`}
+              className="table-glass pressable flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-bold tabular-nums text-fg"
+            >
+              <Icon name="eye" className="h-4 w-4" />
+              {watchers.length}
+            </button>
+          )}
+          {!watchTarget && <LeaveTableButton
             onLeave={() => {
               // フレンド対戦の待合では、チップを放棄するのではなくルームから出るだけ。
               // フレンド対戦はルームから出る(対局中ならチップを放棄して抜けるのと同じ。サーバーが処理する)。
@@ -749,7 +770,7 @@ function GameScreen({
               });
               leaveGame();
             }}
-          />
+          />}
           <button
             onClick={() => setSettingsOpen((v) => !v)}
             className="glass-btn shrink-0 h-9 w-9 rounded-full glass-panel flex items-center justify-center text-n-10 pressable transition-transform"
@@ -807,7 +828,7 @@ function GameScreen({
             seatBubbles={chatEnabled ? filteredSeatBubbles : undefined}
             onHeroChatClick={chatEnabled ? () => setChatInputOpen(true) : undefined}
             heroShowIntent={heroShowIntent}
-            onToggleHeroShow={toggleHeroShow}
+            onToggleHeroShow={watchTarget ? undefined : toggleHeroShow}
             displayMode={amountDisplayMode}
             onToggleDisplayMode={toggleAmountDisplayMode}
             heroAside={privateLobby ? undefined : (
@@ -1093,7 +1114,7 @@ function GameScreen({
           <GameHandHistorySheet
             records={gameHandHistory}
             bigBlind={bigBlind}
-            displayName={displayName}
+            displayName={watchTarget?.displayName ?? displayName}
             onClose={() => setHistoryOpen(false)}
             tournamentId={tournamentInfo?.tournamentId ?? null}
             accessToken={accessToken}
@@ -1164,6 +1185,27 @@ function GameScreen({
         <PrivateClosedNotice reason="DISBANDED" message={joinError} onHome={onExit} />
       )}
 
+      <AnimatePresence>
+        {watchTarget && watchEnded && (
+          <AlertDialog
+            key="watchEnded"
+            label={t("friends.watch")}
+            message={t(`friends.watch.${watchEnded}`, { name: watchTarget.displayName })}
+            actions={[{ label: t("friends.toHome"), onClick: onExit }]}
+          />
+        )}
+        {watchersOpen && (
+          <AlertDialog
+            key="watchers"
+            label={t("friends.watchers")}
+            title={t("friends.watchers")}
+            message={watchers.join("、") || "--"}
+            onClose={() => setWatchersOpen(false)}
+            actions={[{ label: t("friends.ok"), onClick: () => setWatchersOpen(false) }]}
+          />
+        )}
+      </AnimatePresence>
+
       {/* 相手タップで開くプレイヤー詳細モーダル(スタッツ+偏差値+5色マーキング+メモ)。 */}
       <AnimatePresence>
         {tappedPlayer && (
@@ -1196,6 +1238,10 @@ function GameScreen({
             onReEntry={reEntry}
             onLeave={() => void privateActions.leave().then(onExit)}
           />
+        </div>
+      ) : watchTarget ? (
+        <div className="shrink-0">
+          <FriendWatchBar target={watchTarget} onStop={onExit} />
         </div>
       ) : !spectating && (
         <div
@@ -1345,6 +1391,12 @@ export default function Page() {
   const { profile, loading: profileLoading, error: profileError, reload } = useProfile(accessToken);
   const [editingProfile, setEditingProfile] = useState(false);
   const [gameKey, setGameKey] = useState<GameKey | null>(null);
+  const [watchTarget, setWatchTarget] = useState<WatchTarget | null>(null);
+  const startWatching = useCallback((target: WatchTarget) => {
+    setWatchTarget(target);
+    setGameRound((n) => n + 1);
+    setGameKey("watch");
+  }, []);
   // 「もう一度プレイ」で卓を作り直すための番号(GameScreen の key。変えると接続ごと新しく入り直す)。
   const [gameRound, setGameRound] = useState(0);
   // MTTは通常「準備中」でサーバー側もゲートしている。解錠パスコードを入れて入室した場合のみ、
@@ -1378,6 +1430,13 @@ export default function Page() {
       /* 通信断。招待は成立しないが、ホームの招待カードから手入力で適用できる。 */
     });
   }, [accessToken, profile?.onboarded]);
+
+  // ほかの画面で「プレイを見る」を押して来たとき。自分の対局が残っていなければ開く。
+  useEffect(() => {
+    if (!resumeChecked || gameKey) return;
+    const target = takePendingWatch();
+    if (target) startWatching(target);
+  }, [resumeChecked, gameKey, startWatching]);
 
   // 初回ログイン時のみ一度だけ表示するチュートリアル。オンボーディング(名前+アバター設定)完了後、
   // 未読(localStorage未記録)なら出す。判定はマウント後(クライアントのみ)に行い、SSRとの不一致を避ける。
@@ -1623,6 +1682,7 @@ export default function Page() {
           accessToken={accessToken}
           unlockCode={unlockCode}
           privateIntent={gameKey === "private" ? privateIntent : undefined}
+          watchTarget={gameKey === "watch" ? watchTarget ?? undefined : undefined}
           onExit={() => setGameKey(null)}
           onPlayAgain={() => setGameRound((n) => n + 1)}
         />
@@ -1675,6 +1735,7 @@ export default function Page() {
           if (key === "private") setPrivateIntent({ mode: "resume" });
           setGameKey(key);
         }}
+        onWatch={startWatching}
         onFriend={(intent) => {
           setPrivateIntent(intent);
           setGameRound((n) => n + 1);

@@ -20,12 +20,18 @@ class ActiveGameRegistry {
   private active = new Map<string, ActiveGameKey>();
   private results = new Map<string, ActiveGameResult>();
 
+  /** 卓に着いた・終わったの合図(friendWatch.ts が使う)。 */
+  onPlaying: (userId: string) => void = () => {};
+  onFinished: (userId: string) => void = () => {};
+
   setActive(userId: string, gameKey: ActiveGameKey): void {
     this.active.set(userId, gameKey);
+    this.onPlaying(userId);
   }
 
   clearActive(userId: string): void {
     this.active.delete(userId);
+    this.onFinished(userId);
   }
 
   getActive(userId: string): ActiveGameKey | null {
@@ -41,6 +47,7 @@ class ActiveGameRegistry {
   recordResult(userId: string, result: ActiveGameResult): void {
     this.active.delete(userId);
     this.results.set(userId, result);
+    this.onFinished(userId);
   }
 
   /** 未表示の終了結果を取り出す(取り出したら消す=一度きりのサジェスト)。 */

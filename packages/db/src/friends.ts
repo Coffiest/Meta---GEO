@@ -89,6 +89,8 @@ export interface FriendPerson {
   lastLoginAt: Date | null;
 }
 export interface FriendRow extends FriendPerson {
+  /** フレンドに自分のプレイを見せる設定か。 */
+  allowWatch: boolean;
   /** 自分宛ての、まだ読んでいない DM の数。 */
   unread: number;
   /** 最後の DM(どちらが送ったものでも)。 */
@@ -114,7 +116,7 @@ export async function getFriendsOverview(userId: string): Promise<FriendsOvervie
   const [users, unread, last] = await Promise.all([
     prisma.user.findMany({
       where: { id: { in: rows.map(otherOf) } },
-      select: { id: true, displayName: true, avatarKey: true, rating: true, lastLoginAt: true },
+      select: { id: true, displayName: true, avatarKey: true, rating: true, lastLoginAt: true, allowWatch: true },
     }),
     prisma.directMessage.groupBy({ by: ["senderId"], where: { receiverId: userId, readAt: null }, _count: { _all: true } }),
     accepted.length === 0
@@ -141,6 +143,7 @@ export async function getFriendsOverview(userId: string): Promise<FriendsOvervie
       const m = lastBy.get(r.pairKey);
       out.friends.push({
         ...p,
+        allowWatch: byId.get(p.userId)!.allowWatch,
         unread: unreadBy.get(p.userId) ?? 0,
         lastMessage: m ? { text: m.text, at: m.createdAt, mine: m.senderId === userId } : null,
       });

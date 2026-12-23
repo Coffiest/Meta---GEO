@@ -18,6 +18,8 @@ export interface FriendPerson {
 }
 export interface Friend extends FriendPerson {
   playing: boolean;
+  /** 「プレイを見る」を押せるなら "OK"。押せないときは理由。 */
+  watch?: "OK" | "NOT_PLAYING" | "SAME_GAME" | "OFF";
   unread: number;
   lastMessage: { text: string; at: string; mine: boolean } | null;
 }
@@ -26,6 +28,10 @@ export interface FriendsData {
   friends: Friend[];
   incoming: FriendPerson[];
   outgoing: FriendPerson[];
+  /** フレンドに自分のプレイを見せるか。 */
+  allowWatch?: boolean;
+  /** いま自分のプレイを見ている人の名前。 */
+  watchers?: string[];
 }
 
 let data: FriendsData | null = null;
@@ -64,6 +70,7 @@ function connect(): void {
     void reloadFriends();
   });
   socket.on("friendsChanged", () => void reloadFriends());
+  socket.on("watchers", (e: { names: string[] }) => data && set({ ...data, watchers: e.names }));
   socket.on("dm", (e: { userId: string; message: DmMessage }) => receiveDm(e.userId, e.message));
 }
 
@@ -168,6 +175,28 @@ export async function respondFriend(userId: string, accept: boolean): Promise<vo
 export async function removeFriend(userId: string): Promise<void> {
   await api("/remove", { userId }).catch(() => undefined);
   await reloadFriends();
+}
+
+export async function setAllowWatch(allowWatch: boolean): Promise<void> {
+  if (data) set({ ...data, allowWatch });
+  await api("/settings", { allowWatch }).catch(() => undefined);
+  await reloadFriends();
+}
+
+export interface WatchTarget {
+  userId: string;
+  displayName: string;
+}
+const WATCH_KEY = "pendingWatch";
+/** ホーム以外の画面から「プレイを見る」を押したとき。ホームへ移ってから開く。 */
+export function watchFromHome(target: WatchTarget): void {
+  window.sessionStorage.setItem(WATCH_KEY, JSON.stringify(target));
+  window.location.assign("/");
+}
+export function takePendingWatch(): WatchTarget | null {
+  const raw = window.sessionStorage.getItem(WATCH_KEY);
+  window.sessionStorage.removeItem(WATCH_KEY);
+  return raw ? (JSON.parse(raw) as WatchTarget) : null;
 }
 
 /** 読み取った文字からフレンドコードを取り出す(招待リンクか、コードそのもの)。 */

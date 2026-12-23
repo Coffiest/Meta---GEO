@@ -45,6 +45,7 @@ import { computeRevealedSeats, SHOWDOWN_REVEAL_STEP_MS, showdownOrder } from "./
 import { HandActionClock } from "./actionClock.js";
 import { forgetPhaseScope, recordPhase, type ProgressPhase } from "./diagnostics.js";
 import { activeGames } from "./activeGames.js";
+import { friendWatch } from "./friendWatch.js";
 import { touchSeated } from "./presence.js";
 import { liveStatus } from "./liveStatus.js";
 
@@ -695,6 +696,40 @@ export class MttSession implements GameSession {
     }
   }
 
+  // ---- フレンドの「プレイを見る」(friendWatch.ts)------------------------------------------------
+
+  watchRoom(targetId: string): string | null {
+    const human = this.humans.get(targetId);
+    if (!this.started || this.finished || !human || human.done || human.left || human.currentTableId === null) return null;
+    return this.tableRoom(human.currentTableId);
+  }
+
+  blocksWatching(viewerId: string): boolean {
+    const human = this.humans.get(viewerId);
+    if (!human || this.finished) return false;
+    // 飛んだあとも、リエントリーできる間は見せない。
+    return !(human.done || human.left) || !this.registrationClosed;
+  }
+
+  syncWatcher(socket: Socket, targetId: string): void {
+    const tableId = this.humans.get(targetId)?.currentTableId ?? null;
+    if (tableId === null || !this.mtt) return;
+    this.emitPlayersForTable(tableId);
+    socket.emit("levelUp", { level: this.mtt.getCurrentLevel(), endsAt: this.levelEndsAt });
+    this.broadcastTournamentInfo();
+    const rt = this.runtimes.get(tableId);
+    const seatIndex = this.seatIndexOf(targetId);
+    if (!rt?.hand || rt.hand.isHandComplete() || seatIndex === null) return;
+    const state = rt.hand.getPublicState();
+    socket.emit("state", state);
+    if (state.seats.some((s) => s.seatIndex === seatIndex)) {
+      socket.emit("yourCards", { seatIndex, cards: rt.hand.getSeatHoleCards(seatIndex).map(cardToString) });
+    }
+    if (rt.lastTurn && rt.lastTurn.endsAt > Date.now() && rt.hand.getActingSeatIndex() === rt.lastTurn.seatIndex) {
+      socket.emit("turnTimer", rt.lastTurn);
+    }
+  }
+
   // --- テーブル/席のヘルパー ---
 
   private seatIndexOf(userId: string): number | null {
@@ -718,6 +753,7 @@ export class MttSession implements GameSession {
           human.currentTableId = tableId;
           if (human.socket) void human.socket.join(this.tableRoom(tableId));
           this.emitPlayersForTable(tableId);
+          friendWatch.move(human.userId, this.tableRoom(tableId));
           if (wasMoved) {
             human.socket?.emit("tableNotice", { kind: "moved", message: "テーブルが移動しました" });
           }
@@ -1776,12 +1812,14 @@ export class MttSession implements GameSession {
     const rt = this.runtimes.get(tableId);
     if (!rt?.hand) return;
     for (const human of this.humans.values()) {
-      if (human.currentTableId !== tableId || !human.socket) continue;
+      if (human.currentTableId !== tableId) continue;
       const seatIndex = this.seatIndexOf(human.userId);
       if (seatIndex === null) continue;
       // リエントリ時の「元席」希望に使うため、直近の着席位置を記録しておく。
       this.lastSeatByUser.set(human.userId, { tableId, seatIndex });
-      human.socket.emit("yourCards", { seatIndex, cards: rt.hand.getSeatHoleCards(seatIndex).map(cardToString) });
+      const payload = { seatIndex, cards: rt.hand.getSeatHoleCards(seatIndex).map(cardToString) };
+      human.socket?.emit("yourCards", payload);
+      friendWatch.sendCards(human.userId, payload);
     }
   }
 
