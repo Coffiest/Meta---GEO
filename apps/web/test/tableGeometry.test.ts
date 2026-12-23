@@ -3,6 +3,7 @@ import {
   centerRects,
   DEALER_BUTTON_SIZE,
   DESIGN_HEIGHT,
+  MIN_DESIGN_HEIGHT,
   DESIGN_WIDTH,
   designHeightFor,
   distanceToRect,
@@ -12,16 +13,16 @@ import {
 
 /**
  * 3D の卓の投影。DOM の席・ボード・ポット・ディーラーボタンは、3D と同じカメラで基準点を投影した位置に置く。
- * 設計枠の高さは端末の縦横比で変わる(597〜860)。どの高さでも卓が枠に収まり、席が重ならないことを確かめる。
+ * 設計枠の高さは端末の縦横比で変わる(604〜860)。どの高さでも卓が枠に収まり、席が重ならないことを確かめる。
  */
 const HEIGHTS = [597, 680, 760, 860];
 
 describe("designHeightFor", () => {
-  it("縦長の画面ほど枠を高くする(597〜860、10px 刻み)", () => {
-    expect(designHeightFor(386, 520)).toBe(600);
+  it("縦長の画面ほど枠を高くする(604〜860、10px 刻み)", () => {
+    expect(designHeightFor(386, 520)).toBe(MIN_DESIGN_HEIGHT);
     expect(designHeightFor(386, 620)).toBe(720);
     expect(designHeightFor(386, 2000)).toBe(860);
-    expect(designHeightFor(800, 500)).toBe(DESIGN_HEIGHT);
+    expect(designHeightFor(800, 500)).toBe(MIN_DESIGN_HEIGHT);
   });
 });
 

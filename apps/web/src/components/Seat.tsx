@@ -268,14 +268,17 @@ export function Seat({
           initial={{ opacity: 0, scale: 1.12 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={SPRING_SNAPPY}
-          className="pointer-events-none absolute -inset-x-2.5 -inset-y-2 z-[35] rounded-2xl border-4"
+          className="pointer-events-none absolute -inset-y-1 z-[35] rounded-2xl border-4"
           style={{
+            // 幅は席の表示の上限+2px。これより広げるとディーラーボタンに届く(`SEAT_BOX.reviewFrame`)。
+            left: `calc(50% - ${SEAT_BOX.maxWidth / 2 + 2}px)`,
+            right: `calc(50% - ${SEAT_BOX.maxWidth / 2 + 2}px)`,
             borderColor: focusColor(focus.classification),
             boxShadow: `inset 0 0 0 1.5px rgb(var(--n-11) / 0.85), 0 0 0 1.5px rgb(var(--n-11) / 0.85), 0 0 18px 4px ${focusColor(focus.classification)}, 0 0 44px 10px ${focusColor(focus.classification)}`,
           }}
         >
           {focus.classification && (
-            <span className="absolute -right-4 -top-4 rounded-full shadow-e3 ring-2 ring-n-11">
+            <span className="absolute -right-2 -top-4 rounded-full shadow-e3 ring-2 ring-n-11">
               <ClassificationBadge classification={focus.classification as Classification} size={32} />
             </span>
           )}

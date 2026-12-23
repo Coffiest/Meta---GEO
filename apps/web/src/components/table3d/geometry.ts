@@ -19,7 +19,7 @@ export const DESIGN_WIDTH = 448;
 /** 基準の高さ(2D の卓画像と同じ 3:4)。3D の卓はこれ以上の高さで描く。 */
 export const DESIGN_HEIGHT = 597;
 /** 3D の卓の設計枠の高さの範囲。縦長すぎる画面では、これ以上は卓を伸ばさない(上下に余白が残る)。 */
-export const MIN_DESIGN_HEIGHT = 597;
+export const MIN_DESIGN_HEIGHT = 604;
 export const MAX_DESIGN_HEIGHT = 860;
 /** 8人卓は席が多いので、これより低い枠ではディーラーボタンを置く場所が残らない。低い画面では枠ごと縮める。 */
 export const MIN_DESIGN_HEIGHT_8 = 680;
@@ -241,9 +241,12 @@ export const SEAT_BOX = {
   gap: 4,
   /** 勝率の札(名札の横)が張り出す幅。 */
   equity: 50,
-  /** 自分の席(下端に付ける)の高さの上限と、左右の補助ボタンが張り出す幅。 */
+  /** 自分の席(下端に付ける)の高さの上限。左のタイムバンクのボタンは言葉によって長さが違うので、左端まで空ける。 */
   heroHeight: 236,
-  heroAside: 100,
+  /** 棋譜解析で、評価の枠の右上の角に付くバッジが、席の右へ張り出す幅。 */
+  reviewBadge: 24,
+  /** 棋譜解析の評価の枠が、席の上下へ張り出す幅(左右はこの半分)。 */
+  reviewFrame: 6,
 } as const;
 const OPPONENT_HEIGHT = SEAT_BOX.cards + SEAT_BOX.plate + SEAT_BOX.badge + SEAT_BOX.gap * 2;
 /** 手番の席は少し大きく描く(Seat.tsx の scale)。 */
@@ -274,18 +277,21 @@ export function seatRects(slot: number, p: ScreenPoint, height: number): Rect[] 
     const cx = DESIGN_WIDTH / 2;
     const half = (SEAT_BOX.maxWidth / 2) * ACTING_SCALE;
     return [
-      { left: cx - half, right: cx + half, top: height - SEAT_BOX.heroHeight, bottom: height },
-      { left: cx - half - SEAT_BOX.heroAside, right: cx + half + SEAT_BOX.equity, top: height - 126, bottom: height - 32 },
+      // 右側は、棋譜解析の枠の角に付く評価バッジの分だけ広くとる(降りて手札が無いと、枠の角が下がる)。
+      { left: cx - half - SEAT_BOX.reviewFrame / 2, right: cx + half + SEAT_BOX.reviewBadge, top: height - SEAT_BOX.heroHeight, bottom: height },
+      { left: 0, right: cx + half + SEAT_BOX.equity, top: height - 126, bottom: height - 32 },
     ];
   }
   const { x, y, scale: k } = seatPlacement(p);
   const half = (SEAT_BOX.maxWidth / 2) * ACTING_SCALE * k;
   const h = (OPPONENT_HEIGHT / 2) * k;
+  const f = SEAT_BOX.reviewFrame * k;
   const plateY = y + (-OPPONENT_HEIGHT / 2 + SEAT_BOX.cards + SEAT_BOX.gap + SEAT_BOX.plate / 2) * k;
   const reach = half + SEAT_BOX.equity * k;
   const left = equityOnLeft(p);
   return [
-    { left: x - half, right: x + half, top: y - h, bottom: y + h + 2 },
+    { left: x - half - f / 2, right: x + half + f / 2, top: y - h - f, bottom: y + h + f },
+    { left: x + half - 24 * k, right: x + half + SEAT_BOX.reviewBadge * k, top: y - h - 34 * k, bottom: y - h + 24 * k },
     { left: left ? x - reach : x, right: left ? x : x + reach, top: plateY - 22, bottom: plateY + 22 },
   ];
 }
