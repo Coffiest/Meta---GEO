@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { DecisionInfoRow } from "@/components/review/DecisionInfoRow";
 import { PowerNumberTable } from "@/components/review/PowerNumberTable";
 import { GtowRangeTable } from "@/components/review/GtowRangeTable";
+import { GeoRange } from "@/components/review/GeoPopulation";
 import { TermSegments, TermText } from "@/components/review/TermText";
 import { splitTermsMany } from "@/lib/reviewGlossary";
 import { REVIEW_KNOWLEDGE } from "@/data/reviewKnowledge";
@@ -59,6 +60,9 @@ const GRADE_SENTENCE: Record<Classification, string> = {
  *   1. 上: 評価のバッジ + その手の表記(`UTG bet 33%` / `BB x/r` …)+「○○手です」(+ GTOのEV損)
  *   2. 下: 解説役「バリィ」の台詞(吹き出し)。タップで詳しい話が開く
  *   3. その下: 情報(`Flop · ES 40BB · Pot 6.5BB`。ES = エフェクティブスタック)
+ *
+ * カードの高さは固定なので、長い話とレンジ表(GTO・GEO 解)はカードの中に出さない。「詳しく見る」「レンジを見る」のボタンから
+ * 全画面のシートで開く(オーナー指示)。
  *
  * バッジはサーバーが決めた格付け(プリフロップはGTOのEV損、ポストフロップはNotionの評価)。
  * 台詞はオーナーの知識から局面の条件に当たったものを1件引く。評価が付いた理由の解説が
@@ -145,12 +149,14 @@ export function DecisionHeadline({
     if (c === "artistic" && !strategyDecided) return undefined;
     return preflop ?? knowledge ?? articleNote;
   })();
-  // GTO Wizard の解で判定したプリフロップは、そのレンジの 13×13 の表を「詳しく見る」に出す(オーナー指示)。
-  const gtowTable =
-    decision.gtowScene && note && !note.extra ? (
-      <GtowRangeTable scene={decision.gtowScene} stack={decision.gtowStack ?? 70} hand={handLabel(context?.heroHoleCards ?? []) ?? undefined} />
-    ) : undefined;
-  const points = note && "points" in note ? note.points : undefined;
+  // GTO Wizard の解で判定したプリフロップは、そのレンジの 13×13 の表を「詳しく見る」にも「レンジを見る」にも出す(オーナー指示)。
+  const gtowTable = decision.gtowScene ? (
+    <GtowRangeTable scene={decision.gtowScene} stack={decision.gtowStack ?? 70} hand={handLabel(context?.heroHoleCards ?? []) ?? undefined} />
+  ) : undefined;
+  const [sheet, setSheet] = useState<"detail" | "range" | null>(null);
+  const points = note?.points;
+  const hasDetail = !!points?.length || !!(note?.title && note.body) || !!note?.extra;
+  const hasRange = !!gtowTable || !!decision.geo;
   const meta = c ? CLASSIFICATION_META[c] : null;
   // GTOのEV損は、バッジの根拠(プリフロップ=GTO / ポストフロップ=Notion)に関わらず出す。
   // 「GTO」と明記して、バッジと数字の根拠の違いが読めるようにする。
@@ -206,16 +212,10 @@ export function DecisionHeadline({
 
       {/* その下: バリィの解説 */}
       <div className="mt-2.5">
-        <KnowledgeBody
-          summary={line}
-          points={points}
-          title={note?.title}
-          body={note?.body}
-          sourceUrl={note && "sourceUrl" in note ? note.sourceUrl : undefined}
-          extra={note?.extra ?? gtowTable}
-          // 開いて出るのがレンジ表だけ(要点・本文が無い)なら、初めて見る人にも何が開くか伝わるよう
-          // 「詳しく見る」ではなく「レンジを見る」にする(オーナー指摘)。
-          expandLabel={!points?.length && !(note?.title && note?.body) && !note?.extra && gtowTable ? "レンジを見る" : undefined}
+        <SpeakerBubble
+          text={line}
+          onDetail={hasDetail ? () => setSheet("detail") : undefined}
+          onRange={hasRange ? () => setSheet("range") : undefined}
         />
       </div>
       {gtoLabelOf ? (
@@ -223,6 +223,22 @@ export function DecisionHeadline({
       ) : (
         info && <p className="mt-2 text-[11px] font-semibold tabular-nums text-fg-3">{info}</p>
       )}
+
+      <ReviewSheet open={sheet === "detail"} onClose={() => setSheet(null)} title={note?.title ?? "解説"}>
+        <DetailContent
+          summary={line}
+          points={points}
+          body={note?.body}
+          sourceUrl={note?.sourceUrl}
+          extra={note?.extra ?? gtowTable}
+        />
+      </ReviewSheet>
+      <ReviewSheet open={sheet === "range"} onClose={() => setSheet(null)} title={`${notation} のレンジ`}>
+        <div className="space-y-6">
+          {gtowTable}
+          {decision.geo && <GeoRange geo={decision.geo} street={decision.street} />}
+        </div>
+      </ReviewSheet>
     </div>
   );
 }
@@ -326,37 +342,21 @@ function ArtisticPop({ color, children }: { color: string; children: React.React
 /**
  * 解説役「バリィ」と、その吹き出し。
  *
- * バリィが左に立ち、吹き出しのしっぽがバリィの頭の横を指す。吹き出しの中は台詞(summary)だけを
- * 常時出し、要点の表(サイズ・バリュー・ブラフ…)と詳しい話(title/body/出典)は「詳しく見る」で
- * 同じ吹き出しの中に開く(要点を常時出すと吹き出しが伸び、その分だけ卓が小さくなっていた。オーナー指摘)。
+ * バリィが左に立ち、吹き出しのしっぽがバリィの頭の横を指す。吹き出しの中は台詞と、全画面で開く
+ * 「詳しく見る」「レンジを見る」のボタンだけ(要点を常時出すと吹き出しが伸び、その分だけ卓が小さくなっていた。オーナー指摘)。
  * 話し手が未設定(`REVIEW_SPEAKER` が null)なら、情報アイコンだけの吹き出しになる。
  */
-function KnowledgeBody({
-  summary,
-  points,
-  title,
-  body,
-  sourceUrl,
-  extra,
-  expandLabel,
+function SpeakerBubble({
+  text,
+  onDetail,
+  onRange,
 }: {
-  summary: string;
-  extra?: ReactNode;
-  /** 要点(ノートの打ち方の表)。「詳しく見る」で開いたときに出す。 */
-  points?: { label: string; text: string }[] | undefined;
-  title?: string | undefined;
-  body?: string | undefined;
-  sourceUrl?: string | undefined;
-  /** 開く操作の文言(既定「詳しく見る」)。開く中身がレンジ表だけのときは「レンジを見る」など。 */
-  expandLabel?: string | undefined;
+  text: string;
+  onDetail: (() => void) | undefined;
+  onRange: (() => void) | undefined;
 }) {
-  const [open, setOpen] = useState(false);
   const voice = useSpeaker();
   const speaker = voice.speaker;
-  summary = voice.say(summary);
-  const hasPoints = !!points && points.length > 0;
-  const hasBody = !!(title && body);
-  const expandable = hasPoints || hasBody || !!extra;
   return (
     <div className="flex items-start gap-2.5">
       {speaker && (
@@ -370,28 +370,20 @@ function KnowledgeBody({
         />
       )}
       <div className="relative min-w-0 flex-1">
-        <div className="rounded-2xl border border-line bg-surface-2">
-          <button
-            type="button"
-            onClick={() => expandable && setOpen(true)}
-            aria-haspopup={expandable ? "dialog" : undefined}
-            // disabled にはしない(disabled のボタンの中では用語のタップも届かなくなる)。
-            aria-disabled={!expandable}
-            className={`flex w-full items-start gap-2 px-3 py-2 text-left ${expandable ? "pressable" : "cursor-default"}`}
-          >
+        <div className="rounded-2xl border border-line bg-surface-2 px-3 py-2">
+          <div className="flex items-start gap-2">
             {!speaker && <Icon name="info" className="mt-[2px] h-3.5 w-3.5 shrink-0 text-accent" />}
-            <span className="min-w-0 flex-1">
-              {speaker && <span className="mb-0.5 block text-[10px] font-black text-accent">{speaker.name}</span>}
-              <span className="block text-[12px] font-semibold leading-[1.6] text-fg"><TermText text={summary} /></span>
-              {/* 文字色だけより、タップできる小さなボタンに見えるよう背景付きのチップにする(初めて使う人にも分かるように。オーナー指摘)。 */}
-              {expandable && (
-                <span className="mt-1.5 inline-flex items-center gap-0.5 rounded-full bg-accent/15 py-0.5 pl-2 pr-1.5 text-[10px] font-bold text-accent">
-                  {expandLabel ?? "詳しく見る"}
-                  <Icon name="chevron-right" className="h-2.5 w-2.5 shrink-0" />
-                </span>
-              )}
-            </span>
-          </button>
+            <div className="min-w-0 flex-1">
+              {speaker && <p className="mb-0.5 text-[10px] font-black text-accent">{speaker.name}</p>}
+              <p className="text-[12px] font-semibold leading-[1.6] text-fg"><TermText text={voice.say(text)} /></p>
+            </div>
+          </div>
+          {(onDetail || onRange) && (
+            <div className="mt-2 flex gap-2">
+              {onDetail && <SheetButton icon="info" label="詳しく見る" onClick={onDetail} />}
+              {onRange && <SheetButton icon="table" label="レンジを見る" onClick={onRange} />}
+            </div>
+          )}
         </div>
         {speaker && (
           // しっぽ: 吹き出しと同じ面の小さな正方形を45度回し、外側の2辺にだけ罫を引く。
@@ -402,62 +394,86 @@ function KnowledgeBody({
           />
         )}
       </div>
-      <KnowledgeSheet
-        open={open && expandable}
-        onClose={() => setOpen(false)}
-        summary={summary}
-        points={hasPoints ? points : undefined}
-        title={title}
-        body={hasBody ? body : undefined}
-        sourceUrl={sourceUrl}
-        extra={extra}
-      />
     </div>
   );
 }
 
-/**
- * 「詳しく見る」の中身。卓が隠れてよいので、画面のほぼ全体を使って読みやすい大きさで出す(オーナー指示)。
- * 解析の画面はスプリングで動くモーダルの中にあり、その中の `fixed` は親の transform に閉じ込められるため、
- * body 直下へポータルで出す。下から出るシート(SPRING_SHEET)で、背景のタップか「閉じる」で閉じる。
- */
-function KnowledgeSheet({
-  open,
-  onClose,
+/** 全画面のシートを開くボタン。見た目は小さくし、押せる範囲は上下に広げる。 */
+function SheetButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      className="pressable relative flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent/15 px-2 text-[13px] font-black text-accent ring-1 ring-inset ring-accent/40 before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+    >
+      <Icon name={icon} className="h-3.5 w-3.5 shrink-0" />
+      {label}
+    </button>
+  );
+}
+
+/** 「詳しく見る」の中身: 台詞 → 要点 → 図 → 本文 → 出典。 */
+function DetailContent({
   summary,
-  points,
-  title,
-  body,
+  points = [],
+  body = "",
   sourceUrl,
   extra,
 }: {
-  extra?: ReactNode;
-  open: boolean;
-  onClose: () => void;
   summary: string;
   points?: { label: string; text: string }[] | undefined;
-  title?: string | undefined;
   body?: string | undefined;
   sourceUrl?: string | undefined;
+  extra?: ReactNode;
 }) {
+  const { say } = useSpeaker();
+  // 画面の並び(台詞 → 要点 → 本文)の順に分ける。同じ用語は最初の1回だけ下線を引く。
+  const segs = splitTermsMany([say(summary), ...points.map((p) => say(p.text)), body ? say(body) : ""]);
+  return (
+    <>
+      <p className="text-[15px] font-bold leading-[1.75] text-fg"><TermSegments segments={segs[0]!} /></p>
+      {points.length > 0 && (
+        <div className="mt-4 space-y-2 rounded-2xl bg-surface-2 p-3.5">
+          {points.map((p, i) => (
+            <div key={p.label} className="flex gap-3 text-[14px] leading-[1.7]">
+              <span className="w-[5em] shrink-0 font-black text-fg-2">{p.label}</span>
+              <span className="min-w-0 flex-1 text-fg-2"><TermSegments segments={segs[i + 1] ?? []} /></span>
+            </div>
+          ))}
+        </div>
+      )}
+      {extra && <div className="mt-4">{extra}</div>}
+      {body && (
+        // オーナーの文章は改行も含めてそのまま出す(整形しない)。
+        <p className="mt-4 whitespace-pre-wrap text-[14px] leading-[1.85] text-fg-2"><TermSegments segments={segs[segs.length - 1]!} /></p>
+      )}
+      {sourceUrl && (
+        <a href={sourceUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-1 text-[12px] font-bold text-accent">
+          出典
+          <Icon name="chevron-right" className="h-3 w-3 shrink-0" />
+        </a>
+      )}
+    </>
+  );
+}
+
+/**
+ * 「詳しく見る」「レンジを見る」の全画面のシート。卓が隠れてよいので、画面のほぼ全体を使って読みやすい大きさで出す(オーナー指示)。
+ * 解析の画面はスプリングで動くモーダルの中にあり、その中の `fixed` は親の transform に閉じ込められるため、
+ * body 直下へポータルで出す。下から出るシート(SPRING_SHEET)で、背景のタップか「閉じる」で閉じる。
+ */
+function ReviewSheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const voice = useSpeaker();
-  if (!mounted) return null;
   const speaker = voice.speaker;
-  const say = voice.say;
-  // 台詞・要点・本文で、同じ用語は最初の1回だけ下線を引く。
-  const pointTexts = (points ?? []).map((p) => say(p.text));
-  // 画面の並び(台詞 → 要点 → 本文)の順に分ける。
-  const segs = splitTermsMany([summary, ...pointTexts, body ? say(body) : ""]);
-  const summarySeg = segs[0]!;
-  const pointSegs = segs.slice(1, 1 + pointTexts.length);
-  const bodySeg = segs[segs.length - 1]!;
+  if (!mounted) return null;
   return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
-          key="knowledge-sheet"
+          key="review-sheet"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -468,7 +484,7 @@ function KnowledgeSheet({
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={title ?? "解説"}
+            aria-label={title}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
@@ -488,41 +504,13 @@ function KnowledgeSheet({
               )}
               <div className="min-w-0 flex-1">
                 {speaker && <p className="text-[11px] font-black text-accent">{speaker.name}</p>}
-                <h2 className="text-[16px] font-black leading-snug tracking-tight text-fg">{title ?? "解説"}</h2>
+                <h2 className="text-[16px] font-black leading-snug tracking-tight text-fg">{title}</h2>
               </div>
               <button type="button" onClick={onClose} className="pressable shrink-0 rounded-full bg-surface-3 px-3 py-1.5 text-[12px] font-bold text-fg">
                 閉じる
               </button>
             </div>
-            <div className="safe-area-bottom flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-4">
-              <p className="text-[15px] font-bold leading-[1.75] text-fg"><TermSegments segments={summarySeg} /></p>
-              {points && (
-                <div className="mt-4 space-y-2 rounded-2xl bg-surface-2 p-3.5">
-                  {points.map((p, i) => (
-                    <div key={p.label} className="flex gap-3 text-[14px] leading-[1.7]">
-                      <span className="w-[5em] shrink-0 font-black text-fg-2">{p.label}</span>
-                      <span className="min-w-0 flex-1 text-fg-2"><TermSegments segments={pointSegs[i] ?? []} /></span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {extra && <div className="mt-4">{extra}</div>}
-              {body && (
-                // オーナーの文章は改行も含めてそのまま出す(整形しない)。
-                <p className="mt-4 whitespace-pre-wrap text-[14px] leading-[1.85] text-fg-2"><TermSegments segments={bodySeg} /></p>
-              )}
-              {sourceUrl && (
-                <a
-                  href={sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-5 inline-flex items-center gap-1 text-[12px] font-bold text-accent"
-                >
-                  出典
-                  <Icon name="chevron-right" className="h-3 w-3 shrink-0" />
-                </a>
-              )}
-            </div>
+            <div className="safe-area-bottom flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-4">{children}</div>
           </motion.div>
         </motion.div>
       )}

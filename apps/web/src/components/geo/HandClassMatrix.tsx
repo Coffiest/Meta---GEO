@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SPRING_MOVE, SPRING_SNAPPY } from "@/lib/motion";
 import { mergeOpenRaiseByBucket, OPEN_RAISE_BUCKET, type HandClassCell, type HandClassMatrixResult } from "@/lib/geoApi";
@@ -85,15 +85,21 @@ export function HandClassMatrix({
   matrix,
   bucketLabels,
   mergeOpenRaise = false,
+  showCount = true,
   onHoverCell,
 }: {
   matrix: HandClassMatrixResult;
   bucketLabels: Record<string, string>;
   /** プリフロップのみtrue: raise2-5/raise5+/allInを表示上「Open Raise」1つへ統合する。 */
   mergeOpenRaise?: boolean;
+  /** 件数を出すか。GTO の解は頻度だけで件数が無いので false にする(実測の件数に見えてしまう)。 */
+  showCount?: boolean;
   onHoverCell?: (cell: HandClassCell | null) => void;
 }) {
   const [hover, setHover] = useState<HoverState | null>(null);
+  // タップでは click の前後に擬似の mouseenter / mouseleave が来て、出した内訳を同じタップが消してしまう。
+  // かざす操作は本物のマウスだけに効かせ、タップは「押す前に出ていたか」で開閉を決める。
+  const openBeforePress = useRef(false);
 
   function showCell(cell: DisplayCell, rawCell: HandClassCell, target: HTMLElement) {
     const rect = target.getBoundingClientRect();
@@ -139,15 +145,16 @@ export function HandClassMatrix({
               <button
                 key={`${r}-${c}`}
                 style={{ background: cellGradient(displayCell) }}
-                onMouseEnter={(e) => showCell(displayCell, cell, e.currentTarget)}
+                onPointerEnter={(e) => e.pointerType === "mouse" && showCell(displayCell, cell, e.currentTarget)}
                 onFocus={(e) => showCell(displayCell, cell, e.currentTarget)}
-                onClick={(e) => (isHovered ? hideCell() : showCell(displayCell, cell, e.currentTarget))}
-                onMouseLeave={hideCell}
+                onPointerDown={() => (openBeforePress.current = isHovered)}
+                onClick={(e) => (openBeforePress.current ? hideCell() : showCell(displayCell, cell, e.currentTarget))}
+                onPointerLeave={(e) => e.pointerType === "mouse" && hideCell()}
                 onBlur={hideCell}
                 className={`pressable aspect-square flex flex-col items-center justify-center text-[8px] sm:text-[9px] lg:text-[11px] font-bold text-white transition-all duration-150 focus:outline-none hover:z-10 hover:scale-110 hover:ring-1 hover:ring-white lg:hover:scale-100 lg:hover:ring-2 ${
                   isHovered ? "z-10 scale-110 ring-1 ring-white" : ""
                 }`}
-                title={`${cell.label}: ${cell.count} サンプル`}
+                title={showCount ? `${cell.label}: ${cell.count} サンプル` : cell.label}
               >
                 {/* セルは複数のアクション色が横に並ぶ帯なので、文字の下だけ色を選ぶことができない。
                     代わりに暗いハローを敷いて、どの帯の上でも白文字が読めるようにする。 */}
@@ -183,7 +190,7 @@ export function HandClassMatrix({
           >
             <div className="flex items-center justify-between mb-2">
               <span className="text-lg font-black text-fg">{hover.cell.label}</span>
-              <span className="text-[10px] text-fg-3 tabular-nums">{hover.cell.count}件</span>
+              {showCount && <span className="text-[10px] text-fg-3 tabular-nums">{hover.cell.count}件</span>}
             </div>
             <div className="space-y-1.5">
               {orderedBucketEntries(hover.cell)

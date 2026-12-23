@@ -6,8 +6,10 @@
 const RANKS = "23456789TJQKA";
 const SUIT_CHAR: Record<string, string> = { s: "s", h: "h", d: "d", c: "c" };
 
+/** 記録の 10 は "10c"(エンジンの `cardToString`)。解説の側の "Tc" も同じに読む。 */
 function rankOf(card: string): number {
-  return RANKS.indexOf(card[0]!.toUpperCase()) + 2;
+  const rank = card.slice(0, -1).toUpperCase();
+  return RANKS.indexOf(rank === "10" ? "T" : rank) + 2;
 }
 
 /** "Kd","4s" → "K4o"。読めなければ null。 */

@@ -6,6 +6,12 @@ import type { ReviewedDecision } from "../src/lib/reviewApi";
 
 describe("手札の分類(用語集の言い方)", () => {
   const cat = (a: string, b: string) => handCategory([a, b]);
+  it("記録の 10 は \"10c\" で来る(\"Tc\" と同じに読む)", () => {
+    expect(handLabel(["10c", "6c"])).toBe("T6s");
+    expect(handLabel(["Ah", "10d"])).toBe("ATo");
+    expect(handLabel(["10s", "10h"])).toBe("TT");
+    expect(handLabel(["Tc", "6c"])).toBe("T6s");
+  });
   it("ハイ+ローのオフスート / ギャッパー / スーテッドエース", () => {
     expect(handLabel(["Kd", "4s"])).toBe("K4o");
     expect(cat("Kd", "4s")).toBe("ハイ+ローのオフスート");

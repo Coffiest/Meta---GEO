@@ -93,7 +93,7 @@ export function GtowRangeTable({ scene, stack = 70, hand }: { scene: string; sta
   return (
     <div>
       <p className="mb-1.5 text-[11px] font-bold text-fg-2">{gtowSceneTitle(scene)}(GTO・{stack}bb)</p>
-      <HandClassMatrix matrix={matrix} bucketLabels={labels} />
+      <HandClassMatrix matrix={matrix} bucketLabels={labels} showCount={false} />
       {hand && mine && (
         <p className="mt-1.5 text-[11px] font-semibold tabular-nums text-fg-2">
           {hand}:{[
