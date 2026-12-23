@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { DecisionInfoRow } from "@/components/review/DecisionInfoRow";
 import { PowerNumberTable } from "@/components/review/PowerNumberTable";
-import { GtowRangeTable } from "@/components/review/GtowRangeTable";
+import { GtowRangeTable, SqueezeRangeTable } from "@/components/review/GtowRangeTable";
 import { GeoRange } from "@/components/review/GeoPopulation";
 import { TermSegments, TermText } from "@/components/review/TermText";
 import { splitTermsMany } from "@/lib/reviewGlossary";
@@ -87,6 +87,8 @@ export function DecisionHeadline({
   // GTO Wizard の解で判定したプリフロップは、そのレンジの 13×13 の表を「詳しく見る」にも「レンジを見る」にも出す(オーナー指示)。
   const gtowTable = decision.gtowScene ? (
     <GtowRangeTable scene={decision.gtowScene} stack={decision.gtowStack ?? 70} hand={heroHand} mineName={mineName} />
+  ) : decision.squeezeRange ? (
+    <SqueezeRangeTable range={decision.squeezeRange} hand={heroHand} mineName={mineName} />
   ) : undefined;
   const [sheet, setSheet] = useState<"detail" | "range" | null>(null);
   const points = note?.points;

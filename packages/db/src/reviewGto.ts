@@ -386,34 +386,80 @@ export function squeezeFacts(params: {
   handClass: string;
   effStackBb: number;
 }): { inTopHalf: boolean; inCallRange: boolean } | null {
-  if (!eqMatrixAvailable()) return null;
-  const band = bandOfStack(params.effStackBb);
-  const openPos = PREFLOP_BANDS[band]?.[params.openerPos];
   const h = EV_IDX[params.handClass];
-  if (!openPos?.raise || h === undefined) return null;
-  const openArr = expandTo169(openPos.raise);
+  const open = openerTopHalf(params.openerPos, params.effStackBb);
+  if (!open || h === undefined) return null;
+  return { inTopHalf: eqVsRange(h, open.range) >= open.cut, inCallRange: isCallHand(params) };
+}
+
+/** オープナーのレンジと、その上位半分(コンボ数)の境目の勝率。自分の手がそれ以上なら上位半分(レンジ外の手でも強ければ入る)。 */
+function openerTopHalf(openerPos: string, effStackBb: number): { range: number[]; cut: number } | null {
+  if (!eqMatrixAvailable()) return null;
+  const openPos = PREFLOP_BANDS[bandOfStack(effStackBb)]?.[openerPos];
+  if (!openPos?.raise) return null;
+  const range = expandTo169(openPos.raise);
   const members: { i: number; eq: number }[] = [];
-  for (let i = 0; i < EV_N; i++) if (openArr[i]! > 0) members.push({ i, eq: eqVsRange(i, openArr) });
+  for (let i = 0; i < EV_N; i++) if (range[i]! > 0) members.push({ i, eq: eqVsRange(i, range) });
   if (members.length === 0) return null;
   members.sort((a, b) => b.eq - a.eq);
-  const half = rangeMass(openArr) / 2;
-  const heroEq = eqVsRange(h, openArr);
-  // 上位半分の境目の勝率。自分の手がそれ以上なら上位半分(オープンレンジ外の手でも強ければ入る)。
+  const half = rangeMass(range) / 2;
   let acc = 0;
-  let cut = members[members.length - 1]!.eq;
   for (const m of members) {
     acc += EV_P[m.i]!;
-    if (acc >= half) {
-      cut = m.eq;
-      break;
-    }
+    if (acc >= half) return { range, cut: m.eq };
   }
-  const def = defenseGtoActions({
-    openerPos: params.openerPos,
-    heroPos: params.heroPos,
-    handClass: params.handClass,
-    effStackBb: params.effStackBb,
-  });
-  const top = def?.reduce((a, b) => (b.frequency > a.frequency ? b : a));
-  return { inTopHalf: heroEq >= cut, inCallRange: top?.bucket === "call" };
+  return { range, cut: members[members.length - 1]!.eq };
+}
+
+function isCallHand(params: { openerPos: string; heroPos: string; handClass: string; effStackBb: number }): boolean {
+  const def = defenseGtoActions(params);
+  return def?.reduce((a, b) => (b.frequency > a.frequency ? b : a)).bucket === "call";
+}
+
+/** スクイーズの場面のレンジ表。どれも 169 文字(行 = 1枚目、AA から 22 まで)。 */
+export interface SqueezeRange {
+  openerPos: string;
+  callerPos: string;
+  heroPos: string;
+  /** 自分: s = スクイーズ / b = ブロッカーのスクイーズもできる手(A5s・A4s) / c = コール / f = フォールド。 */
+  hero: string;
+  /** オープナー: 2 = レンジの上位半分 / 1 = 下位半分 / 0 = レンジに無い。 */
+  opener: string;
+  /** コーラー: コールする頻度を 0〜9 で。オープンへの対応の表が無ければ null。 */
+  caller: string | null;
+}
+
+const squeezeRangeCache = new Map<string, SqueezeRange | null>();
+
+/**
+ * スクイーズの場面のレンジ表(オーナー指示 2026-12-23)。スクイーズの頻度の解はデータに無いので、
+ * **判定(`squeezeFacts`)とまったく同じ基準を169通りの手に当てはめて**作る。表と評価が食い違うことはない。
+ */
+export function squeezeRange(params: { openerPos: string; callerPos: string; heroPos: string; effStackBb: number }): SqueezeRange | null {
+  const { openerPos, callerPos, heroPos } = params;
+  const effStackBb = Math.round(params.effStackBb);
+  const key = [openerPos, callerPos, heroPos, effStackBb].join("|");
+  const cached = squeezeRangeCache.get(key);
+  if (cached !== undefined) return cached;
+  const open = openerTopHalf(openerPos, params.effStackBb);
+  let out: SqueezeRange | null = null;
+  if (open) {
+    const strong = EV_LABELS.map((_, i) => eqVsRange(i, open.range) >= open.cut);
+    const callFreq = EV_LABELS.map(
+      (handClass) => defenseGtoActions({ openerPos, heroPos: callerPos, handClass, effStackBb: params.effStackBb })?.find((a) => a.bucket === "call")?.frequency ?? 0,
+    );
+    out = {
+      openerPos,
+      callerPos,
+      heroPos,
+      hero: EV_LABELS.map((handClass, i) =>
+        strong[i] ? "s" : handClass === "A5s" || handClass === "A4s" ? "b" : isCallHand({ openerPos, heroPos, handClass, effStackBb: params.effStackBb }) ? "c" : "f",
+      ).join(""),
+      opener: EV_LABELS.map((_, i) => (open.range[i]! > 0 ? (strong[i] ? "2" : "1") : "0")).join(""),
+      caller: callFreq.some((f) => f > 0) ? callFreq.map((f) => String(Math.min(9, Math.round(f * 9)))).join("") : null,
+    };
+  }
+  if (squeezeRangeCache.size > 500) squeezeRangeCache.clear();
+  squeezeRangeCache.set(key, out);
+  return out;
 }

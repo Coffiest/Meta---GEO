@@ -1,3 +1,4 @@
+import type { SqueezeRange } from "./reviewGto.js";
 import { gtowSceneOf, judgeGtow, type GtowJudgement } from "./gtowPreflop.js";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./client.js";
@@ -239,6 +240,8 @@ export interface ReviewedDecision {
    * `grade` があれば、どの評価よりも優先して格付けを置き換える。文章は画面が id から組み立てる。
    */
   coach?: DecisionCoach | null;
+  /** スクイーズできる場面の、自分・オープナー・コーラーのレンジ表。 */
+  squeezeRange?: SqueezeRange | null;
 }
 
 export interface ReviewResult {

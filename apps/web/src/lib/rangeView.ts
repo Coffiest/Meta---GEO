@@ -195,6 +195,37 @@ export function sceneRange(
   return { pos, what, cells, ...(take ? {} : { dim: HANDS.map((h) => (at(h)?.weight ?? 0) <= 0) }) };
 }
 
+// ---------- スクイーズ(オープン + コールのあと) ----------
+
+/** サーバーが判定と同じ基準で作った表(`packages/db/src/reviewGto.ts` の squeezeRange)を、自分・オープナー・コーラーの表にする。 */
+export function squeezeViews(r: { openerPos: string; callerPos: string; heroPos: string; hero: string; opener: string; caller: string | null }): {
+  mine: RangeView;
+  opponents: RangeView[];
+} {
+  const HERO: Record<string, RangeSeg> = {
+    s: { label: "スクイーズ", color: trainerColor("R"), w: 1 },
+    b: { label: "ブロッカーで可", color: SQUEEZE_BLOCKER, w: 1 },
+    c: { label: "コール", color: trainerColor("C"), w: 1 },
+    f: { label: "フォールド", color: trainerColor("F"), w: 1 },
+  };
+  const OPEN: Record<string, RangeSeg> = {
+    "2": { label: "上位半分", color: trainerColor("R"), w: 1 },
+    "1": { label: "下位半分", color: SQUEEZE_LOWER, w: 1 },
+  };
+  const cells = (s: string, map: Record<string, RangeSeg>) => [...s].map((c) => (map[c] ? [map[c]!] : []));
+  const opponents: RangeView[] = [{ pos: scenePos(r.openerPos), what: "オープンした手", cells: cells(r.opener, OPEN) }];
+  if (r.caller) {
+    opponents.push({
+      pos: scenePos(r.callerPos),
+      what: "オープンにコールした手",
+      cells: [...r.caller].map((c) => (c === "0" ? [] : [{ label: "コール", color: trainerColor("C"), w: Number(c) / 9 }])),
+    });
+  }
+  return { mine: { pos: scenePos(r.heroPos), what: "スクイーズの基準", cells: cells(r.hero, HERO) }, opponents };
+}
+const SQUEEZE_BLOCKER = "#e0a13a";
+const SQUEEZE_LOWER = "#8a4a4a";
+
 // ---------- GEO(実際のプレイの集計) ----------
 
 /** 集計の表。`take` を渡すと、その行動をした手だけを、手の多さ(1コンボあたりの件数)で塗る。 */

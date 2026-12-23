@@ -9,11 +9,22 @@ import {
   sceneRange,
   trainerOpponentRanges,
   trainerOwnRange,
+  squeezeViews,
 } from "@/lib/rangeView";
 import { TRAINER_POSITIONS, type TrainerData } from "@/lib/trainer";
 
 const data = JSON.parse(readFileSync(join(__dirname, "../public/trainer/20.json"), "utf8")) as TrainerData;
 const GTOW = join(__dirname, "../../../packages/engine/data/gtow");
+
+describe("スクイーズの表", () => {
+  it("自分・オープナー・コーラーの表になる", () => {
+    const v = squeezeViews({ openerPos: "CO", callerPos: "BTN", heroPos: "BB", hero: "s" + "c".repeat(168), opener: "21" + "0".repeat(167), caller: "09" + "0".repeat(167) });
+    expect(v.mine.cells[0]![0]!.label).toBe("スクイーズ");
+    expect(v.opponents.map((o) => o.pos)).toEqual(["CO", "BTN"]);
+    expect(v.opponents[0]!.cells[1]![0]!.label).toBe("下位半分");
+    expect(v.opponents[1]!.cells[1]![0]!.w).toBe(1);
+  });
+});
 
 describe("相手のレンジ(特訓)", () => {
   it("手順から割り出した席が、データの手番の席とすべて一致する", () => {

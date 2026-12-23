@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RangePair } from "@/components/range/RangePair";
-import { HAND_NAMES, opponentScenes, SCENE_STACK_FALLBACK, sceneRange, type RangeView, type SceneFreq } from "@/lib/rangeView";
+import { HAND_NAMES, opponentScenes, SCENE_STACK_FALLBACK, sceneRange, squeezeViews, type RangeView, type SceneFreq } from "@/lib/rangeView";
 
 /**
  * GTO Wizard の解のレンジ表。自分の表と相手の表を並べて出す(オーナー指示 2026-12-23)。
@@ -92,6 +92,29 @@ export function GtowRangeTable({
         {gtowSceneTitle(scene)}(GTO・{stack}bb)
       </p>
       <RangePair {...shared} opponents={views.opponents} />
+    </div>
+  );
+}
+
+/** スクイーズの場面のレンジ表。自分の表と、オープナー・コーラーの表(切り替え)を並べる(オーナー指示 2026-12-23)。 */
+export function SqueezeRangeTable({
+  range,
+  hand,
+  mineName,
+}: {
+  range: Parameters<typeof squeezeViews>[0];
+  hand?: string | undefined;
+  mineName?: string;
+}) {
+  const { mine, opponents } = squeezeViews(range);
+  const h = hand ? HAND_NAMES.indexOf(hand) : -1;
+  return (
+    <div>
+      <p className="mb-1.5 text-[11px] font-bold leading-snug text-fg-2">
+        {pos(range.openerPos)} のオープンに {pos(range.callerPos)} がコール、{pos(range.heroPos)} の番
+        <span className="block font-semibold text-fg-3">オープンレンジの上位半分に入る手を、スクイーズの目安にした表</span>
+      </p>
+      <RangePair mine={mine} opponents={opponents} hand={h >= 0 ? h : undefined} reserve={400} {...(mineName ? { mineName } : {})} />
     </div>
   );
 }

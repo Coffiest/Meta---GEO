@@ -27,7 +27,7 @@ import {
   type StrategyTag,
 } from "@meta-geo/engine";
 import { SEAT_COUNT, strategyPositionsOf, type ExtractHand } from "./reviewExtract.js";
-import { squeezeFacts } from "./reviewGto.js";
+import { squeezeFacts, squeezeRange } from "./reviewGto.js";
 import { handClassLabel } from "./preflopBaseline.js";
 import type { ReviewedDecision } from "./review.js";
 
@@ -250,7 +250,9 @@ export function attachCoach(hand: ExtractHand, decisions: ReviewedDecision[]): v
   };
   for (const d of decisions) {
     try {
-      d.coach = judgeCoach(input, d.sequenceNumber) ?? judgeSqueeze(hand, d);
+      const squeeze = squeezeSpotOf(hand, d);
+      d.coach = judgeCoach(input, d.sequenceNumber) ?? judgeSqueeze(squeeze, d);
+      if (squeeze) d.squeezeRange = squeezeRange({ ...squeeze, effStackBb: d.effStackBb });
       // 降りた判定(オッズ)は、チェックレイズの表で良し悪しが決まっている手(バリュー・ブラフ候補)には使わない。
       // 表が優先(オーナーの戦略)。表に無い手(foldNotListed)と、表の無い局面にだけ使う。
       const spot = d.strategy?.spot;
@@ -314,16 +316,19 @@ function applyArticleGrade(d: ReviewedDecision): void {
   d.classification = a.grade;
 }
 
-/**
- * スクイーズの場面(オープン1回 + コール1人以上のあとに自分の番。自分はまだ動いていない)の判定(オーナー指示)。
- * スクイーズはオープンレンジの上位半分くらいの強さが目安。上位半分ならスクイーズ、届かなくても GTO でコールの手ならコール、
- * どちらでもなければフォールド。
- */
-function judgeSqueeze(hand: ExtractHand, d: ReviewedDecision): CoachVerdict | null {
+interface SqueezeSpot {
+  openerPos: string;
+  callerPos: string;
+  heroPos: string;
+  handClass: string;
+}
+
+/** スクイーズできる場面(オープン1回 + コール1人以上のあとに自分の番。自分はまだ動いていない)か。 */
+function squeezeSpotOf(hand: ExtractHand, d: ReviewedDecision): SqueezeSpot | null {
   if (d.street !== "preflop") return null;
   let opener: number | null = null;
   let openerAllIn = false;
-  let callers = 0;
+  let caller: number | null = null;
   for (const a of hand.actions) {
     if (a.sequenceNumber >= d.sequenceNumber) break;
     if (a.street !== "preflop" || a.kind === "postBlind" || a.kind === "postAnte") continue;
@@ -332,16 +337,26 @@ function judgeSqueeze(hand: ExtractHand, d: ReviewedDecision): CoachVerdict | nu
       if (opener !== null) return null;
       opener = a.seatIndex;
       openerAllIn = a.kind === "allIn";
-    } else if (a.kind === "call" && opener !== null) callers++;
+    } else if (a.kind === "call" && opener !== null) caller ??= a.seatIndex;
   }
-  if (opener === null || openerAllIn || callers === 0) return null;
+  if (opener === null || openerAllIn || caller === null) return null;
   const seat = hand.seats.find((s) => s.seatIndex === d.seatIndex);
   const handClass = seat ? handClassLabel(seat.holeCards) : null;
   const pos = strategyPositionsOf(hand);
   const openerPos = pos.get(opener);
+  const callerPos = pos.get(caller);
   const heroPos = pos.get(d.seatIndex);
-  if (!handClass || !openerPos || !heroPos) return null;
-  const f = squeezeFacts({ openerPos, heroPos, handClass, effStackBb: d.effStackBb });
+  return handClass && openerPos && callerPos && heroPos ? { openerPos, callerPos, heroPos, handClass } : null;
+}
+
+/**
+ * スクイーズの場面(オープン1回 + コール1人以上のあとに自分の番。自分はまだ動いていない)の判定(オーナー指示)。
+ * スクイーズはオープンレンジの上位半分くらいの強さが目安。上位半分ならスクイーズ、届かなくても GTO でコールの手ならコール、
+ * どちらでもなければフォールド。
+ */
+function judgeSqueeze(spot: SqueezeSpot | null, d: ReviewedDecision): CoachVerdict | null {
+  if (!spot) return null;
+  const f = squeezeFacts({ openerPos: spot.openerPos, heroPos: spot.heroPos, handClass: spot.handClass, effStackBb: d.effStackBb });
   if (!f) return null;
   const kind = d.actionTaken.kind;
   const action = kind === "raise" || kind === "bet" || kind === "allIn" ? "squeeze" : kind === "call" ? "call" : kind === "fold" ? "fold" : null;
