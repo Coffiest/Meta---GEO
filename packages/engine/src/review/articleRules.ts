@@ -1,3 +1,4 @@
+import { cardRankValue } from "../types/card.js";
 import { readBoardTexture, type BoardTexture, type DrawDensity, type RankBand, type SuitPattern } from "./boardTexture.js";
 import { readHandStrength, type HandStrength, type KickerBand, type MadeCategory } from "./handStrength.js";
 import { readPotShape, type PotType } from "./potShape.js";
@@ -361,11 +362,11 @@ interface HandKey {
 export function handKeyOf(holeCards: readonly (string | null)[]): HandKey | null {
   const [a, b] = holeCards;
   if (!a || !b || a.length < 2 || b.length < 2) return null;
-  const ra = rankOf(a[0]!);
-  const rb = rankOf(b[0]!);
-  if (ra < 0 || rb < 0) return null;
+  const ra = cardRankValue(a) - 2;
+  const rb = cardRankValue(b) - 2;
+  if (Number.isNaN(ra) || Number.isNaN(rb)) return null;
   if (ra === rb) return { hi: ra, lo: rb, kind: "p" };
-  const suited = a[1]!.toLowerCase() === b[1]!.toLowerCase();
+  const suited = a.slice(-1).toLowerCase() === b.slice(-1).toLowerCase();
   return { hi: Math.max(ra, rb), lo: Math.min(ra, rb), kind: suited ? "s" : "o" };
 }
 

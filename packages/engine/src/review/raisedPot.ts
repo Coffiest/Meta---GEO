@@ -1,3 +1,4 @@
+import { cardRankValue } from "../types/card.js";
 import { readBoardTexture } from "./boardTexture.js";
 import { readHandStrength } from "./handStrength.js";
 import type { NotionGrade } from "./strategyVerdict.js";
@@ -99,7 +100,7 @@ export function judgeRaisedPot(params: {
   if (!b || !hs) return null;
   const deep = params.spr >= RP_DEEP_SPR;
   const m = hs.made;
-  const ranks = params.hole.map((c) => ({ A: 14, K: 13, Q: 12, J: 11, T: 10 } as Record<string, number>)[c[0]!.toUpperCase()] ?? Number(c[0]));
+  const ranks = params.hole.map(cardRankValue);
   const pocket = ranks[0] === ranks[1];
   const onePair = m === "topPair" || m === "middlePair" || m === "bottomPair" || m === "pocketPairBelow";
   const strong = ["straightFlush", "quads", "fullHouse", "flush", "straight", "trips", "twoPair"].includes(m);

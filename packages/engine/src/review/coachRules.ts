@@ -4,7 +4,7 @@ import { judgeBmcb, type BmcbJudgement } from "./bmcb.js";
 import { readBoardTexture } from "./boardTexture.js";
 import { judgeRaisedPot, type RaisedPotJudgement } from "./raisedPot.js";
 import type { Card, Rank } from "../types/card.js";
-import { RANKS, SUITS, parseCard } from "../types/card.js";
+import { RANKS, SUITS, cardRankValue, parseCard } from "../types/card.js";
 import { HAND_CATEGORY, compareHandRank, evaluateBest, type HandRank } from "../handEvaluator.js";
 import { normalizeCallLikeAggression } from "./normalizeActions.js";
 import type { NotionGrade } from "./strategyVerdict.js";
@@ -714,8 +714,7 @@ export function judgeCoach(hand: CoachHand, sequenceNumber: number): CoachVerdic
   //    チェックできたら「!」(素晴らしい = 唯一の好手)、打ったら大悪手。
   if (street === "flop" && !ip && r.preflopRaiser === r.hero && firstToAct && (kind === "check" || kind === "bet")) {
     const fb = board.slice(0, 3);
-    const rk = (c: string) => ({ A: 14, K: 13, Q: 12, J: 11, T: 10 } as Record<string, number>)[c[0]!.toUpperCase()] ?? Number(c[0]);
-    const high = Math.max(...fb.map(rk));
+    const high = Math.max(...fb.map(cardRankValue));
     const monotone = new Set(fb.map((c) => c.slice(-1).toLowerCase())).size === 1;
     if (fb.length === 3 && (high <= 11 || monotone)) {
       return {

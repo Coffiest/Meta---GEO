@@ -15,6 +15,7 @@
  * 相手の手札は使わない。席の持ち主によって分岐しない。
  */
 
+import { cardRankValue } from "../types/card.js";
 import type { NotionGrade } from "./strategyVerdict.js";
 import { classifyFlop, type FlopClassId } from "../geo/boardClass.js";
 
@@ -47,11 +48,7 @@ export interface FlopCbJudgement extends FlopCbPlan {
   grade: NotionGrade;
 }
 
-const RANK: Record<string, number> = { A: 14, K: 13, Q: 12, J: 11, T: 10 };
-function rankOf(c: string): number {
-  const ch = c[0]!.toUpperCase();
-  return RANK[ch] ?? Number(ch);
-}
+const rankOf = cardRankValue;
 const suitOf = (c: string) => c[c.length - 1]!.toLowerCase();
 
 /** ボードの分類(GEO と同じ `classifyFlop`)から、レンジ全体の CB のサイズと頻度を決める。 */

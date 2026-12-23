@@ -1,3 +1,4 @@
+import { cardRankValue } from "../types/card.js";
 import { readHandStrength } from "./handStrength.js";
 import type { NotionGrade } from "./strategyVerdict.js";
 
@@ -22,8 +23,7 @@ export interface BmcbJudgement {
   grade: NotionGrade;
 }
 
-const RANK: Record<string, number> = { A: 14, K: 13, Q: 12, J: 11, T: 10 };
-const rankOf = (c: string) => RANK[c[0]!.toUpperCase()] ?? Number(c[0]);
+const rankOf = cardRankValue;
 const suitOf = (c: string) => c.slice(-1).toLowerCase();
 
 /** 小さいサイズ(33%)とみなす上限・大きいサイズ(80%)とみなす下限。 */

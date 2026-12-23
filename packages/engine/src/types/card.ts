@@ -59,3 +59,11 @@ export function parseCard(str: string): Card | null {
   if (rank === undefined || suit === undefined) return null;
   return { rank, suit };
 }
+
+/**
+ * 札の文字列の数(2〜14)。10 は記録では "10h"、解説・テストの側では "Th" と書くので、どちらも 10 と読む。
+ * 1文字目だけを見ると "10h" が 1 になる(実際に、10 を含むボードの分類が誤っていた)。読めなければ NaN。
+ */
+export function cardRankValue(card: string): number {
+  return RANK_CHAR_TO_RANK[card.slice(0, -1).toUpperCase()] ?? Number.NaN;
+}
