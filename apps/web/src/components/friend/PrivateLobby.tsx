@@ -57,7 +57,7 @@ export function PrivateLobbyBar({
                 type="button"
                 onClick={onOpenSettings}
                 aria-label={t("friend.settings")}
-                className="pressable flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-2xl bg-white/[0.05] text-fg-2 shadow-e1 ring-1 ring-inset ring-white/10"
+                className="pressable flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-2xl bg-white/[0.12] text-fg-2 shadow-e1"
               >
                 <Icon name="settings" className="h-5 w-5" />
               </button>
@@ -72,7 +72,7 @@ export function PrivateLobbyBar({
                   if (!res.ok) setError(res.message);
                 }}
                 className={`pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl text-[15px] font-black tracking-[0.08em] transition-colors ${
-                  canStart ? "bg-accent text-on-accent shadow-glow" : "bg-white/[0.05] text-fg-3 ring-1 ring-inset ring-white/10"
+                  canStart ? "bg-accent text-on-accent shadow-glow" : "bg-white/[0.05] text-fg-3"
                 }`}
               >
                 {t("friend.start")}
@@ -82,7 +82,7 @@ export function PrivateLobbyBar({
             <button
               type="button"
               onClick={onLeave}
-              className="pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl bg-white/[0.05] text-[13px] font-bold text-fg-2 shadow-e1 ring-1 ring-inset ring-white/10"
+              className="pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl bg-white/[0.12] text-[13px] font-bold text-fg-2 shadow-e1"
             >
               {t("friend.leave")}
             </button>
@@ -120,7 +120,7 @@ export function RoomCodeChip({ code }: { code: string }) {
       type="button"
       onClick={copy}
       aria-label={`${t("friend.code")} ${code} ${t("friend.copy")}`}
-      className="pressable flex shrink-0 items-center gap-2 rounded-2xl bg-white/[0.05] py-1.5 pl-3 pr-1.5 ring-1 ring-inset ring-white/10"
+      className="pressable flex shrink-0 items-center gap-2 rounded-2xl bg-white/[0.12] py-1.5 pl-3 pr-1.5"
     >
       <span className="text-left">
         <span className="block text-[9px] font-black tracking-[0.12em] text-fg-3">{t("friend.code")}</span>
@@ -293,7 +293,7 @@ export function PrivateWatchBar({
           <button
             type="button"
             onClick={onLeave}
-            className="pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl bg-white/[0.05] text-[13px] font-bold text-fg-2 shadow-e1 ring-1 ring-inset ring-white/10"
+            className="pressable flex h-[50px] flex-1 items-center justify-center rounded-2xl bg-white/[0.12] text-[13px] font-bold text-fg-2 shadow-e1"
           >
             {t("friend.leave")}
           </button>
@@ -334,7 +334,7 @@ export function PrivateReentryPrompt({ endsAt, onYes, onNo }: { endsAt: number; 
         <p className="text-[16px] font-black text-fg">{t("friend.reentry.ask")}</p>
         <p className="mt-1 text-[12px] font-semibold tabular-nums text-fg-2">{t("friend.reentry.left", { n: left })}</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onNo} className="pressable h-11 rounded-xl bg-white/[0.06] text-[13px] font-bold text-fg-2 ring-1 ring-inset ring-white/10">
+          <button type="button" onClick={onNo} className="pressable h-11 rounded-xl bg-white/[0.12] text-[13px] font-bold text-fg-2">
             {t("friend.reentry.no")}
           </button>
           <button type="button" onClick={onYes} className="pressable h-11 rounded-xl bg-accent text-[14px] font-black text-on-accent shadow-glow">
@@ -371,7 +371,7 @@ export function PrivateBustedSheet({
         <button
           type="button"
           onClick={onWatch}
-          className="pressable flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-white/[0.06] text-[14px] font-bold text-fg ring-1 ring-inset ring-white/10"
+          className="pressable flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-white/[0.12] text-[14px] font-bold text-fg"
         >
           <Icon name="eye" className="h-4 w-4" />
           {t("friend.watch")}
@@ -447,7 +447,7 @@ export function PrivateStandingsSheet({
             <button
               type="button"
               onClick={() => void run(onDisband)}
-              className="pressable h-12 rounded-2xl bg-white/[0.06] text-[14px] font-bold text-fg-2 ring-1 ring-inset ring-white/10"
+              className="pressable h-12 rounded-2xl bg-white/[0.12] text-[14px] font-bold text-fg-2"
             >
               {t("friend.disband")}
             </button>
@@ -466,7 +466,7 @@ export function PrivateStandingsSheet({
             <button
               type="button"
               onClick={onLeave}
-              className="pressable mt-2 flex h-12 w-full items-center justify-center rounded-2xl bg-white/[0.06] text-[14px] font-bold text-fg-2 ring-1 ring-inset ring-white/10"
+              className="pressable mt-2 flex h-12 w-full items-center justify-center rounded-2xl bg-white/[0.12] text-[14px] font-bold text-fg-2"
             >
               {t("friend.leave")}
             </button>

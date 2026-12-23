@@ -146,7 +146,7 @@ function ChoiceRow({ icon, title, desc, onClick }: { icon: "plus" | "group"; tit
     <button
       type="button"
       onClick={onClick}
-      className="pressable-lg flex w-full items-center gap-3.5 rounded-2xl bg-white/[0.06] px-4 py-3.5 text-left ring-1 ring-inset ring-white/10"
+      className="pressable-lg flex w-full items-center gap-3.5 rounded-2xl bg-white/[0.12] px-4 py-3.5 text-left"
     >
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.10] text-fg">
         <Icon name={icon} className="h-5 w-5" />
@@ -204,8 +204,8 @@ function JoinForm({ onJoin }: { onJoin: (code: string, spectate: boolean) => voi
         type="button"
         disabled={!ready}
         onClick={() => ready && onJoin(code, true)}
-        className={`pressable mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl text-[14px] font-bold ring-1 ring-inset transition-colors ${
-          ready ? "text-accent ring-accent/50" : "text-fg-3 ring-white/10"
+        className={`pressable mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl text-[14px] font-bold transition-colors ${
+          ready ? "bg-white/[0.12] text-fg" : "bg-white/[0.06] text-fg-3"
         }`}
       >
         <Icon name="eye" className="h-4 w-4" />
@@ -330,10 +330,10 @@ function Switch({ on, onToggle, label }: { on: boolean; onToggle: (on: boolean) 
       aria-checked={on}
       aria-label={label}
       onClick={() => onToggle(!on)}
-      className={`pressable relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? "bg-accent" : "bg-white/[0.16]"}`}
+      className={`pressable relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? "bg-fg" : "bg-white/[0.16]"}`}
     >
       <motion.span
-        className="absolute top-[2px] left-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-e1"
+        className={`absolute top-[2px] left-[2px] h-[27px] w-[27px] rounded-full shadow-e1 ${on ? "bg-canvas" : "bg-white"}`}
         animate={{ x: on ? 20 : 0 }}
         transition={SPRING_SNAPPY}
       />
@@ -343,7 +343,7 @@ function Switch({ on, onToggle, label }: { on: boolean; onToggle: (on: boolean) 
 
 function Stepper({ value, onMinus, onPlus }: { value: string; onMinus?: () => void; onPlus?: () => void }) {
   const btn = (enabled: boolean) =>
-    `pressable grid h-8 w-8 place-items-center rounded-lg ring-1 ring-inset ring-white/10 ${enabled ? "bg-white/[0.08] text-fg" : "bg-white/[0.03] text-fg-faint"}`;
+    `pressable grid h-8 w-8 place-items-center rounded-lg ${enabled ? "bg-white/[0.12] text-fg" : "bg-white/[0.03] text-fg-faint"}`;
   return (
     <div className="flex items-center gap-2">
       <button type="button" onClick={onMinus} disabled={!onMinus} aria-label="-" className={btn(Boolean(onMinus))}>

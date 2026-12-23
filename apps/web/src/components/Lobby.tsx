@@ -1865,7 +1865,7 @@ function SfxToggleRow() {
       aria-pressed={on}
     >
       <span>{t("menu.sfx")}</span>
-      <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-black ${on ? "bg-accent text-on-accent" : "bg-white/[0.08] text-fg-3"}`}>
+      <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-black ${on ? "bg-fg text-canvas" : "bg-white/[0.08] text-fg-3"}`}>
         {on ? t("menu.sfxOn") : t("menu.sfxOff")}
       </span>
     </button>

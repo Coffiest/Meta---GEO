@@ -1020,7 +1020,7 @@ function GameScreen({
                   <button
                     type="button"
                     onClick={resync}
-                    className="pressable mt-2.5 w-full rounded-xl bg-white/[0.10] px-4 py-2 text-[12px] font-black text-fg ring-1 ring-inset ring-white/12"
+                    className="pressable mt-2.5 w-full rounded-xl bg-white/[0.12] px-4 py-2 text-[12px] font-black text-fg"
                   >
                     今すぐ再同期する
                   </button>
@@ -1295,7 +1295,7 @@ function LoadingScreen({ what = "読み込み中" }: { what?: string }) {
           </p>
           <Link
             href="/diagnostics"
-            className="pressable rounded-xl bg-white/[0.10] px-4 py-2 text-[12px] font-black text-fg ring-1 ring-inset ring-white/12"
+            className="pressable rounded-xl bg-white/[0.12] px-4 py-2 text-[12px] font-black text-fg"
           >
             原因を診断する
           </Link>
@@ -1328,7 +1328,7 @@ function ResumeErrorScreen({ onRetry, onHome }: { onRetry: () => void; onHome: (
         </button>
         <button
           onClick={onHome}
-          className="pressable rounded-xl bg-white/[0.10] px-6 py-2.5 text-sm font-semibold text-fg-2 ring-1 ring-inset ring-white/12"
+          className="pressable rounded-xl bg-white/[0.12] px-6 py-2.5 text-sm font-semibold text-fg-2"
         >
           ホーム画面へ
         </button>

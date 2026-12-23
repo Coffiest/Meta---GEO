@@ -153,7 +153,7 @@ export function BlindStructureSheet({
           <button
             onClick={() => setView((v) => (v === "ranking" ? "clock" : "ranking"))}
             className={`pressable flex-1 rounded-full py-2.5 text-[12px] font-black transition-colors ${
-              view === "ranking" ? "bg-white/[0.14] text-fg ring-1 ring-inset ring-white/20 backdrop-blur-sm" : "text-fg-3"
+              view === "ranking" ? "bg-white/[0.14] text-fg backdrop-blur-sm" : "text-fg-3"
             }`}
           >
             順位
@@ -161,7 +161,7 @@ export function BlindStructureSheet({
           <button
             onClick={() => setView((v) => (v === "prize" ? "clock" : "prize"))}
             className={`pressable flex-1 rounded-full py-2.5 text-[12px] font-black transition-colors ${
-              view === "prize" ? "bg-white/[0.14] text-fg ring-1 ring-inset ring-white/20 backdrop-blur-sm" : "text-fg-3"
+              view === "prize" ? "bg-white/[0.14] text-fg backdrop-blur-sm" : "text-fg-3"
             }`}
           >
             プライズ
@@ -169,7 +169,7 @@ export function BlindStructureSheet({
           <button
             onClick={() => setView((v) => (v === "structure" ? "clock" : "structure"))}
             className={`pressable flex-1 rounded-full py-2.5 text-[12px] font-black transition-colors ${
-              view === "structure" ? "bg-white/[0.14] text-fg ring-1 ring-inset ring-white/20 backdrop-blur-sm" : "text-fg-3"
+              view === "structure" ? "bg-white/[0.14] text-fg backdrop-blur-sm" : "text-fg-3"
             }`}
           >
             ブラインド表

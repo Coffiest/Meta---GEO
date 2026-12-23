@@ -341,7 +341,7 @@ export function ActionBar({
                         setRaiseTo(preset.toAmount);
                       }}
                       className={`pressable relative shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums transition-colors ${
-                        active ? "text-on-accent" : "bg-white/[0.08] text-fg-2 ring-1 ring-inset ring-white/10"
+                        active ? "text-on-accent" : "bg-white/[0.12] text-fg-2"
                       }`}
                     >
                       {/* 選んだサイズの塗りは、前の選択から滑って移る(iOS のセグメントと同じ)。 */}
@@ -379,7 +379,7 @@ export function ActionBar({
                 type="button"
                 onClick={() => stepRaise(-1)}
                 aria-label={t("action.betMinus")}
-                className="pressable relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.08] text-fg ring-1 ring-inset ring-white/10 before:absolute before:-inset-1.5 before:content-['']"
+                className="pressable relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.12] text-fg before:absolute before:-inset-1.5 before:content-['']"
               >
                 <Icon name="minus" className="h-4 w-4" />
               </button>
@@ -394,13 +394,13 @@ export function ActionBar({
                   if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                 }}
                 aria-label={t("action.betAmount")}
-                className="h-8 w-16 shrink-0 rounded-lg bg-white/[0.06] text-center text-base font-semibold tabular-nums text-fg ring-1 ring-inset ring-white/10"
+                className="h-8 w-16 shrink-0 rounded-lg bg-white/[0.06] text-center text-base font-semibold tabular-nums text-fg"
               />
               <button
                 type="button"
                 onClick={() => stepRaise(1)}
                 aria-label={t("action.betPlus")}
-                className="pressable relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.08] text-fg ring-1 ring-inset ring-white/10 before:absolute before:-inset-1.5 before:content-['']"
+                className="pressable relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.12] text-fg before:absolute before:-inset-1.5 before:content-['']"
               >
                 <Icon name="plus" className="h-4 w-4" />
               </button>
