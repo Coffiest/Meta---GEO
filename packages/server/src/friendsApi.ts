@@ -5,6 +5,7 @@ import {
   getDirectMessages,
   getFriendsOverview,
   getOrCreateReferralCode,
+  getPlayAudience,
   isUserBanned,
   markDirectMessagesRead,
   prisma,
@@ -34,7 +35,7 @@ import { sendPushToUser } from "./push.js";
  *  POST /api/friends/messages  { userId, text }
  *  POST /api/friends/read      { userId }
  *  POST /api/friends/settings  { allowWatch }   → フレンドに自分のプレイを見せるか
- * 変化はソケットで相手の画面へすぐ届ける(`friendsChanged` / `dm`)。アプリを開いていなければプッシュ通知。
+ * 変化はソケットで相手の画面へすぐ届ける(`friendsChanged` / `dm` / `friendPlaying`)。アプリを開いていなければプッシュ通知。
  */
 
 let io: Server | null = null;
@@ -44,6 +45,28 @@ const userRoom = (userId: string) => `user:${userId}`;
 export function initFriends(server: Server): void {
   io = server;
   friendWatch.onChange = (targetId, names) => notify(targetId, "watchers", { names });
+  friendWatch.onPlayStarted = (userId) => {
+    announcePlay(userId).catch((err) => console.error("[friends] announcePlay failed:", err));
+  };
+}
+
+/** 同じ人の「プレイを始めました」は10分に1回まで(すぐ飛んで入り直すたびに出さない)。 */
+const playLimit = new RateLimiter(1, 10 * 60_000);
+
+/**
+ * フレンドがプレイを始めたことを、いま見られるフレンドの画面の上に出す(オーナー指示 2026-12-24)。
+ * 出さない相手: アプリを開いていない人 / 自分も対局中の人 / もうその人を見ている人。
+ * プッシュ通知は送らない(通知の許可をもらう画面で、プライムタイムと招待以外は送らないと約束しているため)。
+ */
+async function announcePlay(userId: string): Promise<void> {
+  if (!playLimit.allow(userId)) return;
+  const who = await getPlayAudience(userId);
+  if (!who) return;
+  const { displayName, avatarKey } = who;
+  for (const id of who.friendIds) {
+    if (!isOpen(id) || activeGames.getActive(id) !== null || friendWatch.isWatching(id, userId)) continue;
+    if (friendWatch.check(id, userId) === null) notify(id, "friendPlaying", { userId, displayName, avatarKey });
+  }
 }
 
 /** アプリを開いている間だけつなぐソケット。本人を確かめて、その人宛ての部屋に入れる。 */

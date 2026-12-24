@@ -8,6 +8,7 @@ import { activeGames } from "./activeGames.js";
  *  - 自分も同じ大会に出ている間は見られない(相手の手札が分かってしまうため)。
  *  - 一度に見られるのは1人だけ(同じ卓の2人の手札を並べて見られないように)。
  *  - 見られている本人には、見ている人の名前を知らせる。
+ *  - プレイを始めたら(最初のハンドが配られたら)、見られるフレンドの画面に知らせる(中身は friendsApi.ts)。
  * フレンドかどうか・本人が見せる設定かは、ここではなく呼び出し側(lobby.ts)が先に確かめる。
  */
 
@@ -40,6 +41,10 @@ export class FriendWatch {
   private readonly byViewer = new Map<string, Watch>();
   /** 見ている人が増えた・減ったときに呼ぶ(本人へ知らせるため)。 */
   onChange: (targetId: string, names: string[]) => void = () => {};
+  /** この人が新しい大会で最初の手札を受け取ったとき、1回だけ呼ぶ(フレンドへ知らせるため)。 */
+  onPlayStarted: (targetId: string) => void = () => {};
+  /** 大会ごとの、もう知らせた人。大会が終わって消えれば一緒に消える。 */
+  private readonly started = new WeakMap<WatchableSession, Set<string>>();
   /** この人がいま居る卓。lobby.ts が入れる。 */
   lookup: (userId: string) => WatchableSession | null = () => null;
 
@@ -49,6 +54,10 @@ export class FriendWatch {
 
   watcherNames(targetId: string): string[] {
     return this.of(targetId).map((w) => w.viewerName);
+  }
+
+  isWatching(viewerId: string, targetId: string): boolean {
+    return this.byViewer.get(viewerId)?.targetId === targetId;
   }
 
   /** 見られるか。見られないなら理由。 */
@@ -91,6 +100,16 @@ export class FriendWatch {
   /** 本人に手札を配ったとき、見ている人にも同じものを送る。 */
   sendCards(targetId: string, payload: { seatIndex: number; cards: string[] }): void {
     for (const w of this.of(targetId)) w.socket.emit("yourCards", payload);
+    this.markStarted(targetId);
+  }
+
+  private markStarted(targetId: string): void {
+    const session = this.lookup(targetId);
+    if (!session?.watchRoom(targetId)) return;
+    const told = this.started.get(session) ?? new Set<string>();
+    if (told.has(targetId)) return;
+    this.started.set(session, told.add(targetId));
+    this.onPlayStarted(targetId);
   }
 
   /** 本人が別の卓へ移った(MTT)。 */

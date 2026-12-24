@@ -96,6 +96,27 @@ describe("FriendWatch", () => {
   });
 });
 
+describe("プレイを始めた知らせ", () => {
+  it("卓に着いて最初の手札で1回だけ。次の大会ではまた知らせる", () => {
+    const w = new FriendWatch();
+    const told: string[] = [];
+    w.onPlayStarted = (id) => told.push(id);
+    let s = session(null);
+    w.lookup = () => s;
+    const deal = (id: string) => w.sendCards(id, { seatIndex: 0, cards: ["As", "Ah"] });
+    deal("x");
+    expect(told).toEqual([]);
+    s.room = "t1";
+    deal("x");
+    deal("x");
+    deal("y");
+    expect(told).toEqual(["x", "y"]);
+    s = session("t2");
+    deal("x");
+    expect(told).toEqual(["x", "y", "x"]);
+  });
+});
+
 describe("DM", () => {
   it("本文を整え、空なら送らない。連投は止める", () => {
     expect(sanitizeDmText("  a \r\n\n\n\nb  ")).toBe("a \n\nb");

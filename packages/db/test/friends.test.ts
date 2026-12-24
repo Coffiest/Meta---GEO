@@ -54,10 +54,14 @@ describe("friends", () => {
     expect(await requestFriendByCode(c, code[0]!)).toMatchObject({ ok: true, status: "accepted" });
   });
 
+  // 送った時刻は1ミリ秒刻み。同じミリ秒に2通入ると並びが決まらないので、間を空けて送る。
+  const gap = () => new Promise((r) => setTimeout(r, 5));
   it("DM: 未読の数・最後の1通・並び・既読・90日で消える", async () => {
     const [a, b] = ids as [string, string];
     await sendDirectMessage(a, b, "1");
+    await gap();
     await sendDirectMessage(b, a, "2");
+    await gap();
     await sendDirectMessage(b, a, "3");
     const row = (await getFriendsOverview(a)).friends.find((f) => f.userId === b)!;
     expect([row.unread, row.lastMessage?.text, row.lastMessage?.mine]).toEqual([2, "3", false]);

@@ -13,7 +13,7 @@ import { ActionBar } from "@/components/ActionBar";
 import { useAuth } from "@/lib/useAuth";
 import { useProfile, saveProfile } from "@/lib/profile";
 import { FriendWatchBar } from "@/components/friends/FriendWatchBar";
-import { takePendingWatch, useFriends, type WatchTarget } from "@/lib/friends";
+import { takePendingWatch, useFriends, useWatchOpener, type WatchTarget } from "@/lib/friends";
 import { capturePendingReferralCode, redeemReferral, takePendingReferralCode } from "@/lib/referral";
 import { LoginScreen } from "@/components/LoginScreen";
 import { Onboarding } from "@/components/Onboarding";
@@ -1419,6 +1419,8 @@ export default function Page() {
     setGameRound((n) => n + 1);
     setGameKey("watch");
   }, []);
+  // 自分の対局・待合の間は、フレンドの「プレイを始めました」の通知を出さない(押すと抜けてしまうため)。
+  useWatchOpener(gameKey && gameKey !== "watch" ? null : startWatching);
   // 「もう一度プレイ」で卓を作り直すための番号(GameScreen の key。変えると接続ごと新しく入り直す)。
   const [gameRound, setGameRound] = useState(0);
   // MTTは通常「準備中」でサーバー側もゲートしている。解錠パスコードを入れて入室した場合のみ、
