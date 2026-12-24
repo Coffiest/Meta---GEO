@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { subscriptionCancel, type CancelState } from "@/lib/subscription";
 
 /**
- * メニューの「サブスク解除」(オーナー指示)。期間末で止める形なので、払った期間は最後まで使える。
+ * メニューの「サブスク解除」と、料金の画面のいちばん下の「プレミアム会員を解約する」(オーナー指示)。期間末で止める形なので、払った期間は最後まで使える。
  * Stripe の契約がある人にだけ出す。押すと確認を挟んでから解除し、解除の予定は取り消せる。
  */
-export function SubscriptionCancelRow({ accessToken }: { accessToken: string }) {
+export function SubscriptionCancelRow({ accessToken, label = "サブスク解除" }: { accessToken: string; label?: string }) {
   const [state, setState] = useState<CancelState | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,7 +58,7 @@ export function SubscriptionCancelRow({ accessToken }: { accessToken: string }) 
           onClick={() => setConfirming(true)}
           className="pressable w-full flex items-center justify-between px-3 py-3.5 text-sm text-crimson-300"
         >
-          サブスク解除 <span className="text-n-9">›</span>
+          {label} <span className="text-n-9">›</span>
         </button>
       ) : (
         <div className="rounded-xl bg-crimson-500/[0.06] px-3 py-3">
