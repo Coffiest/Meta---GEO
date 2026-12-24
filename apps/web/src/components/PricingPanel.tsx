@@ -20,6 +20,7 @@ import {
   useSubscriptionStatus,
   type PlanId,
 } from "@/lib/subscription";
+import { isGrantedPlan, planAction, PLAN_ACTION_LABEL } from "@/lib/planAction";
 import { CouponWallet } from "@/components/CouponWallet";
 
 /**
@@ -52,8 +53,6 @@ function PlanMark({ plan, active }: { plan: PlanId; active: boolean }) {
     </svg>
   );
 }
-
-const PLAN_ORDER: PlanId[] = ["silver", "gold", "platinum"];
 
 import { ReportErrorButton } from "@/components/ReportErrorButton";
 import { Icon, type IconName } from "@/components/Icon";
@@ -147,15 +146,9 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
     if (status?.active && status.plan && status.status !== "referral") setSelected(status.plan);
   }, [status?.active, status?.plan, status?.status]);
 
-  function buttonLabel(plan: PlanId): string {
-    if (canChange && currentPlan) {
-      return PLAN_ORDER.indexOf(plan) > PLAN_ORDER.indexOf(currentPlan) ? "このプランに上げる" : "このプランに下げる";
-    }
-    if (trialEligible) return `${trialDays}日間 無料で試す`;
-    return byCoupon ? "期間終了後も続けて使う" : "このプランに登録";
-  }
-
-  const isCurrent = active && !byCoupon && currentPlan === selected;
+  const action = planAction(status, selected);
+  const granted = isGrantedPlan(status);
+  const grantedUntil = granted && status?.currentPeriodEnd ? new Date(status.currentPeriodEnd).toLocaleDateString() : null;
   const reduce = useReducedMotion();
   const price = prices[selected];
 
@@ -278,7 +271,14 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
         </div>
 
         {/* 決定ボタン */}
-        {isCurrent ? (
+        {action === "covered" && currentPlan ? (
+          <div className="mt-4 rounded-2xl bg-white/[0.12] px-4 py-3 text-center">
+            <p className="text-[15px] font-black text-fg">{PLAN_LABEL[currentPlan]}を無料で利用中</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-fg-2">
+              {PLAN_LABEL[selected]}の機能はすべて使えます{grantedUntil ? `(${grantedUntil} まで)` : ""}。いま加入しても料金がかかるだけなので、加入は不要です。
+            </p>
+          </div>
+        ) : action === "current" ? (
           <div className="mt-4 flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-white/[0.12] text-[15px] font-black text-fg">
             <Icon name="check" className="h-5 w-5" />
             {PLAN_LABEL[selected]} ・ 現在加入中
@@ -311,7 +311,13 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
               <span className="premium-btn-circle" />
             </span>
             <strong className="relative z-[2] text-[16px] font-black tracking-[0.06em] text-white">
-              {submitting === selected ? <Loader size="sm" /> : canChange && currentPlan ? `${PLAN_LABEL[selected]}に${buttonLabel(selected).includes("上げる") ? "上げる" : "下げる"}` : trialEligible ? `${trialDays}日間 無料で試す` : "さあプレミアム会員に"}
+              {submitting === selected ? (
+                <Loader size="sm" />
+              ) : !canChange && trialEligible ? (
+                `${trialDays}日間 無料で試す`
+              ) : (
+                PLAN_ACTION_LABEL[action === "covered" ? "join" : action]
+              )}
             </strong>
           </button>
           </>
