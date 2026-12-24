@@ -21,6 +21,7 @@ import {
   type PlanId,
 } from "@/lib/subscription";
 import { isGrantedPlan, planAction, PLAN_ACTION_LABEL } from "@/lib/planAction";
+import { SubscriptionCancelRow } from "@/components/SubscriptionCancelRow";
 import { CouponWallet } from "@/components/CouponWallet";
 
 /**
@@ -329,12 +330,12 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
             差額は日割りで、上げるときはその場で請求、下げるときは次回以降の請求から差し引きます。
           </p>
         )}
-        {active && !byCoupon && (
+        {canChange && (
           <button
             onClick={handleManage}
             className="glass-btn pressable mt-3 w-full rounded-full py-3 text-[13px] font-bold text-fg bg-white/[0.12]"
           >
-            契約を管理する(解約・支払い方法)
+            支払い方法・請求の履歴を見る
           </button>
         )}
         {error && (
@@ -350,12 +351,24 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
         </div>
 
         <p className="mt-4 text-[11px] leading-relaxed text-fg-2">
-          決済はStripeを通じて安全に処理され、期限日に自動で更新(課金)されます。お支払いができなかった場合は自動的に解約となります。解約・支払い方法の変更はいつでも契約管理ページから行えます。
+          決済はStripeを通じて安全に処理され、期限日に自動で更新(課金)されます。お支払いができなかった場合は自動的に解約となります。解約はいつでもこの画面のいちばん下から行えます。
           本アプリはお金を賭けないゲームで、チップの購入・換金や実際の金銭を賭けることは一切できません。
         </p>
         <Link href="/legal/tokushoho" className="mt-2 inline-block text-[11px] text-fg-2 underline decoration-dotted underline-offset-2">
           特定商取引法に基づく表記
         </Link>
+
+        {/* いちばん下: いつでも解約できる(オーナー指示)。無料の付与の人には、解約するものが無いことを伝える。 */}
+        {canChange && accessToken && (
+          <div className="mt-6 rounded-2xl bg-surface shadow-e0">
+            <SubscriptionCancelRow accessToken={accessToken} label="プレミアム会員を解約する" />
+          </div>
+        )}
+        {granted && (
+          <p className="mt-6 text-center text-[11px] leading-relaxed text-fg-3">
+            いまのプランは無料の付与です。契約も請求も無いので、解約の手続きは要りません。
+          </p>
+        )}
       </div>
     </div>
   );
