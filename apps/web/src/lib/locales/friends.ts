@@ -231,6 +231,8 @@ const ROWS: Record<string, [string, string, string, string, string, string, stri
   "friends.watch.ENDED": ["{name} さんのプレイが終わりました。", "{name} has finished playing.", "{name} 님의 플레이가 끝났습니다.", "{name} 的对局已结束。", "{name} 的對局已結束。", "{name} terminou de jogar.", "{name} ha terminado de jugar."],
   "friends.watch.REPLACED": ["別の画面でプレイを見始めたため、終わりました。", "You started watching on another screen.", "다른 화면에서 보기 시작해 종료되었습니다.", "你在其他页面开始了观看。", "你在其他頁面開始了觀看。", "Você começou a assistir em outra tela.", "Empezaste a ver en otra pantalla."],
   "friends.watch.NOT_FRIENDS": ["フレンドではないため、見られません。", "You're not friends, so you can't watch.", "친구가 아니어서 볼 수 없습니다.", "不是好友，无法观看。", "不是好友，無法觀看。", "Vocês não são amigos.", "No sois amigos."],
+  "friends.startedPlaying": ["プレイを始めました。タップして見る", "Started playing. Tap to watch.", "플레이를 시작했습니다. 탭하여 보기", "开始对局了，点按观看", "開始對局了，點一下觀看", "Começou a jogar. Toque para assistir.", "Ha empezado a jugar. Toca para ver."],
+  "friends.now": ["今", "now", "지금", "现在", "現在", "agora", "ahora"],
   "friends.toHome": ["ホームへ", "Home", "홈으로", "返回首页", "回首頁", "Início", "Inicio"],
   "chat.table": ["この卓", "This table", "이 테이블", "本桌", "本桌", "Esta mesa", "Esta mesa"],
   "chat.show": ["この端末で卓のチャットを表示する", "Show table chat on this device", "이 기기에서 테이블 채팅 표시", "在此设备上显示牌桌聊天", "在此裝置上顯示牌桌聊天", "Mostrar o chat da mesa neste aparelho", "Mostrar el chat de la mesa en este dispositivo"],

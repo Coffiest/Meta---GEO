@@ -71,6 +71,10 @@ function connect(): void {
   });
   socket.on("friendsChanged", () => void reloadFriends());
   socket.on("watchers", (e: { names: string[] }) => data && set({ ...data, watchers: e.names }));
+  socket.on("friendPlaying", (e: PlayingFriend) => {
+    void reloadFriends();
+    if (watchOpener) for (const l of playingListeners) l(e);
+  });
   socket.on("dm", (e: { userId: string; message: DmMessage }) => receiveDm(e.userId, e.message));
 }
 
@@ -192,6 +196,29 @@ export interface WatchTarget {
   userId: string;
   displayName: string;
 }
+export interface PlayingFriend extends WatchTarget {
+  avatarKey: string | null;
+}
+const playingListeners = new Set<(friend: PlayingFriend) => void>();
+/** フレンドがプレイを始めたとき(FriendPlayingBanner が使う)。 */
+export function onFriendPlaying(listener: (friend: PlayingFriend) => void): () => void {
+  playingListeners.add(listener);
+  return () => playingListeners.delete(listener);
+}
+/** 通知を押したときの「プレイを見る」の開き方。null の間(自分の対局・待合)は通知を出さない。 */
+let watchOpener: ((target: WatchTarget) => void) | null = watchFromHome;
+export function useWatchOpener(open: ((target: WatchTarget) => void) | null): void {
+  useEffect(() => {
+    watchOpener = open;
+    return () => {
+      watchOpener = watchFromHome;
+    };
+  }, [open]);
+}
+export function openWatch(target: WatchTarget): void {
+  watchOpener?.(target);
+}
+
 const WATCH_KEY = "pendingWatch";
 /** ホーム以外の画面から「プレイを見る」を押したとき。ホームへ移ってから開く。 */
 export function watchFromHome(target: WatchTarget): void {

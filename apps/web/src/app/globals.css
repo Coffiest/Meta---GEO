@@ -177,6 +177,22 @@ body {
     0 24px 60px -12px rgb(0 0 0 / 0.7);
 }
 
+/* 上から出る通知(components/friends/FriendPlayingBanner.tsx)。iPhone のダークの通知と同じ見た目にする
+   (オーナー指示 2026-12-24)。ここだけは端末の標準の文字(San Francisco)と、無彩色のガラス・白い文字を使う。 */
+.ios-banner {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  color: #fff;
+  background: rgb(40 40 42 / 0.78);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
+    0 8px 32px rgb(0 0 0 / 0.35);
+}
+.ios-banner-time {
+  color: rgb(235 235 245 / 0.6);
+}
+
 /* ── 透けるタイル(データベースタブのポジションピル・アクションカード) ──────────
    `.glass-panel` よりさらに薄く着色し、下の背景がはっきり透けて見えるガラス。
    面が小さいぶんパネルより薄く見せてよい(大きい面ほど厚い、の対応を崩さない)一方、
@@ -549,6 +565,11 @@ html[data-blink] .term-cursor {
   .glass-bar,
   .glass-sheet {
     background: rgb(var(--n-2));
+  }
+  .ios-banner {
+    background: rgb(40 40 42);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .aura {
     display: none;

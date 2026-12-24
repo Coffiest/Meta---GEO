@@ -81,6 +81,18 @@ export async function areFriends(a: string, b: string): Promise<boolean> {
   return row?.status === "accepted";
 }
 
+/** 「プレイを始めました」を知らせる相手(フレンド全員)と、出す名前・アイコン。見せない設定の人なら null。 */
+export async function getPlayAudience(userId: string): Promise<{ displayName: string; avatarKey: string | null; friendIds: string[] } | null> {
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: { displayName: true, avatarKey: true, allowWatch: true } });
+  if (!me?.allowWatch) return null;
+  const rows = await prisma.friendship.findMany({
+    where: { status: "accepted", OR: [{ requesterId: userId }, { addresseeId: userId }] },
+    select: { requesterId: true, addresseeId: true },
+    take: FRIEND_LIMIT,
+  });
+  return { displayName: me.displayName, avatarKey: me.avatarKey, friendIds: rows.map((r) => (r.requesterId === userId ? r.addresseeId : r.requesterId)) };
+}
+
 export interface FriendPerson {
   userId: string;
   displayName: string;

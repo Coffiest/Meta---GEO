@@ -7,6 +7,7 @@ import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { LocaleProvider } from "@/lib/i18n";
 import { DiagnosticsToaster } from "@/components/DiagnosticsToaster";
+import { FriendPlayingBanner } from "@/components/friends/FriendPlayingBanner";
 import { LaunchSplash } from "@/components/LaunchSplash";
 import { LocaleSuggestion } from "@/components/LocaleSuggestion";
 
@@ -226,6 +227,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* 7日間無料の特別オファー(インマネ10回ごとに1時間だけ)。料金のシートを開くので Provider の中。 */}
             <TrialOfferPopup />
           </PricingSheetProvider>
+          {/* フレンドがプレイを始めたら、iPhone の通知と同じ見た目で上から出す。 */}
+          <FriendPlayingBanner />
           <CheckoutReturn />
           {/* 端末の言語と国の言語が食い違うときだけ「◯◯語で表示しますか?」と提案する。 */}
           <LocaleSuggestion />
