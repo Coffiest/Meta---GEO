@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
 import { PlayingCard } from "@/components/PlayingCard";
 import { SwipeFavoriteRow } from "@/components/SwipeFavoriteRow";
-import { spotStory, toggleDrillFavorite, useDrillFavorites, type DrillSpot } from "@/lib/drills";
+import { spotStory, toggleDrillFavorite, useDrills, type DrillSpot } from "@/lib/drills";
 import { TrainerPlayer } from "./TrainerPlayer";
 import { loadTrainerSettings } from "./TrainerTab";
 
@@ -13,7 +13,7 @@ const RANKS = "AKQJT98765432";
 
 /** 履歴の「特訓」。お気に入りに入れた場面の一覧と、まとめて復習(オーナー指示 2026-12-26。仕様は docs/drill-spec.md)。 */
 export function DrillFavorites({ accessToken }: { accessToken: string | undefined }) {
-  const { favorites, failed } = useDrillFavorites(accessToken);
+  const { favorites, failed } = useDrills(accessToken);
   const [deck, setDeck] = useState<DrillSpot[] | null>(null);
   const count = favorites?.length ?? 0;
   return (
@@ -66,7 +66,7 @@ export function DrillFavorites({ accessToken }: { accessToken: string | undefine
         </div>
       )}
 
-      {deck && <TrainerPlayer settings={loadTrainerSettings()} accessToken={accessToken} deck={deck} onClose={() => setDeck(null)} />}
+      {deck && <TrainerPlayer settings={{ ...loadTrainerSettings(), mode: "normal" }} accessToken={accessToken} deck={deck} onClose={() => setDeck(null)} />}
     </div>
   );
 }

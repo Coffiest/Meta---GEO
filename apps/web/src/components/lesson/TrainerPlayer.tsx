@@ -36,7 +36,7 @@ import {
   type TrainerNode,
   type TrainerStack,
 } from "@/lib/trainer";
-import { handOf, spotOf, toggleDrillFavorite, useDrillFavorites, type DrillSpot } from "@/lib/drills";
+import { handOf, lapOrder, recordDrillResult, spotOf, toggleDrillFavorite, useDrills, type DrillSpot } from "@/lib/drills";
 import type { TrainerSettings } from "./TrainerTab";
 import { clearTrainerSession, saveTrainerSession, type TrainerSession } from "./trainerSession";
 
@@ -143,15 +143,6 @@ const CLOSE_RETRY_LIMIT = 200;
 /** 配り直し全体の上限(データの無い場面のスキップも含む。見えないところで回すので多めでよい)。 */
 const MAX_DEAL_TRIES = 500;
 
-function shuffled<T>(list: readonly T[]): T[] {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
-}
-
 export function TrainerPlayer({
   settings,
   accessToken,
@@ -163,12 +154,16 @@ export function TrainerPlayer({
   accessToken: string | undefined;
   /** 途中で画面が作り直されたときの続き。 */
   saved?: TrainerSession | null;
-  /** 渡すと、この場面だけをランダムな順に1回ずつ出す(お気に入りの復習)。 */
+  /**
+   * 渡すと、この場面だけをランダムな順に出す。履歴からの復習は1周で終わり、
+   * ゲームモード「過去にミスしたハンド」「お気に入りしたハンド」は設定のハンド数まで繰り返す。
+   */
   deck?: DrillSpot[] | undefined;
   onClose: () => void;
 }) {
   const [data, setData] = useState<Record<number, TrainerData | null> | null>(null);
-  const [order] = useState(() => saved?.deck ?? (deck ? shuffled(deck) : null));
+  const cycle = settings.mode === "miss" || settings.mode === "favorite";
+  const [order, setOrder] = useState(() => saved?.deck ?? (deck ? lapOrder(deck, cycle ? settings.hands : deck.length) : null));
   const stacks = useMemo(() => (order ? [...new Set(order.map((s) => Number(s.key.split("|")[0])))] : settings.stacks), [order, settings.stacks]);
   const [hand, setHand] = useState<TrainerHand | null>(() => (saved?.hand as TrainerHand | null) ?? null);
   const [decisions, setDecisions] = useState<Decision[]>([]);
@@ -179,6 +174,8 @@ export function TrainerPlayer({
   const [paused, setPaused] = useState<Decision | null>(null);
   const [rng, setRng] = useState<number | null>(null);
   const heroDecidedRef = useRef(false);
+  /** 「もう一度」で打ち直している間。 */
+  const retryingRef = useRef(false);
   const delay = DELAY[settings.speed];
 
   useEffect(() => {
@@ -206,6 +203,7 @@ export function TrainerPlayer({
       const next = spots?.[index];
       if (!next) return;
       heroDecidedRef.current = false;
+      retryingRef.current = false;
       setPaused(null);
       setHand(handOf(next));
       return;
@@ -225,6 +223,7 @@ export function TrainerPlayer({
         if (!isCloseHand(node, handIndex(seat.cards[0], seat.cards[1]))) continue; // 際どくない。数えずに配り直す
       }
       heroDecidedRef.current = false;
+      retryingRef.current = false;
       setPaused(null);
       setHand(h);
       return;
@@ -279,6 +278,15 @@ export function TrainerPlayer({
     const r = gradeDecision(heroNode, heroHand, code);
     const d: Decision = { ...r, node: heroNode, hand: heroHand, code, stack: hand.stack, pa: hand.pa };
     setDecisions((list) => [...list, d]);
+    // 「もう一度」ですぐ正解した分は、答えを見た直後なので数えない(オーナー確定)。
+    const correct = r.grade === "best" || r.grade === "correct";
+    const here = spotOf(hand);
+    if (!(correct && retryingRef.current) && recordDrillResult(accessToken, here, correct) && settings.mode === "miss" && order) {
+      // 続けて2回正解した場面は、この先の出題からも外す。
+      const left = (misses ?? []).filter((m) => m.key !== here.key);
+      setOrder([...order.slice(0, handsPlayed + 1), ...lapOrder(left, settings.hands - handsPlayed - 1, here.key)]);
+    }
+    retryingRef.current = false;
     heroDecidedRef.current = true;
     if (settings.pause === "always" || (settings.pause === "mistake" && r.grade !== "best" && r.grade !== "correct")) setPaused(d);
     const next = applyAction(hand, code);
@@ -307,6 +315,7 @@ export function TrainerPlayer({
     const h = beforeActRef.current;
     if (!h) return setPaused(null);
     setDecisions((list) => list.slice(0, -1));
+    retryingRef.current = true;
     heroDecidedRef.current = false;
     setPaused(null);
     setHand(h);
@@ -314,7 +323,7 @@ export function TrainerPlayer({
   const last = decisions[decisions.length - 1] ?? null;
 
   // 星は、いま判断している場面(打ったあとは、その直前の場面)に付ける。
-  const { favorites } = useDrillFavorites(accessToken);
+  const { favorites, misses } = useDrills(accessToken);
   const scene = hand && !hand.done && hand.toAct === heroIdx ? hand : beforeActRef.current;
   const spot = useMemo(() => (scene ? spotOf(scene) : null), [scene]);
   const star = (props: { align?: "center" | "end"; size?: number }) =>

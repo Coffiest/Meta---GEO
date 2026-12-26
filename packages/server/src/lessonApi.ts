@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { completeLesson, getDrillFavorites, getLessonOverview, prisma, setDrillFavorite, startLesson, validDrillSpot } from "@meta-geo/db";
+import { completeLesson, getDrills, getLessonOverview, prisma, recordDrillResult, setDrillFavorite, startLesson, validDrillSpot } from "@meta-geo/db";
 import { authAvailable, verifyAccessToken } from "./auth.js";
 
 /**
@@ -7,8 +7,9 @@ import { authAvailable, verifyAccessToken } from "./auth.js";
  *  GET  /api/lessons           → 回数と進み具合
  *  POST /api/lessons/start     { lessonId } → 始められたら 200、回数切れは 403 LESSON_LIMIT
  *  POST /api/lessons/complete  { lessonId, stars }
- *  GET  /api/lessons/drills           → 特訓のお気に入り
+ *  GET  /api/lessons/drills           → 特訓のお気に入りとミス
  *  POST /api/lessons/drills/favorite  { key, deal, on } → いっぱいなら 409 DRILL_FULL
+ *  POST /api/lessons/drills/result    { key, deal, correct }
  * 回数に数えないレッスン(ルール説明)はサーバー側の一覧で決める(画面の申告を信じない)。
  */
 const FREE_LESSON_IDS = new Set(["rules"]);
@@ -77,16 +78,22 @@ export async function handleLessonApiRequest(req: IncomingMessage, res: ServerRe
     return true;
   }
   if (url.pathname === "/api/lessons/drills" && req.method === "GET") {
-    send(res, 200, { favorites: await getDrillFavorites(user.id) });
+    send(res, 200, await getDrills(user.id));
     return true;
   }
-  if (url.pathname === "/api/lessons/drills/favorite" && req.method === "POST") {
-    const { key, deal, on } = await readJson(req);
+  if ((url.pathname === "/api/lessons/drills/favorite" || url.pathname === "/api/lessons/drills/result") && req.method === "POST") {
+    const { key, deal, on, correct } = await readJson(req);
     if (!validDrillSpot(key, deal)) {
       send(res, 400, { error: "bad spot" });
       return true;
     }
-    const ok = await setDrillFavorite(user.id, { key: key as string, deal: deal as string }, on === true);
+    const spot = { key: key as string, deal: deal as string };
+    if (url.pathname.endsWith("/result")) {
+      await recordDrillResult(user.id, spot, correct === true);
+      send(res, 200, { ok: true });
+      return true;
+    }
+    const ok = await setDrillFavorite(user.id, spot, on === true);
     send(res, ok ? 200 : 409, ok ? { ok: true } : { error: "DRILL_FULL" });
     return true;
   }
