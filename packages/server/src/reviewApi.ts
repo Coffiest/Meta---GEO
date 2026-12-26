@@ -1,5 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  answerRedo,
+  getRedoHand,
+  getRedoList,
+  type RedoMode,
   analyzeHand,
   analyzeTournamentForHero,
   getTournamentBadges,
@@ -118,6 +122,38 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
         return true;
       }
       sendJson(res, 200, await getTournamentBadges(user.id, [...new Set(ids)]));
+      return true;
+    }
+
+    // 実戦の解き直し(packages/db/src/redo.ts)。対象のハンド一覧 → 1ハンドの中身 → 答えの採点。
+    if (url.pathname.startsWith("/api/review/redo/") && req.method === "POST") {
+      const body = await readJsonBody(req);
+      const mode: RedoMode = body["mode"] === "favorite" ? "favorite" : "blunder";
+      const step = url.pathname.slice("/api/review/redo/".length);
+      if (step === "list") {
+        sendJson(res, 200, await getRedoList(user.id, mode));
+        return true;
+      }
+      const handId = body["handId"];
+      if (typeof handId !== "string") {
+        sendJson(res, 400, { error: "handId required" });
+        return true;
+      }
+      if (step === "hand") {
+        const got = await getRedoHand(user.id, handId, mode);
+        sendJson(res, got ? 200 : 404, got ?? { error: "not found" });
+        return true;
+      }
+      const { sequenceNumber, kind, toAmount } = body;
+      const kinds = ["fold", "check", "call", "bet", "raise"] as const;
+      const known = kinds.find((k) => k === kind);
+      if (step !== "answer" || typeof sequenceNumber !== "number" || !known) {
+        sendJson(res, 400, { error: "bad answer" });
+        return true;
+      }
+      const answer = { kind: known, toAmount: typeof toAmount === "number" ? toAmount : undefined };
+      const result = await answerRedo(user.id, handId, sequenceNumber, answer, body["retry"] !== true);
+      sendJson(res, result ? 200 : 400, result ?? { error: "bad answer" });
       return true;
     }
 

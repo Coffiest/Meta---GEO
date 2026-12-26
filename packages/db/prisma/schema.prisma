@@ -1037,3 +1037,13 @@ model DrillSpot {
 
   @@unique([userId, key])
 }
+
+/// 実戦の判断の解き直しで、続けて正解した回数。間違えたら行ごと消す(0に戻る)。2回で「大悪手のみを解き直す」から外れる。
+model HandRedo {
+  userId         String
+  handId         String
+  sequenceNumber Int
+  streak         Int
+
+  @@id([userId, handId, sequenceNumber])
+}
