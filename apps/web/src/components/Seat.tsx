@@ -187,7 +187,7 @@ export interface SeatViewProps {
   onStackTap?: () => void;
   /** 席ピルの左外に積む補助操作(タイムバンク・離席)。自席にだけ渡す。 */
   aside?: ReactNode;
-  /** 名札の右外に置く操作(お気に入りの星)。自席にだけ渡す。チャットのボタンがあるときはその上に積む。 */
+  /** 名札のすぐ右に、名札と同じ高さで置く操作(お気に入りの星)。自席にだけ渡す。 */
   star?: ReactNode;
   /** 棋譜解析では、評価の太い枠と勝率を避けて、星をその外側に置く(手を送っても動かないよう、いつも同じ所)。 */
   starOutside?: boolean;
@@ -440,14 +440,14 @@ export function Seat({
         )}
 
         {/* オールインのランアウト中の勝率。ボードが開くたびに書き換わる。 */}
-        {equity != null && (
+        {equity != null && !isHero && (
           <motion.span
             key={formatEquity(equity)}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={SPRING_SNAPPY}
             data-table-obstacle
-            className={`pointer-events-none absolute z-40 -translate-y-1/2 ${onChatClick ? "top-[82%]" : "top-1/2"} ${equityOnLeft ? "right-full mr-1" : "left-full ml-1"} rounded-full bg-canvas/90 px-1.5 py-0.5 text-[12px] font-black tabular-nums text-fg shadow-e1 ring-1 ring-accent/60`}
+            className={`pointer-events-none absolute z-40 top-1/2 -translate-y-1/2 ${equityOnLeft ? "right-full mr-1" : "left-full ml-1"} rounded-full bg-canvas/90 px-1.5 py-0.5 text-[12px] font-black tabular-nums text-fg shadow-e1 ring-1 ring-accent/60`}
           >
             {formatEquity(equity)}
           </motion.span>
@@ -499,27 +499,34 @@ export function Seat({
           </div>
         )}
 
-        {/* 自分の席: カード右側の丸いチャット入力ボタン。 */}
-        {(onChatClick || star) && (
+        {/* 自分の席: 顔の右に、チャットのボタンと勝率を並べる(その下の名札の横は星)。 */}
+        {(onChatClick || (isHero && equity != null)) && (
           <div
             data-table-obstacle
-            className={`absolute left-full z-40 ml-1.5 flex flex-col items-center gap-1.5 ${
-              // 2つ積むと下の勝率に届くので、勝率が出ている間は上へ寄せる。
-              onChatClick && star && equity != null ? "bottom-[calc(18%+12px)]" : "top-1/2 -translate-y-1/2"
-            }`}
-            style={starOutside ? { left: `calc(50% + ${SEAT_BOX.maxWidth / 2 + 4}px)` } : undefined}
+            className="absolute top-2 z-40 flex h-7 items-center gap-1"
+            style={{ left: `calc(50% + ${starOutside ? SEAT_BOX.maxWidth / 2 + 6 : 31}px)` }}
           >
-          {star}
-          {onChatClick && (
-          <button
-            type="button"
-            onClick={onChatClick}
-            aria-label={t("seat.chat")}
-            className="glass-btn flex h-7 w-7 items-center justify-center rounded-full glass-panel text-n-10 transition-transform pressable"
-          >
-            <Icon name="chat" className="h-3.5 w-3.5" />
-          </button>
-          )}
+            {onChatClick && (
+              <button
+                type="button"
+                onClick={onChatClick}
+                aria-label={t("seat.chat")}
+                className="glass-btn flex h-7 w-7 items-center justify-center rounded-full glass-panel text-n-10 transition-transform pressable"
+              >
+                <Icon name="chat" className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {isHero && equity != null && (
+              <motion.span
+                key={formatEquity(equity)}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={SPRING_SNAPPY}
+                className="pointer-events-none rounded-full bg-canvas/90 px-1.5 py-0.5 text-[12px] font-black tabular-nums text-fg shadow-e1 ring-1 ring-accent/60"
+              >
+                {formatEquity(equity)}
+              </motion.span>
+            )}
           </div>
         )}
         {!isEmpty && (
@@ -545,8 +552,9 @@ export function Seat({
               )}
             </div>
             {/* 名札。幅は席の幅を下限に、中身(点数表示の桁)に合わせて広がる。点数表示に切り替えても数字が枠からはみ出さない(オーナー指示)。 */}
+            <div className="relative -mt-2 min-w-full" style={{ maxWidth: SEAT_BOX.maxWidth }}>
             <div
-              className="table-glass relative -mt-2 flex min-w-full flex-col items-center overflow-hidden whitespace-nowrap rounded-[14px] px-2 pb-1.5 pt-2.5 text-center"
+              className="table-glass relative flex min-w-full flex-col items-center overflow-hidden whitespace-nowrap rounded-[14px] px-2 pb-1.5 pt-2.5 text-center"
               style={{
                 maxWidth: SEAT_BOX.maxWidth,
                 // 印を付けた相手は、名札の面と縁をその色にする。
@@ -595,6 +603,17 @@ export function Seat({
                   {t("seat.away")}
                 </div>
               )}
+            </div>
+            {star && (
+              <div
+                data-table-obstacle
+                className="absolute top-1/2 z-40 flex -translate-y-1/2"
+                // 棋譜解析では、席を囲む評価の枠の外に置く。
+                style={{ left: starOutside ? `calc(50% + ${SEAT_BOX.maxWidth / 2 + 6}px)` : "calc(100% + 6px)" }}
+              >
+                {star}
+              </div>
+            )}
             </div>
           </>
         )}

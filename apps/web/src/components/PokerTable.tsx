@@ -183,7 +183,7 @@ export function PokerTable({
   lastHandDeltaBySeat,
   showOrder = null,
   equityBySeat = null,
-  focusSeat = null,
+  focusSeat,
   turnTimer,
   onPlayerTap,
   hudByUser,

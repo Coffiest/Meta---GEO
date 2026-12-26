@@ -11,12 +11,19 @@ import { CountBadge } from "./FriendsButton";
 /**
  * 特訓・解き直しの間、いつでも押せる DM(オーナー指示 2026-12-26)。
  * 判定やレンジのシート(z-[85]・z-[90])より上の、画面の右上の決まった場所に置くので、何を開いていても押せる。
- * シートは画面の上端(ヘッダーの高さ)までは来ないので、重ならない。使う画面のヘッダーは右を 48px 空けておく。
+ * 出ている間は、シートの上端をこのボタンの下までに抑える(`--sheet-top`)ので、何とも重ならない。使う画面のヘッダーは右を 48px 空けておく。
  */
 export function DrillDm({ accessToken, onOpenChange }: { accessToken: string; /** 開いている間、特訓を止める。 */ onOpenChange: (open: boolean) => void }) {
   const friends = useFriends(accessToken);
   const [open, setOpen] = useState(false);
   useEffect(() => onOpenChange(open), [open, onOpenChange]);
+  useEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty("--sheet-top", "calc(env(safe-area-inset-top) + 48px)");
+    return () => {
+      root.removeProperty("--sheet-top");
+    };
+  }, []);
   const unread = friends?.friends.reduce((n, f) => n + f.unread, 0) ?? 0;
   return (
     <>

@@ -12,7 +12,7 @@ import { JudgeButtons, WatcherNote } from "@/components/friends/DrillWatch";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { Sheet } from "@/components/ui/Modal";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
-import { bucketTextColor } from "@/components/geo/colors";
+import { ActionBand } from "@/components/range/ActionBand";
 import { RangePair } from "@/components/range/RangePair";
 import { trainerColor as trainerActionColor, trainerOpponentRanges, trainerOwnRange } from "@/lib/rangeView";
 import { HAIRLINE, SHEET_BG } from "@/components/review/ReviewReplayView";
@@ -350,7 +350,7 @@ export function TrainerPlayer({
   const { favorites, misses } = useDrills(accessToken);
   const scene = hand && !hand.done && hand.toAct === heroIdx ? hand : beforeActRef.current;
   const spot = useMemo(() => (scene ? spotOf(scene) : null), [scene]);
-  const star = (props: { align?: "center" | "end"; size?: number }) =>
+  const star = (props: { side?: "left" | "right"; size?: number }) =>
     spot && <FavoriteStar on={!!favorites?.some((f) => f.key === spot.key)} onToggle={() => toggleDrillFavorite(accessToken, spot)} {...props} />;
 
   const view = useMemo<TrainerView>(
@@ -404,7 +404,7 @@ function TrainerScreen({
   data: Record<number, TrainerData | null> | null;
   usable: boolean;
   onClose: () => void;
-  play: { act: (code: string) => void; next: () => void; retry: () => void; star: (props: { align?: "center" | "end"; size?: number }) => ReactNode } | null;
+  play: { act: (code: string) => void; next: () => void; retry: () => void; star: (props: { side?: "left" | "right"; size?: number }) => ReactNode } | null;
   note: ReactNode;
   dm: ReactNode;
 }) {
@@ -567,7 +567,7 @@ function TrainerScreen({
             key="pause"
             d={paused}
             name={name}
-            star={play?.star({ align: "end", size: 34 })}
+            star={play?.star({ side: "left", size: 34 })}
             data={data[paused.stack]!}
             {...(play ? { play } : { onStop: onClose })}
           />
@@ -601,7 +601,6 @@ function PausePanel({
 }) {
   const node = data.nodes[d.pa]!;
   const rows = [...node.a].sort((a, b) => aggression(b.c) - aggression(a.c));
-  const narrow = rows.length > 3;
   const pair = useMemo(() => {
     const mine = trainerOwnRange(data, d.pa, d.stack);
     return mine ? { mine, opponents: trainerOpponentRanges(data, d.pa, d.stack, d.code) } : null;
@@ -611,39 +610,27 @@ function PausePanel({
     <Sheet size="large" z="z-[85]" label="判定" {...(play ? { onClose: play.next } : {})} className="!bg-ink">
       <div className="relative z-10 flex shrink-0 items-center gap-2 px-4 pb-2">
         <ClassificationBadge classification={GRADE_TO_CLASS[d.grade]} size={30} />
-        <h2 className="text-[20px] font-black tracking-[-0.02em] text-fg">{CLASSIFICATION_META[GRADE_TO_CLASS[d.grade]].label}</h2>
-        <div className="ml-auto text-right leading-tight">
-          <p className="text-[20px] font-black tracking-[-0.02em] text-fg">{handName(d.hand)}</p>
-          <p className="text-[11px] font-semibold tabular-nums text-fg-2">
-            {node.actor} ・ {d.stack}bb
+        <div className="min-w-0 flex-1 leading-tight">
+          <h2 className="text-[19px] font-black leading-tight tracking-[-0.02em] text-fg">{CLASSIFICATION_META[GRADE_TO_CLASS[d.grade]].label}</h2>
+          <p className="text-[12px] font-bold tabular-nums text-fg-2">
+            {node.actor} {d.stack}bb
           </p>
         </div>
         {star}
       </div>
 
-      {/* 行動ごとの頻度と期待値。選んだ行動はアイボリーの枠。 */}
-      <div className="grid shrink-0 gap-1.5 px-4" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
-        {rows.map((x) => {
-          const color = trainerActionColor(x.c);
-          return (
-            <div
-              key={x.c}
-              className={`min-w-0 rounded-xl px-1.5 py-1.5 tabular-nums ${x.c === d.code ? "ring-2 ring-fg ring-offset-2 ring-offset-ink" : ""}`}
-              style={{ background: color, color: bucketTextColor(color) }}
-            >
-              <p className={`truncate font-bold leading-tight ${narrow ? "text-[10px]" : "text-[11px]"}`}>{actionLabel(x.c, d.stack)}</p>
-              <p className={`flex justify-between leading-tight ${narrow ? "flex-col" : "items-baseline gap-1"}`}>
-                <span className="text-[17px] font-black tracking-[-0.02em]">{Math.round(freq(x.c) * 100)}%</span>
-                <span className="whitespace-nowrap text-[10px] font-semibold">EV {(x.e[d.hand] ?? 0).toFixed(2)}</span>
-              </p>
-            </div>
-          );
-        })}
+      <div className="shrink-0 px-4 pb-2">
+        <ActionBand
+          rows={rows.map((x) => ({
+            key: x.c,
+            label: x.c === "RAI" ? "オールイン" : actionLabel(x.c, d.stack),
+            color: trainerActionColor(x.c),
+            freq: freq(x.c),
+            ev: x.e[d.hand] ?? 0,
+            mine: x.c === d.code,
+          }))}
+        />
       </div>
-      <p className="shrink-0 px-4 pb-1.5 pt-2 text-[12px] tabular-nums text-fg-2">
-        {name} <b className="text-fg">{actionLabel(d.code, d.stack)}</b> ・ 頻度 {(d.freq * 100).toFixed(1)}% ・ EVロス{" "}
-        <b className="text-fg">-{d.evLoss.toFixed(2)}bb</b>
-      </p>
 
       {/* 自分と相手のレンジ(いまの手は枠付き)。残りの高さにぴったり収める。 */}
       <div className="mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">

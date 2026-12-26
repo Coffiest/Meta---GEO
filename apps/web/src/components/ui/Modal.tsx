@@ -1,21 +1,21 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { motion, useDragControls, useIsPresent, useReducedMotion, type PanInfo } from "framer-motion";
-import { FADE, SPRING_MOVE, SPRING_SNAPPY, project } from "@/lib/motion";
+import { motion, useIsPresent, useReducedMotion } from "framer-motion";
+import { FADE, SPRING_MOVE, SPRING_SNAPPY } from "@/lib/motion";
 import { Icon } from "../Icon";
 
 /**
  * アプリのポップアップはすべてこのファイルの部品で作る(オーナー指示 2026-12-23。iOS のシート・アラートと同じ作り)。
- *   Sheet       … 下から出るシート。つまみか見出しをつかんで下へ引く・外を押す・×・Esc で閉じる。
+ *   Sheet       … 下から出るシート。外を押す・×・Esc で閉じる。スワイプでは動かない・閉じない(オーナー指示 2026-12-26。全モーダル共通)。
  *   AlertDialog … 画面中央の小さい確認。はい/いいえを選ばせるときだけ使う。
  *   Popover     … 押したボタンから出る吹き出し。外を押す・Esc で閉じる。
  * どれも AnimatePresence の中に置く(閉じる動きのため)。画面の一番外側に描くので、
  * 動いている画面の中から開いても位置がずれない。素材は globals.css の `.glass-sheet`。
  */
 
-const SheetContext = createContext<{ onClose?: () => void; startDrag: (e: PointerEvent) => void }>({ startDrag: () => {} });
+const SheetContext = createContext<{ onClose?: () => void }>({});
 
 /** 開いたら中へフォーカスを移し、閉じたら元のボタンへ戻す。Esc でも閉じる(いちばん手前の1枚だけ)。 */
 const stack: symbol[] = [];
@@ -70,7 +70,7 @@ export function Sheet({
   z = "z-50",
   className = "",
 }: {
-  /** 渡さないと、外を押しても引いても閉じない(必ず選ばせるとき)。 */
+  /** 渡さないと、外を押しても閉じない(必ず選ばせるとき)。 */
   onClose?: () => void;
   label: string;
   children: ReactNode;
@@ -80,15 +80,9 @@ export function Sheet({
   className?: string;
 }) {
   const reduce = useReducedMotion();
-  const controls = useDragControls();
   const ref = useDialogBehavior(onClose);
   const large = size === "large";
 
-  const onDragEnd = (_: unknown, info: PanInfo) => {
-    const h = ref.current?.offsetHeight ?? 400;
-    // 離した位置ではなく、勢いが向かう先で決める。上へ払ったときは閉じない。
-    if (info.velocity.y >= 0 && info.offset.y + project(info.velocity.y, 0.99) > h * 0.4) onClose?.();
-  };
   const hidden = reduce ? { opacity: 0 } : { y: "110%" };
 
   return (
@@ -107,23 +101,12 @@ export function Sheet({
         animate={reduce ? { opacity: 1 } : { y: 0 }}
         exit={hidden}
         transition={reduce ? FADE : SPRING_MOVE}
-        drag={onClose ? "y" : false}
-        dragListener={false}
-        dragControls={controls}
-        dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={{ top: 0.04, bottom: 1 }}
-        onDragEnd={onDragEnd}
         className={`glass-sheet relative flex w-full flex-col overflow-hidden outline-none ${
-          large ? "h-[94dvh] max-w-xl rounded-t-[36px]" : "max-h-[88dvh] max-w-md rounded-[36px]"
+          large ? "h-[min(94dvh,calc(100dvh-var(--sheet-top,0px)))] max-w-xl rounded-t-[36px]" : "max-h-[min(88dvh,calc(100dvh-var(--sheet-top,0px)-16px))] max-w-md rounded-[36px]"
         } ${className}`}
       >
-        <SheetContext.Provider value={{ onClose, startDrag: (e) => onClose && controls.start(e) }}>
-          <div
-            onPointerDown={(e) => onClose && controls.start(e)}
-            className={`flex h-5 shrink-0 touch-none items-center justify-center ${onClose ? "cursor-grab active:cursor-grabbing" : ""}`}
-          >
-            {onClose && <span aria-hidden className="h-[5px] w-9 rounded-full bg-white/30" />}
-          </div>
+        <SheetContext.Provider value={{ onClose }}>
+          <div aria-hidden className="h-5 shrink-0" />
           {children}
         </SheetContext.Provider>
       </motion.div>
@@ -131,7 +114,7 @@ export function Sheet({
   );
 }
 
-/** シートの見出し。ここをつかんでも引き下げられる。右端に丸い×。 */
+/** シートの見出し。右端に丸い×。 */
 export function SheetHeader({
   title,
   eyebrow,
@@ -147,9 +130,9 @@ export function SheetHeader({
   onBack?: () => void;
   trailing?: ReactNode;
 }) {
-  const { onClose, startDrag } = useContext(SheetContext);
+  const { onClose } = useContext(SheetContext);
   return (
-    <div onPointerDown={startDrag} className="relative z-10 flex shrink-0 touch-none items-center gap-3 px-5 pb-3 pt-1">
+    <div className="relative z-10 flex shrink-0 items-center gap-3 px-5 pb-3 pt-1">
       {onBack && (
         <CircleButton icon="chevron-left" label="戻る" onClick={onBack} />
       )}
@@ -170,7 +153,6 @@ function CircleButton({ icon, label, onClick }: { icon: "close" | "chevron-left"
     <button
       type="button"
       onClick={onClick}
-      onPointerDown={(e) => e.stopPropagation()}
       aria-label={label}
       className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center bg-white/[0.12] text-fg before:absolute before:-inset-1 before:content-['']"
     >
