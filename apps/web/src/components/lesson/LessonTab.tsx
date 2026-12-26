@@ -39,7 +39,7 @@ export function LessonTab({ accessToken }: { accessToken: string | undefined }) 
         value={sub}
         onChange={setSub}
       />
-      {sub === "learn" ? <LessonLearn accessToken={accessToken} /> : <TrainerTab />}
+      {sub === "learn" ? <LessonLearn accessToken={accessToken} /> : <TrainerTab accessToken={accessToken} />}
     </div>
   );
 }

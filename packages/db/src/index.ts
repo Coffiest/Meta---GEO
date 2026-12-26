@@ -46,5 +46,6 @@ export { PREFLOP_BANDS, type Preflop100Pos } from "./data/preflop100.js";
 export * from "./avatars.js";
 export * from "./rankedGame.js";
 export * from "./lessons.js";
+export * from "./drills.js";
 export { buildGtowDbNode, gtowSceneOfLine, gtowOpenFrequencies } from "./gtowPreflop.js";
 export * from "./chessRating.js";

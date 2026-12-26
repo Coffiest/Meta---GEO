@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { completeLesson, getLessonOverview, prisma, startLesson } from "@meta-geo/db";
+import { completeLesson, getDrillFavorites, getLessonOverview, prisma, setDrillFavorite, startLesson, validDrillSpot } from "@meta-geo/db";
 import { authAvailable, verifyAccessToken } from "./auth.js";
 
 /**
@@ -7,6 +7,8 @@ import { authAvailable, verifyAccessToken } from "./auth.js";
  *  GET  /api/lessons           → 回数と進み具合
  *  POST /api/lessons/start     { lessonId } → 始められたら 200、回数切れは 403 LESSON_LIMIT
  *  POST /api/lessons/complete  { lessonId, stars }
+ *  GET  /api/lessons/drills           → 特訓のお気に入り
+ *  POST /api/lessons/drills/favorite  { key, deal, on } → いっぱいなら 409 DRILL_FULL
  * 回数に数えないレッスン(ルール説明)はサーバー側の一覧で決める(画面の申告を信じない)。
  */
 const FREE_LESSON_IDS = new Set(["rules"]);
@@ -72,6 +74,20 @@ export async function handleLessonApiRequest(req: IncomingMessage, res: ServerRe
 
   if (url.pathname === "/api/lessons" && req.method === "GET") {
     send(res, 200, await getLessonOverview(user.id));
+    return true;
+  }
+  if (url.pathname === "/api/lessons/drills" && req.method === "GET") {
+    send(res, 200, { favorites: await getDrillFavorites(user.id) });
+    return true;
+  }
+  if (url.pathname === "/api/lessons/drills/favorite" && req.method === "POST") {
+    const { key, deal, on } = await readJson(req);
+    if (!validDrillSpot(key, deal)) {
+      send(res, 400, { error: "bad spot" });
+      return true;
+    }
+    const ok = await setDrillFavorite(user.id, { key: key as string, deal: deal as string }, on === true);
+    send(res, ok ? 200 : 409, ok ? { ok: true } : { error: "DRILL_FULL" });
     return true;
   }
   if (req.method === "POST" && (url.pathname === "/api/lessons/start" || url.pathname === "/api/lessons/complete")) {

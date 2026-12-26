@@ -24,6 +24,7 @@ import { SwipeFavoriteRow } from "./SwipeFavoriteRow";
 import { Icon } from "./Icon";
 import { PlayingCard } from "./PlayingCard";
 import { PasscodeModal } from "./PasscodeModal";
+import { DrillFavorites } from "./lesson/DrillFavorites";
 import { loadTrainerSession } from "./lesson/trainerSession";
 import { GAME_TYPE_LABEL, RRRatingCard, RuleLabel, displayRating, type RRRatingData, type TournamentHistoryPoint } from "./RRRatingCard";
 import { AppShareCard } from "./AppShareCard";
@@ -1076,7 +1077,7 @@ export function Lobby({
   const [reviewTournamentId, setReviewTournamentId] = useState<string | null>(null);
   const [reviewHandId, setReviewHandId] = useState<string | null>(null);
   // Historyタブの表示種別: ハンド履歴 / トーナメント履歴(過去トナメの棋譜解析への導線)。
-  const [historyView, setHistoryView] = useState<"hands" | "tournaments">("hands");
+  const [historyView, setHistoryView] = useState<"hands" | "tournaments" | "drills">("hands");
   const [bankrollGraph, setBankrollGraph] = useState<BankrollGraphPoint[] | null>(null);
   const [graphRangeKey, setGraphRangeKey] = useState<string>("all");
   const [infoKey, setInfoKey] = useState<StatInfoKey | null>(null);
@@ -1612,11 +1613,14 @@ export function Lobby({
               items={[
                 { key: "hands", label: t("lobby.historyView.hands") },
                 { key: "tournaments", label: t("lobby.historyView.tourneys") },
+                { key: "drills", label: t("lobby.historyView.drills") },
               ]}
               value={historyView}
               onChange={setHistoryView}
             />
-            {historyView === "tournaments" ? (
+            {historyView === "drills" ? (
+              <DrillFavorites accessToken={accessToken} />
+            ) : historyView === "tournaments" ? (
               <TournamentResultsSection accessToken={accessToken} tournamentHistory={tournamentHistory} />
             ) : (
             <SectionCard>

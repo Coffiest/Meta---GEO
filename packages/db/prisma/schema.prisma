@@ -1021,3 +1021,19 @@ model LessonProgress {
   @@unique([userId, lessonId])
   @@index([userId, lastStartedDay])
 }
+
+/// 特訓の1場面。お気に入りとミスを1行にまとめて持つ(どちらでもなくなったら消す)。仕様は docs/drill-spec.md。
+model DrillSpot {
+  id         String    @id @default(uuid())
+  userId     String
+  /// 場面の名前 "<スタック>|<席>|<それまでの行動>|<自分の手札>"。同じ場面は1行だけ。
+  key        String
+  /// 8席ぶんの手札(UTG から順に16枚)。出し直したとき、相手の続きの行動も自然になるように残す。
+  deal       String
+  favoriteAt DateTime?
+  missedAt   DateTime?
+  /// ミスした場面を、続けて正解した回数。2回で外す。
+  streak     Int       @default(0)
+
+  @@unique([userId, key])
+}

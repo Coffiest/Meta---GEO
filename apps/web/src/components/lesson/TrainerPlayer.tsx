@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import type { PublicHandState } from "@meta-geo/engine/src/handEngine.js";
 import { Icon } from "@/components/Icon";
 import { PokerTable } from "@/components/PokerTable";
 import { ACTION_EN, ActionButton } from "@/components/ActionBar";
+import { FavoriteStar } from "@/components/FavoriteStar";
 import { Sheet } from "@/components/ui/Modal";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { bucketTextColor } from "@/components/geo/colors";
@@ -35,8 +36,9 @@ import {
   type TrainerNode,
   type TrainerStack,
 } from "@/lib/trainer";
+import { handOf, spotOf, toggleDrillFavorite, useDrillFavorites, type DrillSpot } from "@/lib/drills";
 import type { TrainerSettings } from "./TrainerTab";
-import { clearTrainerSession, loadTrainerSession, saveTrainerSession } from "./trainerSession";
+import { clearTrainerSession, saveTrainerSession, type TrainerSession } from "./trainerSession";
 
 const CHIP = 100; // 1bb = 100 点(卓の表示用)
 const GRADE_TO_CLASS: Record<TrainerGrade, Classification> = {
@@ -141,10 +143,33 @@ const CLOSE_RETRY_LIMIT = 200;
 /** 配り直し全体の上限(データの無い場面のスキップも含む。見えないところで回すので多めでよい)。 */
 const MAX_DEAL_TRIES = 500;
 
-export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings; onClose: () => void }) {
+function shuffled<T>(list: readonly T[]): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+export function TrainerPlayer({
+  settings,
+  accessToken,
+  saved = null,
+  deck,
+  onClose,
+}: {
+  settings: TrainerSettings;
+  accessToken: string | undefined;
+  /** 途中で画面が作り直されたときの続き。 */
+  saved?: TrainerSession | null;
+  /** 渡すと、この場面だけをランダムな順に1回ずつ出す(お気に入りの復習)。 */
+  deck?: DrillSpot[] | undefined;
+  onClose: () => void;
+}) {
   const [data, setData] = useState<Record<number, TrainerData | null> | null>(null);
-  // アプリを閉じて戻っても続きから(iOS は裏に回ると画面を作り直すことがあり、特訓が終わっていた。オーナー指摘)。
-  const [saved] = useState(() => loadTrainerSession());
+  const [order] = useState(() => saved?.deck ?? (deck ? shuffled(deck) : null));
+  const stacks = useMemo(() => (order ? [...new Set(order.map((s) => Number(s.key.split("|")[0])))] : settings.stacks), [order, settings.stacks]);
   const [hand, setHand] = useState<TrainerHand | null>(() => (saved?.hand as TrainerHand | null) ?? null);
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [base] = useState(() => ({ n: saved?.n ?? 0, scoreSum: saved?.scoreSum ?? 0, evLoss: saved?.evLoss ?? 0 }));
@@ -157,20 +182,34 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
   const delay = DELAY[settings.speed];
 
   useEffect(() => {
-    void Promise.all(settings.stacks.map((s) => loadData(s).then((d) => [s, d] as const))).then((list) =>
+    void Promise.all(stacks.map((s) => loadData(s).then((d) => [s, d] as const))).then((list) =>
       setData(Object.fromEntries(list)),
     );
-  }, [settings.stacks]);
+  }, [stacks]);
 
   const usableStacks = useMemo(
-    () => (data ? settings.stacks.filter((s) => data[s] && Object.keys(data[s]!.nodes).length > 0) : []),
-    [data, settings.stacks],
+    () => (data ? stacks.filter((s) => data[s] && Object.keys(data[s]!.nodes).length > 0) : []),
+    [data, stacks],
   );
+  /** 出す場面(データを作り直して無くなった場面は飛ばす)。 */
+  const spots = useMemo(
+    () => (order && data ? order.filter((s) => { const [stack, , pa] = s.key.split("|"); return !!data[Number(stack)]?.nodes[pa ?? ""]; }) : null),
+    [order, data],
+  );
+  const total = order ? (spots ?? order).length : settings.hands;
 
   const nodeOf = useCallback((h: TrainerHand): TrainerNode | null => data?.[h.stack]?.nodes[h.pa] ?? null, [data]);
 
-  const newHand = useCallback(() => {
+  const newHand = useCallback((index: number) => {
     if (!usableStacks.length || !data) return;
+    if (order) {
+      const next = spots?.[index];
+      if (!next) return;
+      heroDecidedRef.current = false;
+      setPaused(null);
+      setHand(handOf(next));
+      return;
+    }
     // ヒーローに判断が回ってくる(かつデータがあり、際どい問題ONなら際どい)ハンドになるまで、
     // 画面を一切更新せずに配り直す(配り直し自体をユーザーに見せない)。
     for (let tries = 0; tries < MAX_DEAL_TRIES; tries++) {
@@ -190,21 +229,22 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
       setHand(h);
       return;
     }
-  }, [usableStacks, settings, data]);
+  }, [usableStacks, settings, data, order, spots]);
 
   useEffect(() => {
-    if (usableStacks.length && !hand) newHand();
-  }, [usableStacks, hand, newHand]);
+    if (usableStacks.length && !hand) newHand(handsPlayed);
+  }, [usableStacks, hand, newHand, handsPlayed]);
 
+  const finished = data !== null && handsPlayed >= total;
   const heroIdx = hand ? TRAINER_POSITIONS.indexOf(hand.heroPos) : 0;
 
   // 相手の手番は自動で進める。終わったら次のハンド。
   useEffect(() => {
-    if (!hand || paused) return;
+    if (!hand || paused || finished) return;
     if (hand.done) {
       const t = setTimeout(() => {
         if (heroDecidedRef.current) setHandsPlayed((n) => n + 1);
-        newHand();
+        newHand(handsPlayed + 1);
       }, heroDecidedRef.current ? delay.end : 0);
       return () => clearTimeout(t);
     }
@@ -226,9 +266,8 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
     } else if (seat.bet >= Math.max(...hand.seats.map((s) => s.bet))) code = "C";
     const t = setTimeout(() => setHand(applyAction(hand, code)), heroDecidedRef.current ? delay.act : 0);
     return () => clearTimeout(t);
-  }, [hand, paused, heroIdx, nodeOf, newHand, delay, settings.villain, settings.rng]);
+  }, [hand, paused, finished, handsPlayed, heroIdx, nodeOf, newHand, delay, settings.villain, settings.rng]);
 
-  const finished = handsPlayed >= settings.hands;
   const heroTurn = !!hand && !hand.done && hand.toAct === heroIdx && !paused && !finished;
   const heroNode = heroTurn ? nodeOf(hand!) : null;
   const heroSeat = hand ? hand.seats[heroIdx]! : null;
@@ -242,7 +281,9 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
     setDecisions((list) => [...list, d]);
     heroDecidedRef.current = true;
     if (settings.pause === "always" || (settings.pause === "mistake" && r.grade !== "best" && r.grade !== "correct")) setPaused(d);
-    setHand(applyAction(hand, code));
+    const next = applyAction(hand, code);
+    // 決まった場面だけを出しているときは、その1回の判断で終わり。
+    setHand(order ? { ...next, toAct: null, done: true } : next);
   };
 
   const n = base.n + decisions.length;
@@ -253,8 +294,8 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
   // 進み具合を端末に残す(終わったら消す)。
   useEffect(() => {
     if (finished) clearTrainerSession();
-    else saveTrainerSession({ settings, hand, handsPlayed, n, scoreSum, evLoss });
-  }, [finished, settings, hand, handsPlayed, n, scoreSum, evLoss]);
+    else saveTrainerSession({ settings, hand, handsPlayed, n, scoreSum, evLoss, ...(order ? { deck: spots ?? order } : {}) });
+  }, [finished, order, spots, settings, hand, handsPlayed, n, scoreSum, evLoss]);
 
   const close = () => {
     clearTrainerSession();
@@ -271,6 +312,13 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
     setHand(h);
   };
   const last = decisions[decisions.length - 1] ?? null;
+
+  // 星は、いま判断している場面(打ったあとは、その直前の場面)に付ける。
+  const { favorites } = useDrillFavorites(accessToken);
+  const scene = hand && !hand.done && hand.toAct === heroIdx ? hand : beforeActRef.current;
+  const spot = useMemo(() => (scene ? spotOf(scene) : null), [scene]);
+  const star = (props: { align?: "center" | "end"; size?: number }) =>
+    spot && <FavoriteStar on={!!favorites?.some((f) => f.key === spot.key)} onToggle={() => toggleDrillFavorite(accessToken, spot)} {...props} />;
 
   const players: Record<number, SeatPlayerInfo> = {};
   const lastAction: Record<number, SeatAction> = {};
@@ -314,7 +362,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
             EVロス <b className="text-[13px] text-fg">{evLoss.toFixed(2)}bb</b>
           </span>
           <span className="rounded-full bg-white/[0.05] px-2 py-0.5 font-semibold">
-            {Math.min(handsPlayed + (finished ? 0 : 1), settings.hands)}/{settings.hands}
+            {Math.min(handsPlayed + (finished ? 0 : 1), total)}/{total}
           </span>
         </div>
       </header>
@@ -337,6 +385,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
             lastActionBySeat={lastAction}
             lastHandDeltaBySeat={null}
             turnTimer={null}
+            heroStar={star({})}
           />
         ) : null}
         {/* 直前の判断。卓の上に小さく重ねる(場所を取らない) */}
@@ -364,7 +413,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
             <div className="glass-panel w-full rounded-3xl p-5 text-center">
               <p className="text-[18px] font-black text-fg">おつかれさま</p>
               <p className="mt-2 text-[13px] text-fg-2">
-                {settings.hands}ハンド ・ GTOスコア {score === null ? "--" : `${score.toFixed(1)}%`} ・ EVロス {evLoss.toFixed(2)}bb
+                {total}ハンド ・ GTOスコア {score === null ? "--" : `${score.toFixed(1)}%`} ・ EVロス {evLoss.toFixed(2)}bb
               </p>
               <button
                 type="button"
@@ -417,7 +466,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
         </div>
       </div>
       <AnimatePresence>
-        {paused && <PausePanel key="pause" d={paused} data={data?.[paused.stack] ?? null} onNext={() => setPaused(null)} onRetry={retry} />}
+        {paused && <PausePanel key="pause" d={paused} star={star({ align: "end", size: 34 })} data={data?.[paused.stack] ?? null} onNext={() => setPaused(null)} onRetry={retry} />}
       </AnimatePresence>
       </div>
     </motion.div>,
@@ -429,7 +478,7 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
  * 止めたとき: 判定・行動ごとの頻度と期待値・自分と相手のレンジを、1枚のシートにスクロールなしで全部出す(オーナー指示 2026-12-26)。
  * 面は不透明(透けると読みにくい。オーナー指示)。「もう一度」で同じ場面を打ち直す。下へ引いて閉じるのは「次へ」と同じ。
  */
-function PausePanel({ d, data, onNext, onRetry }: { d: Decision; data: TrainerData | null; onNext: () => void; onRetry: () => void }) {
+function PausePanel({ d, data, star, onNext, onRetry }: { d: Decision; data: TrainerData | null; star: ReactNode; onNext: () => void; onRetry: () => void }) {
   const rows = [...d.node.a].sort((a, b) => aggression(b.c) - aggression(a.c));
   const narrow = rows.length > 3;
   const pair = useMemo(() => {
@@ -439,7 +488,7 @@ function PausePanel({ d, data, onNext, onRetry }: { d: Decision; data: TrainerDa
   const freq = (c: string) => d.node.a.find((x) => x.c === c)?.s[d.hand] ?? 0;
   return (
     <Sheet size="large" z="z-[85]" label="判定" onClose={onNext} className="!bg-ink">
-      <div className="flex shrink-0 items-center gap-2 px-4 pb-2">
+      <div className="relative z-10 flex shrink-0 items-center gap-2 px-4 pb-2">
         <ClassificationBadge classification={GRADE_TO_CLASS[d.grade]} size={30} />
         <h2 className="text-[20px] font-black tracking-[-0.02em] text-fg">{CLASSIFICATION_META[GRADE_TO_CLASS[d.grade]].label}</h2>
         <div className="ml-auto text-right leading-tight">
@@ -448,6 +497,7 @@ function PausePanel({ d, data, onNext, onRetry }: { d: Decision; data: TrainerDa
             {d.node.actor} ・ {d.stack}bb
           </p>
         </div>
+        {star}
       </div>
 
       {/* 行動ごとの頻度と期待値。選んだ行動はアイボリーの枠。 */}

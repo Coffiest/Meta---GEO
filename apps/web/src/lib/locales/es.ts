@@ -320,6 +320,7 @@ export const es: Record<string, string> = {
   "lobby.needLoginHistory": "Inicia sesión para registrar tu historial de manos.",
   "lobby.historyView.hands": "Hand",
   "lobby.historyView.tourneys": "Tournament",
+  "lobby.historyView.drills": "特訓",
   "lobby.needLoginTourneys": "Inicia sesión para registrar tu historial de torneos.",
   "lobby.chartNeedMore": "Se necesitan algunos torneos más para mostrar el gráfico.",
   "lobby.seats": "Mesa de {n}",

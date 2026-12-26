@@ -195,6 +195,7 @@ export function PokerTable({
   displayMode = "bb",
   onToggleDisplayMode,
   heroAside,
+  heroStar,
   muckedSeats = null,
   outSeats = null,
   waitingRoom = null,
@@ -235,6 +236,8 @@ export function PokerTable({
   onToggleDisplayMode?: () => void;
   /** 自席の席ピルの左外に積む補助操作(タイムバンク・離席)。 */
   heroAside?: ReactNode;
+  /** 自席の名札の右外に置く、お気に入りの星。 */
+  heroStar?: ReactNode;
   /** ショーダウンで手を見せずにマックした席。 */
   muckedSeats?: ReadonlySet<number> | null;
   /** トーナメントから飛んだ席(「PLAYER OUT」を貼る)。 */
@@ -532,6 +535,7 @@ export function PokerTable({
             displayMode={displayMode}
             onStackTap={isHero ? onToggleDisplayMode : undefined}
             aside={isHero ? heroAside : undefined}
+            star={isHero ? heroStar : undefined}
             badge={badgeForSeat({
               seatIndex,
               seatStatus: status,
