@@ -210,8 +210,8 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
           {!normal && (
             <p className="mt-1.5 text-[11px] leading-relaxed text-fg-3">
               {s.mode === "miss"
-                ? "緩手・悪手・大悪手になった場面だけを、ランダムに出す。続けて2回正解すると外れる。"
-                : "星を付けた場面だけを、ランダムに出す。"}
+                ? "緩手・悪手・大悪手になった場面だけを、ランダムに1回ずつ出し、全部解いたら終わる。続けて2回正解すると外れる。"
+                : "星を付けた場面だけを、ランダムに1回ずつ出し、全部解いたら終わる。"}
             </p>
           )}
         </div>
@@ -281,6 +281,7 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
           ]}
           onChange={(v) => update({ rng: v })}
         />
+        {normal && (
         <div className="flex items-center justify-between gap-3 px-3 py-2.5">
           <span className="text-[13px] font-bold text-fg-2">ハンド数</span>
           <input
@@ -293,6 +294,7 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
             className="w-24 rounded-xl bg-white/[0.05] px-3 py-1.5 text-right text-[14px] font-bold tabular-nums text-fg outline-none"
           />
         </div>
+        )}
         {normal && <Chips label="スタック(bb)" all={TRAINER_STACKS} value={s.stacks} onChange={(v) => update({ stacks: v })} fmt={(v) => `${v}`} />}
         {normal && <Chips label="自分のポジション" all={TRAINER_POSITIONS} value={s.positions} onChange={(v) => update({ positions: v })} fmt={(v) => v} />}
       </div>

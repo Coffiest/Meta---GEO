@@ -26,6 +26,8 @@ export function loadTrainerSession(): TrainerSession | null {
     if (!raw) return null;
     const s = JSON.parse(raw) as TrainerSession;
     if (!s || typeof s.savedAt !== "number" || Date.now() - s.savedAt > TTL_MS) return null;
+    // 以前は同じ場面を繰り返し並べていた。その続きを開いたときも、1回ずつで終わるようにする。
+    if (s.deck) s.deck = s.deck.filter((d, i, all) => all.findIndex((x) => x.key === d.key) === i);
     return s;
   } catch {
     return null;
