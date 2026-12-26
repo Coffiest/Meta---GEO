@@ -346,7 +346,7 @@ const SLIDES: Slide[] = [
       <>
         GEO = General Exploitative Optimal(大衆エクスプロイト戦略)。このアプリで打たれた
         <b className="text-fg"> 実際のアクションをすべて記録 </b>
-        し、169マスのレンジ表にして見せるデータベースです。
+        し、169マスのレンジにして見せるデータベースです。
       </>
     ),
     visual: ({ reduce }) => <RangePaint reduce={reduce} />,

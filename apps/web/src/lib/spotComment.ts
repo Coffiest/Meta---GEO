@@ -244,7 +244,7 @@ function checkRaiseComment(v: CheckRaiseVerdict): BarrelComment {
             : `${hand}は、${where}ではコールに回す手なんだ。チェックレイズはセットとツーペア以上で打とうね。`;
       break;
     case "raiseNotListed":
-      summary = `${hand}は、${where}のチェックレイズの表に入っていない手なんだ。チェックレイズは下の「バリュー」と「ブラフ」の手で打って、このハンドはコールorフォールドにしようね。`;
+      summary = `${hand}は、${where}のチェックレイズのレンジに入っていない手なんだ。チェックレイズは下の「バリュー」と「ブラフ」の手で打って、このハンドはコールorフォールドにしようね。`;
       break;
     case "raiseMonotone":
       summary = `モノトーンボードはパッシブにプレイするんだ(チェックレイズは頻度5%で小さく)。ここはレイズせずに、コールでOK。`;
@@ -262,10 +262,10 @@ function checkRaiseComment(v: CheckRaiseVerdict): BarrelComment {
       summary = `${hand}は、チェックレイズのブラフに使うハンドなんだ。降りると、5枚目までカードを引ければ逆転できたかもしれないエクイティを捨てちゃう(エクイティの放棄)。チェックレイズかコールで立ち回ろう。`;
       break;
     case "callNotListed":
-      summary = `${hand}は、${where}のチェックレイズの表には入っていない手だから、レイズしないのはセオリーどおりだよ。コールで良いかは、必要勝率と推定勝率で判断しよう。`;
+      summary = `${hand}は、${where}のチェックレイズのレンジには入っていない手だから、レイズしないのはセオリーどおりだよ。コールで良いかは、必要勝率と推定勝率で判断しよう。`;
       break;
     case "foldNotListed":
-      summary = `${hand}は、${where}のチェックレイズの表には入っていない手だから、レイズしないのはセオリーどおりだよ。降りて良いかは、必要勝率と推定勝率で判断しよう。`;
+      summary = `${hand}は、${where}のチェックレイズのレンジには入っていない手だから、レイズしないのはセオリーどおりだよ。降りて良いかは、必要勝率と推定勝率で判断しよう。`;
       break;
   }
 

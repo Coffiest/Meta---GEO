@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import type { PublicHandState } from "@meta-geo/engine/src/handEngine.js";
 import { Icon } from "@/components/Icon";
 import { PokerTable } from "@/components/PokerTable";
 import { ACTION_EN, ActionButton } from "@/components/ActionBar";
+import { Sheet } from "@/components/ui/Modal";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { bucketTextColor } from "@/components/geo/colors";
 import { RangePair } from "@/components/range/RangePair";
@@ -415,8 +416,9 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
           )}
         </div>
       </div>
-      {/* 止めたときの板は、下の操作の場所まで使う(2つのレンジ表を1画面に収めるため)。 */}
-      {paused && <PausePanel d={paused} data={data?.[paused.stack] ?? null} onNext={() => setPaused(null)} onRetry={retry} />}
+      <AnimatePresence>
+        {paused && <PausePanel key="pause" d={paused} data={data?.[paused.stack] ?? null} onNext={() => setPaused(null)} onRetry={retry} />}
+      </AnimatePresence>
       </div>
     </motion.div>,
     document.body,
@@ -424,102 +426,71 @@ export function TrainerPlayer({ settings, onClose }: { settings: TrainerSettings
 }
 
 /**
- * 止めたとき: その手の、行動ごとの頻度と期待値(GTO Wizard の Actions の板と同じ作り)。
- * 面も背景も不透明(オーナー指示: 透けると読みにくい)。「もう一度」で同じ場面を打ち直し、「レンジを見る」で自分と相手の表を並べて開く。
+ * 止めたとき: 判定・行動ごとの頻度と期待値・自分と相手のレンジを、1枚のシートにスクロールなしで全部出す(オーナー指示 2026-12-26)。
+ * 面は不透明(透けると読みにくい。オーナー指示)。「もう一度」で同じ場面を打ち直す。下へ引いて閉じるのは「次へ」と同じ。
  */
 function PausePanel({ d, data, onNext, onRetry }: { d: Decision; data: TrainerData | null; onNext: () => void; onRetry: () => void }) {
-  const [showRange, setShowRange] = useState(false);
   const rows = [...d.node.a].sort((a, b) => aggression(b.c) - aggression(a.c));
+  const narrow = rows.length > 3;
   const pair = useMemo(() => {
     const mine = data && trainerOwnRange(data, d.pa, d.stack);
     return mine ? { mine, opponents: trainerOpponentRanges(data, d.pa, d.stack, d.code) } : null;
   }, [data, d]);
   const freq = (c: string) => d.node.a.find((x) => x.c === c)?.s[d.hand] ?? 0;
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-canvas px-3 pb-[calc(env(safe-area-inset-bottom)+8px)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={SPRING_MOVE}
-        className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl bg-ink shadow-e4"
-      >
-        <div className="flex shrink-0 items-center gap-2 bg-surface px-3 py-2.5">
-          <ClassificationBadge classification={GRADE_TO_CLASS[d.grade]} size={22} showLabel />
-          <span className="ml-auto rounded-full bg-white/[0.12] px-2.5 py-1 text-[13px] font-black tracking-wide text-fg">
-            {d.node.actor}
-          </span>
-          <span className="text-[13px] font-bold text-fg-3">{d.stack}bb</span>
-          <span className="text-[17px] font-black tabular-nums text-fg">{handName(d.hand)}</span>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          {/* 行動の板(色の板。左上に行動、左下に頻度、右下に期待値)。自分の選んだ行動は白い枠。 */}
-          <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
-            {rows.map((x) => {
-              const color = trainerActionColor(x.c);
-              const mine = x.c === d.code;
-              return (
-                <div
-                  key={x.c}
-                  className={`flex min-w-0 justify-between rounded-lg ${showRange ? "h-9 items-center gap-1 px-1.5" : "h-[92px] flex-col p-2"} ${mine ? "ring-2 ring-inset ring-fg" : ""}`}
-                  style={{ background: color, color: bucketTextColor(color) }}
-                >
-                  <span className="flex min-w-0 items-start justify-between gap-1">
-                    <span className={`truncate ${showRange && rows.length > 2 ? "text-[11px]" : "text-[13px]"} font-bold leading-tight`}>{actionLabel(x.c, d.stack)}</span>
-                    {mine && !showRange && <span className="shrink-0 rounded bg-black/30 px-1 text-[9px] font-black text-white">YOU</span>}
-                  </span>
-                  <span className="flex items-end justify-between gap-1">
-                    <span className={`${showRange ? "text-[15px]" : "text-[20px]"} font-black leading-none tabular-nums`}>{Math.round(freq(x.c) * 100)}%</span>
-                    <span className={`text-right text-[10px] leading-tight tabular-nums opacity-90 ${showRange ? "hidden" : ""}`}>
-                      EV
-                      <br />
-                      {(x.e[d.hand] ?? 0).toFixed(2)}
-                    </span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          {!showRange && (
-            <>
-          {/* 頻度の帯(左が激しい行動・右が消極的な行動になるよう、rowsの強い順をそのまま使う)。 */}
-          <div className="mt-1 flex h-3 overflow-hidden rounded-md bg-surface">
-            {rows.map((x) => (
-              <span key={x.c} style={{ width: `${freq(x.c) * 100}%`, background: trainerActionColor(x.c) }} />
-            ))}
-          </div>
-          <p className="mt-2 px-1 text-[12px] tabular-nums text-fg-3">
-            あなた: <b className="text-fg">{actionLabel(d.code, d.stack)}</b>(頻度 {(d.freq * 100).toFixed(1)}%)・ EVロス{" "}
-            <b className="text-fg">-{d.evLoss.toFixed(2)}bb</b>
+    <Sheet size="large" z="z-[85]" label="判定" onClose={onNext} className="!bg-ink">
+      <div className="flex shrink-0 items-center gap-2 px-4 pb-2">
+        <ClassificationBadge classification={GRADE_TO_CLASS[d.grade]} size={30} />
+        <h2 className="text-[20px] font-black tracking-[-0.02em] text-fg">{CLASSIFICATION_META[GRADE_TO_CLASS[d.grade]].label}</h2>
+        <div className="ml-auto text-right leading-tight">
+          <p className="text-[20px] font-black tracking-[-0.02em] text-fg">{handName(d.hand)}</p>
+          <p className="text-[11px] font-semibold tabular-nums text-fg-2">
+            {d.node.actor} ・ {d.stack}bb
           </p>
-            </>
-          )}
+        </div>
+      </div>
 
-          {/* 自分と相手のレンジ(いまの手は白い枠)。 */}
-          {showRange && pair && (
-            <div className="mt-2">
-              <RangePair mine={pair.mine} opponents={pair.opponents} hand={d.hand} reserve={pair.opponents.length > 1 ? 440 : 386} />
+      {/* 行動ごとの頻度と期待値。選んだ行動はアイボリーの枠。 */}
+      <div className="grid shrink-0 gap-1.5 px-4" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
+        {rows.map((x) => {
+          const color = trainerActionColor(x.c);
+          return (
+            <div
+              key={x.c}
+              className={`min-w-0 rounded-xl px-1.5 py-1.5 tabular-nums ${x.c === d.code ? "ring-2 ring-fg ring-offset-2 ring-offset-ink" : ""}`}
+              style={{ background: color, color: bucketTextColor(color) }}
+            >
+              <p className={`truncate font-bold leading-tight ${narrow ? "text-[10px]" : "text-[11px]"}`}>{actionLabel(x.c, d.stack)}</p>
+              <p className={`flex justify-between leading-tight ${narrow ? "flex-col" : "items-baseline gap-1"}`}>
+                <span className="text-[17px] font-black tracking-[-0.02em]">{Math.round(freq(x.c) * 100)}%</span>
+                <span className="whitespace-nowrap text-[10px] font-semibold">EV {(x.e[d.hand] ?? 0).toFixed(2)}</span>
+              </p>
             </div>
-          )}
-        </div>
+          );
+        })}
+      </div>
+      <p className="shrink-0 px-4 pb-1.5 pt-2 text-[12px] tabular-nums text-fg-2">
+        あなた <b className="text-fg">{actionLabel(d.code, d.stack)}</b> ・ 頻度 {(d.freq * 100).toFixed(1)}% ・ EVロス{" "}
+        <b className="text-fg">-{d.evLoss.toFixed(2)}bb</b>
+      </p>
 
-        <div className="grid shrink-0 grid-cols-3 gap-1.5 bg-ink p-2 pt-0">
-          <button type="button" onClick={onRetry} className="glass-btn pressable h-11 rounded-xl bg-white/[0.12] text-[13px] font-black text-fg">
-            もう一度
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowRange((v) => !v)}
-            aria-pressed={showRange}
-            className={`glass-btn pressable h-11 rounded-xl text-[13px] font-black ${showRange ? "bg-fg text-ink" : "bg-white/[0.12] text-fg"}`}
-          >
-            {showRange ? "表を閉じる" : "レンジを見る"}
-          </button>
-          <button type="button" onClick={onNext} className="glass-btn pressable h-11 rounded-xl bg-accent text-[13px] font-black text-on-accent">
-            次へ
-          </button>
-        </div>
-      </motion.div>
-    </div>
+      {/* 自分と相手のレンジ(いまの手は枠付き)。残りの高さにぴったり収める。 */}
+      <div className="mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {pair ? (
+          <RangePair fill mine={pair.mine} opponents={pair.opponents} hand={d.hand} minCell={11} />
+        ) : (
+          <p className="py-10 text-center text-[13px] text-fg-2">この場面のレンジはまだ無い。</p>
+        )}
+      </div>
+
+      <div className="grid shrink-0 grid-cols-2 gap-2 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5">
+        <button type="button" onClick={onRetry} className="glass-btn pressable h-12 bg-white/[0.12] text-[15px] font-bold text-fg">
+          もう一度
+        </button>
+        <button type="button" onClick={onNext} className="glass-btn pressable h-12 bg-accent text-[15px] font-bold text-on-accent">
+          次へ
+        </button>
+      </div>
+    </Sheet>
   );
 }

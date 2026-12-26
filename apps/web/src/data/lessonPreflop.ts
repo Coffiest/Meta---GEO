@@ -24,7 +24,7 @@ export const PREFLOP_RANGE_STEPS: LessonStep[] = [
     pages: [
       { text: "今日は**どの手でオープンするか(レンジ)**を覚えよう。**席によって、参加していい手の数がぜんぜん違う**んだ。", scene: UTG(["Ks", "Jd"]) },
       { text: "まずはUTG。**いちばん最初に話す席**だね。後ろに**5人**も控えてるから、強い手がいるかもしれない。", scene: UTG(["Ks", "Jd"], undefined, { focus: [0] }) },
-      { text: "だからUTGは**かたく**。オープンするのは**全体の約4分の1(23%)**だけ。表の**赤いところ**がオープン、青いところはフォールドだよ。", scene: UTG(["Ks", "Jd"], undefined, { range: { scene: "RFI_LJ" } }) },
+      { text: "だからUTGは**かたく**。オープンするのは**全体の約4分の1(23%)**だけ。レンジの**赤いところ**がオープン、青いところはフォールドだよ。", scene: UTG(["Ks", "Jd"], undefined, { range: { scene: "RFI_LJ" } }) },
       { text: "**KJo**ならUTGでもオープン。**2BB**でレイズだ。", scene: UTG(["Ks", "Jd"], "raise", { badge: "best", focus: [0] }) },
       { text: "でも**K9o**はUTGでは!!フォールド!!。後ろの人に強い手がいたら、勝ち目が薄いんだ。", scene: UTG(["Ks", "9d"], "fold", { focus: [0] }) },
       { text: "席が後ろになるほど、後ろの人が減るから**広く**なるよ。\n**UTG 23% → HJ 28% → CO 37% → BTN 55%**", scene: BTN(["Js", "8d"], undefined, { range: { scene: "RFI_CO" } }) },
@@ -32,7 +32,7 @@ export const PREFLOP_RANGE_STEPS: LessonStep[] = [
       { text: "BTNなら**J8o**もオープン!", scene: BTN(["Js", "8d"], "raise", { badge: "best", focus: [0] }) },
       { text: "ただし**J7o**まで行くと、BTNでも!!フォールド!!。ここが境目だよ。", scene: BTN(["Js", "7d"], "fold", { focus: [0] }) },
       { text: "サイズは、オープンは**2BB**、相手のオープンに返す**3bet**は、相手の額の**3〜4倍**。自分が後ろの席(IP)なら**3倍**、前の席(OOP)なら**4倍**が目安だよ。", scene: UTG(["Ks", "Jd"], "raise") },
-      { text: "**コールドコール**っていうのは、誰かのオープンに**BB以外の席からコール**すること。表では、後ろの席から前の席のオープンに、**1割くらいの手でコール**もあるよ。", scene: UTG(["Ks", "Jd"]) },
+      { text: "**コールドコール**っていうのは、誰かのオープンに**BB以外の席からコール**すること。レンジでは、後ろの席から前の席のオープンに、**1割くらいの手でコール**もあるよ。", scene: UTG(["Ks", "Jd"]) },
       { text: "たとえばCOから、UTGのオープンには、**3betが約1割、コールが約1割、残りの8割はフォールド**。コールするのは、3betするほどではないけど**降りるには惜しい手**だよ。", scene: UTG(["Ks", "Jd"]) },
       { text: "まとめ!**前の席はかたく、後ろの席は広く**。オープンは**2BB**。問題を解いてみよう!", scene: BTN(["Js", "8d"], "raise") },
     ],
@@ -86,7 +86,7 @@ export const BB_DEFENSE_STEPS: LessonStep[] = [
     pages: [
       { text: "BBは**もう1BB払ってる**席だよ。だから、相手のオープンには**広く守る(ディフェンス)**んだ。", scene: BB(["Qs", "Jh"], 1, undefined, { focus: [0] }) },
       { text: "BTNの僕が**2BBでオープン**。BBのきみは、あと**1BB**足すだけでコールできる。**安く参加できる**よね。", scene: BB(["Qs", "Jh"], 1, undefined, { focus: [4] }) },
-      { text: "だからBBは**たくさんコール**。表を見て。**緑っぽいところ(コール)が7割**もあるんだ。", scene: BB(["Qs", "Jh"], 1, undefined, { range: { scene: "vsOpen_BB_vs_BTN" } }) },
+      { text: "だからBBは**たくさんコール**。レンジを見て。**緑っぽいところ(コール)が7割**もあるんだ。", scene: BB(["Qs", "Jh"], 1, undefined, { range: { scene: "vsOpen_BB_vs_BTN" } }) },
       { text: "**K2o**や**95o**みたいな、ちょっと弱そうな手まで**コール**でいいんだよ。", scene: BB(["Kc", "2d"], 2, "call", { badge: "best", focus: [0] }) },
       { text: "**QJs**や**A5s**みたいな**そこそこ強い手もコール**。ここでレイズしなくていいんだ。", scene: BB(["Qs", "Jh"], 2, "call", { badge: "best", focus: [0] }) },
       { text: "レイズ(3bet)するのは**2種類だけ**。1つめは**げきつよ**。**AA・KK・AK・AQ**みたいな手は**レイズ**して、たくさん取りにいこう。", scene: BB(["Ah", "Qd"], 8, "raise", { badge: "best", focus: [0] }) },

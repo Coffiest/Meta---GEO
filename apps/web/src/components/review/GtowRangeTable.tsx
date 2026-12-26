@@ -45,7 +45,7 @@ async function loadOpponents(scene: string, stack: number): Promise<RangeView[]>
     opponentScenes(scene).map(async (o) => {
       for (const s of SCENE_STACK_FALLBACK[stack] ?? [stack]) {
         const hands = await loadScene(s, o.scene);
-        if (hands) return sceneRange(o.scene, hands, { pos: o.pos, take: o.take, note: s === stack ? "" : `(${s}bb の表)` });
+        if (hands) return sceneRange(o.scene, hands, { pos: o.pos, take: o.take, note: s === stack ? "" : `(${s}bb のレンジ)` });
       }
       return null;
     }),
@@ -112,7 +112,7 @@ export function SqueezeRangeTable({
     <div>
       <p className="mb-1.5 text-[11px] font-bold leading-snug text-fg-2">
         {pos(range.openerPos)} のオープンに {pos(range.callerPos)} がコール、{pos(range.heroPos)} の番
-        <span className="block font-semibold text-fg-3">オープンレンジの上位半分に入る手を、スクイーズの目安にした表</span>
+        <span className="block font-semibold text-fg-3">オープンレンジの上位半分に入る手を、スクイーズの目安にしたレンジ</span>
       </p>
       <RangePair mine={mine} opponents={opponents} hand={h >= 0 ? h : undefined} reserve={400} {...(mineName ? { mineName } : {})} />
     </div>
