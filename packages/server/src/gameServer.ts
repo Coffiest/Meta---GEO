@@ -14,7 +14,7 @@ import {
   type SngTier,
   type SngTierConfig,
 } from "@meta-geo/engine";
-import { prisma, recordHand, recordBuyIn, recordPayout, refundBuyIn, getEliteFrames, invalidateRankedEntries, refreshPlayerProfile, getRatings, applyTournamentRating, animalKeyFromSeed } from "@meta-geo/db";
+import { prisma, setLiveHandFavorite, recordHand, recordBuyIn, recordPayout, refundBuyIn, getEliteFrames, invalidateRankedEntries, refreshPlayerProfile, getRatings, applyTournamentRating, animalKeyFromSeed } from "@meta-geo/db";
 import { lastAggressorSeat } from "./bot.js";
 import { decideStrongBotAction, randomPersona, type BotPersona } from "./botStrategy/index.js";
 import { computeRevealedSeats, SHOWDOWN_REVEAL_STEP_MS, showdownOrder } from "./showdown.js";
@@ -695,6 +695,7 @@ export class TableSession implements GameSession {
     socket.removeAllListeners("sitOut");
     socket.removeAllListeners("chat");
     socket.removeAllListeners("showCards");
+    socket.removeAllListeners("favoriteHand");
     socket.removeAllListeners("reEntry");
     socket.removeAllListeners("declineReEntry");
     if (this.privateOptions) {
@@ -742,6 +743,17 @@ export class TableSession implements GameSession {
       this.chatLog.push(msg);
       if (this.chatLog.length > 50) this.chatLog.shift();
       this.io.to(this.roomId).emit("chat", msg);
+    });
+    // いま(または直前)のハンドを、履歴のお気に入りに入れる・外す。
+    socket.on("favoriteHand", (payload: { on?: boolean }, ack?: unknown) => {
+      const started = [...(this.tournament?.getEvents() ?? [])].reverse().find((e) => e.type === "handStarted") as { handNumber: number } | undefined;
+      const id = this.dbTournamentId;
+      const saved =
+        id && started ? setLiveHandFavorite(human.userId, id, started.handNumber, payload?.on === true) : Promise.reject(new Error("no hand"));
+      saved.then(
+        () => typeof ack === "function" && ack({ ok: true }),
+        () => typeof ack === "function" && ack({ ok: false }),
+      );
     });
     // ハンドショウ: 本人がプレイ中に手札の1枚ずつをタップして自主公開の意思をトグルする。
     // 記録のみ行い(他者へは即時通知しない)、ハンド終了時にまとめて公開する。

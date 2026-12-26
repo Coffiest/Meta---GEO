@@ -12,6 +12,7 @@ import {
 import {
   prisma,
   recordHand,
+  setLiveHandFavorite,
   recordBuyIn,
   recordPayout,
   refundBuyIn,
@@ -527,6 +528,7 @@ export class MttSession implements GameSession {
     socket.removeAllListeners("reEntry");
     socket.removeAllListeners("sitOut");
     socket.removeAllListeners("chat");
+    socket.removeAllListeners("favoriteHand");
     socket.on("action", (action: PlayerAction, ack?: unknown) => {
       // クライアントのフリーズ診断用ACK。どの分岐で処理が終わったか(=なぜ何も起きなかったか)を
       // 必ず返すことで、「タップしたのに無反応」の原因をクライアント側で特定できるようにする。
@@ -561,6 +563,20 @@ export class MttSession implements GameSession {
         console.error("[mtt] action handler failed:", err);
         reply(false, "HANDLER_ERROR");
       }
+    });
+    // いま(または直前)のハンドを、履歴のお気に入りに入れる・外す。
+    socket.on("favoriteHand", (payload: { on?: boolean }, ack?: unknown) => {
+      const tableId = this.humans.get(userId)?.currentTableId ?? null;
+      const started = [...(this.mtt?.getEvents() ?? [])].reverse().find((e) => e.type === "handStarted" && e.tableId === tableId);
+      const id = this.dbTournamentId;
+      const saved =
+        id && started?.type === "handStarted"
+          ? setLiveHandFavorite(userId, id, started.handNumber, payload?.on === true)
+          : Promise.reject(new Error("no hand"));
+      saved.then(
+        () => typeof ack === "function" && ack({ ok: true }),
+        () => typeof ack === "function" && ack({ ok: false }),
+      );
     });
     socket.on("timeBankArm", (payload: { armed?: boolean }) => {
       const human = this.humans.get(userId);

@@ -8,6 +8,8 @@ import { BLIND_STRUCTURE } from "@meta-geo/engine/src/blindStructure.js";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FADE, SPRING_SNAPPY } from "@/lib/motion";
 import { usePokerSocket, type GameKey, type LevelInfo, type TournamentInfo, type SeatPlayerInfo, type SocketDiag, type TournamentOverInfo } from "@/lib/socket";
+import { FavoriteStar } from "@/components/FavoriteStar";
+import type { FavoriteResult } from "@/lib/drills";
 import { PokerTable } from "@/components/PokerTable";
 import { ActionBar } from "@/components/ActionBar";
 import { useAuth } from "@/lib/useAuth";
@@ -399,6 +401,7 @@ function GameScreen({
     setAway,
     sendChat,
     showCards,
+    favoriteHand,
     reEntry,
     chatLog,
     seatBubbles,
@@ -680,6 +683,17 @@ function GameScreen({
     if (lastHandEnded) setHeroShowIntent([false, false]);
   }, [lastHandEnded]);
 
+  // いまのハンドの星。手札が配り直されたら(次のハンド)外れた状態に戻る。
+  const [starredHand, setStarredHand] = useState<string | null>(null);
+  const handKey = yourCards.join("");
+  const toggleStar = async (): Promise<FavoriteResult> => {
+    const on = starredHand !== handKey;
+    setStarredHand(on ? handKey : null);
+    if (await favoriteHand(on)) return on ? "saved" : "removed";
+    setStarredHand(on ? null : handKey);
+    return "error";
+  };
+
   // 自席のカード(タップしたindexだけ)のショウ意思をトグルし、サーバーへ通知する。
   const toggleHeroShow = useCallback(
     (cardIndex: number) => {
@@ -837,6 +851,7 @@ function GameScreen({
             }
             seatBubbles={chatEnabled ? filteredSeatBubbles : undefined}
             onHeroChatClick={chatEnabled ? () => setChatInputOpen(true) : undefined}
+            heroStar={!watchTarget && yourSeatIndex != null && handKey ? <FavoriteStar on={starredHand === handKey} onToggle={toggleStar} /> : undefined}
             heroShowIntent={heroShowIntent}
             onToggleHeroShow={watchTarget ? undefined : toggleHeroShow}
             displayMode={amountDisplayMode}

@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { HandEngine, STARTING_STACK } from "@meta-geo/engine";
 import { prisma } from "../src/client.js";
+import { getUserHandHistory, setLiveHandFavorite } from "../src/bankroll.js";
 import { recordHand } from "../src/recordHand.js";
 
 describe("recordHand (integration, real Postgres)", () => {
@@ -56,6 +57,11 @@ describe("recordHand (integration, real Postgres)", () => {
     hand.applyAction(1, { kind: "fold" });
     expect(hand.isHandComplete()).toBe(true);
 
+    // 対局中(記録の前)に付けた星。users[1] は付けてすぐ外した。
+    await setLiveHandFavorite(users[0]!.id, tournament.id, 1, true);
+    await setLiveHandFavorite(users[1]!.id, tournament.id, 1, true);
+    await setLiveHandFavorite(users[1]!.id, tournament.id, 1, false);
+
     const handId = await recordHand({
       tournamentId: tournament.id,
       handNumber: 1,
@@ -77,6 +83,11 @@ describe("recordHand (integration, real Postgres)", () => {
       where: { id: handId },
       include: { seats: true, actions: { orderBy: { sequenceNumber: "asc" } }, pots: true },
     });
+
+    expect(stored.seats.filter((x) => x.isFavorite).map((x) => x.userId)).toEqual([users[0]!.id]);
+    // 終わった直後(次のハンドの前)に押した分は、その場で付く。
+    await setLiveHandFavorite(users[2]!.id, tournament.id, 1, true);
+    expect((await getUserHandHistory(users[2]!.id, 1000, true)).map((h) => h.handId)).toEqual([handId]);
 
     expect(stored.tournamentId).toBe(tournament.id);
     expect(stored.wonByFold).toBe(true);

@@ -616,6 +616,31 @@ export async function setHandFavorite(userId: string, handId: string, isFavorite
   await prisma.handSeat.updateMany({ where: { userId, handId }, data: { isFavorite } });
 }
 
+/**
+ * 対局中のハンドの星。ハンドは終わるまで記録されないので、それまで預かっておき、記録した直後に付ける
+ * (`recordHand` が `applyLiveHandFavorites` を呼ぶ)。もう記録されていれば、その場で付け外しする。
+ */
+const liveFavorites = new Map<string, Map<string, boolean>>();
+const LIVE_FAVORITES_MAX = 500;
+
+export async function setLiveHandFavorite(userId: string, tournamentId: string, handNumber: number, isFavorite: boolean): Promise<void> {
+  // 先に預けてから探す。逆の順だと、探した直後に記録されたハンドに付け損ねる。
+  const key = `${tournamentId}|${handNumber}`;
+  const wants = liveFavorites.get(key) ?? new Map<string, boolean>();
+  liveFavorites.set(key, wants.set(userId, isFavorite));
+  // 記録されないハンド(中断など)の分がたまり続けないように、古いものから捨てる。
+  if (liveFavorites.size > LIVE_FAVORITES_MAX) liveFavorites.delete(liveFavorites.keys().next().value!);
+  await prisma.handSeat.updateMany({ where: { userId, hand: { is: { tournamentId, handNumber } } }, data: { isFavorite } });
+}
+
+/** 記録したばかりのハンドに、対局中に付けられた星を付ける。 */
+export async function applyLiveHandFavorites(handId: string, tournamentId: string, handNumber: number): Promise<void> {
+  const key = `${tournamentId}|${handNumber}`;
+  const wants = liveFavorites.get(key);
+  liveFavorites.delete(key);
+  for (const [userId, on] of wants ?? []) if (on) await setHandFavorite(userId, handId, true);
+}
+
 export interface PayoutPlace {
   place: number;
   amount: number;

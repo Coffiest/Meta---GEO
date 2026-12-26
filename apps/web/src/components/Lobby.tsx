@@ -24,6 +24,7 @@ import { SwipeFavoriteRow } from "./SwipeFavoriteRow";
 import { Icon } from "./Icon";
 import { PlayingCard } from "./PlayingCard";
 import { PasscodeModal } from "./PasscodeModal";
+import { onHandFavorite, saveHandFavorite } from "@/lib/handFavorites";
 import { DrillFavorites } from "./lesson/DrillFavorites";
 import { loadTrainerSession } from "./lesson/trainerSession";
 import { GAME_TYPE_LABEL, RRRatingCard, RuleLabel, displayRating, type RRRatingData, type TournamentHistoryPoint } from "./RRRatingCard";
@@ -1086,6 +1087,8 @@ export function Lobby({
   const [lbPeriod, setLbPeriod] = useState<LbPeriod>("allTime");
   const [lbMetric, setLbMetric] = useState<LbMetric>("profit");
   const [history, setHistory] = useState<HistoryRow[] | null>(null);
+  /** お気に入りのハンド。「すべて」は新しい100件だけなので、古い分も出すために別に取る(オーナー指示)。 */
+  const [favoriteHands, setFavoriteHands] = useState<HistoryRow[] | null>(null);
   const [historySubTab, setHistorySubTab] = useState<"all" | "favorites">("all");
   // ホーム最上段の「復帰」バナー用: いま参加中のゲーム種別(サーバーが常時記録)。非破壊peekでポーリング。
   const [activeGameKey, setActiveGameKey] = useState<GameKey | null>(null);
@@ -1149,15 +1152,17 @@ export function Lobby({
     };
   }, [accessToken]);
 
-  function toggleFavorite(handId: string, isFavorite: boolean) {
-    setHistory((prev) => (prev ? prev.map((h) => (h.handId === handId ? { ...h, isFavorite } : h)) : prev));
-    if (!accessToken) return;
-    fetch(`${SERVER_URL}/api/lobby/history/favorite`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ handId, isFavorite }),
-    }).catch(() => {});
-  }
+  // 星が変わったら(履歴・棋譜解析のどこで押しても)、「すべて」の印を変え、「お気に入り」は次に見るときに取り直す。
+  const favoritesShown = tab === "history" && historyView === "hands" && historySubTab === "favorites";
+  useEffect(
+    () =>
+      onHandFavorite((handId, isFavorite) => {
+        const mark = (rows: HistoryRow[] | null) => rows && rows.map((h) => (h.handId === handId ? { ...h, isFavorite } : h));
+        setHistory(mark);
+        setFavoriteHands((rows) => (rows?.some((h) => h.handId === handId) ? mark(rows) : null));
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!accessToken) return;
@@ -1217,6 +1222,14 @@ export function Lobby({
       .then((json) => json && setHistory(json))
       .catch(() => {});
   }, [tab, history, accessToken]);
+
+  useEffect(() => {
+    if (!favoritesShown || favoriteHands || !accessToken) return;
+    fetch(`${SERVER_URL}/api/lobby/history?favorites=1`, { headers: { authorization: `Bearer ${accessToken}` } })
+      .then((res) => (res.ok ? (res.json() as Promise<HistoryRow[]>) : null))
+      .then((json) => json && setFavoriteHands(json))
+      .catch(() => {});
+  }, [favoritesShown, favoriteHands, accessToken]);
 
   const navItems: SideNavItem[] = [
     { key: "home", label: "Home", icon: "home", onClick: () => setTab("home") },
@@ -1642,7 +1655,8 @@ export function Lobby({
                   />
 
                   {(() => {
-                    const rows = historySubTab === "favorites" ? history.filter((h) => h.isFavorite) : history;
+                    // 取れるまでは、手元にある新しい100件のうちのお気に入りを出しておく。
+                    const rows = historySubTab === "favorites" ? (favoriteHands ?? history).filter((h) => h.isFavorite) : history;
                     if (rows.length === 0) {
                       return historySubTab === "favorites" ? (
                         <EmptyState
@@ -1669,7 +1683,7 @@ export function Lobby({
                             <SwipeFavoriteRow
                               key={h.handId}
                               favorite={h.isFavorite}
-                              onToggle={() => toggleFavorite(h.handId, !h.isFavorite)}
+                              onToggle={() => void saveHandFavorite(accessToken, h.handId, !h.isFavorite)}
                               label={h.isFavorite ? t("lobby.unfavorite") : t("lobby.favorite")}
                               style={{ ["--row-inset" as string]: "16px" }}
                             >
