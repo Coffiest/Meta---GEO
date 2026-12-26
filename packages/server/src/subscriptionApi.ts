@@ -18,8 +18,11 @@ import {
   checkPromoCoupon,
   getPromoCouponByCode,
   recordPromoRedemption,
+  getPassState,
+  refundPlanPass,
   type PlanId,
 } from "@meta-geo/db";
+import { createPassCheckout, isPayPayAvailable, rememberPassCheckout, resolvePendingPass, settlePassSession } from "./paypayPass.js";
 import { resolvePriceId } from "./stripePlans.js";
 import { attributePartnerSubscription, recordPartnerDispute, recordPartnerInvoicePaid, recordPartnerRefunds } from "./partnerStripe.js";
 import { verifyAccessToken, type VerifiedUser } from "./auth.js";
@@ -66,6 +69,15 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
 async function resolveDbUser(verified: VerifiedUser) {
   const fallbackName = verified.email?.split("@")[0] ?? "Player";
   return getOrCreateUserByAuthId({ authId: verified.authId, email: verified.email, displayName: fallbackName });
+}
+
+/** Stripe の顧客。まだ無ければ作る。 */
+async function ensureStripeCustomer(stripe: Stripe, userId: string, email: string | null | undefined): Promise<string> {
+  const existing = await getStripeCustomerId(userId);
+  if (existing) return existing;
+  const customer = await stripe.customers.create({ ...(email ? { email } : {}), metadata: { userId } });
+  await attachStripeCustomerId({ userId, stripeCustomerId: customer.id });
+  return customer.id;
 }
 
 /** WEB_ORIGINが "*"(全許可)の場合は本番Web URLへフォールバックする(Stripeのredirect先に * は使えない)。 */
@@ -171,6 +183,9 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
         await resolvePendingCheckout(stripeForReconcile, user.id).catch((err) =>
           console.error("[subscriptionApi] pending checkout check failed:", err),
         );
+        await resolvePendingPass(stripeForReconcile, user.id).catch((err) =>
+          console.error("[subscriptionApi] pending pass check failed:", err),
+        );
       }
       const dueSubscriptionId = stripeForReconcile ? await subscriptionNeedsReconcile(user.id) : null;
       if (stripeForReconcile && dueSubscriptionId) {
@@ -183,10 +198,12 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
       }
       // インマネが新しい区切り(10回ごと)に届いていれば、7日間無料の特別オファー(1時間だけ)を出す。
       const trialOfferUntil = await refreshTrialOffer(user.id);
-      const [subscription, quota, trialEligible, row] = await Promise.all([
+      const [subscription, quota, trialEligible, pass, paypay, row] = await Promise.all([
         getSubscriptionStatusForUser(user.id),
         getReviewQuotaRemaining(user.id),
         isTrialEligible(user.id),
+        getPassState(user.id),
+        stripeForReconcile ? isPayPayAvailable(stripeForReconcile) : false,
         prisma.subscription.findUnique({ where: { userId: user.id }, select: { stripeSubscriptionId: true, status: true } }),
       ]);
       sendJson(res, 200, {
@@ -196,6 +213,9 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
         plan: subscription.plan,
         // Stripe の契約が生きていれば、プランの変更は Checkout ではなく change-plan で行う。
         canChangePlan: hasLiveStripeSubscription(row),
+        // PayPay の1か月分(自動更新なし)。買えるかどうかと、いま残っている分。
+        paypay,
+        pass,
         trialEligible,
         trialOfferUntil: trialEligible ? trialOfferUntil : null,
         trialDays: TRIAL_DAYS,
@@ -258,6 +278,8 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
       const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id ?? null;
       if (session.status === "complete" && subscriptionId) {
         await finalizeCheckoutSubscription(stripe, customerId, subscriptionId);
+      } else {
+        await settlePassSession(session);
       }
       const subscription = await getSubscriptionStatusForUser(user.id);
       sendJson(res, 200, { active: subscription.active, plan: subscription.plan, status: subscription.status });
@@ -289,6 +311,28 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
         sendJson(res, 409, { error: "already_subscribed" });
         return true;
       }
+      // PayPay: 1か月分の買い切り。クーポンと無料体験は使えない。
+      if (body["method"] === "paypay") {
+        if (!(await isPayPayAvailable(stripe))) {
+          sendJson(res, 503, { error: "subscriptions_unavailable" });
+          return true;
+        }
+        const session = await createPassCheckout(stripe, {
+          userId: user.id,
+          customerId: await ensureStripeCustomer(stripe, user.id, verified.email),
+          plan,
+          successUrl: reviewLandingUrl(tournamentId, "success"),
+          cancelUrl: reviewLandingUrl(tournamentId, "cancelled"),
+        });
+        rememberPassCheckout(user.id, session.id);
+        sendJson(res, 200, { url: session.url });
+        return true;
+      }
+      // 買い切りが残っている間は、カードの契約を重ねさせない(二重に払わせない)。
+      if (await getPassState(user.id)) {
+        sendJson(res, 409, { error: "pass_active" });
+        return true;
+      }
       let priceId: string;
       try {
         priceId = await resolvePriceId(stripe, plan);
@@ -300,15 +344,7 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
       // 無料体験は全プランを通して1人1回(同じカードの2回目は Webhook で弾く)。
       const trial = await isTrialEligible(user.id);
 
-      let stripeCustomerId = await getStripeCustomerId(user.id);
-      if (!stripeCustomerId) {
-        const customer = await stripe.customers.create({
-          ...(verified.email ? { email: verified.email } : {}),
-          metadata: { userId: user.id },
-        });
-        stripeCustomerId = customer.id;
-        await attachStripeCustomerId({ userId: user.id, stripeCustomerId });
-      }
+      const stripeCustomerId = await ensureStripeCustomer(stripe, user.id, verified.email);
 
       // 料金の画面でクーポン(インフルエンサーのコードなど)が入力されていれば、その割引を付けて決済画面を開く。
       // 入力が無ければ、決済画面にコードの入力欄を出す(どちらか一方しか Stripe は受け付けない)。
@@ -614,6 +650,8 @@ async function handleWebhook(req: IncomingMessage, res: ServerResponse): Promise
       const session = event.data.object as Stripe.Checkout.Session;
       if (typeof session.customer === "string" && typeof session.subscription === "string") {
         await finalizeCheckoutSubscription(stripe, session.customer, session.subscription);
+      } else {
+        await settlePassSession(session);
       }
     } else if (event.type === "invoice.payment_failed") {
       // 引き落としができなかった → 再試行を待たずに自動解約(オーナー確定仕様)。
@@ -628,7 +666,10 @@ async function handleWebhook(req: IncomingMessage, res: ServerResponse): Promise
       }
       if (subscriptionId) await recordPartnerInvoicePaid(stripe, invoice, subscriptionId);
     } else if (event.type === "charge.refunded") {
-      await recordPartnerRefunds(stripe, (event.data.object as Stripe.Charge).id);
+      const charge = event.data.object as Stripe.Charge;
+      await recordPartnerRefunds(stripe, charge.id);
+      const paymentIntentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+      if (charge.refunded && paymentIntentId) await refundPlanPass(paymentIntentId);
     } else if (event.type === "charge.dispute.created") {
       await recordPartnerDispute(event.data.object as Stripe.Dispute);
     } else {

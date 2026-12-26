@@ -32,6 +32,7 @@ export * from "./review.js";
 export * from "./reviewBadges.js";
 export * from "./subscriptions.js";
 export * from "./plans.js";
+export * from "./planPass.js";
 export * from "./premiumCoupons.js";
 export * from "./partners.js";
 export * from "./promoCoupons.js";

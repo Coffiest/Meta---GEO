@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isGrantedPlan, planAction } from "../src/lib/planAction";
+import { isGrantedPlan, payPayOffer, planAction } from "../src/lib/planAction";
 import type { PlanId, SubscriptionStatus } from "../src/lib/subscription";
 
 const s = (over: Partial<SubscriptionStatus>): SubscriptionStatus => ({
@@ -32,5 +32,21 @@ describe("料金の画面のボタン", () => {
     const coupon = s({ status: "referral", plan: "silver", canChangePlan: false });
     expect(isGrantedPlan(coupon)).toBe(false);
     expect(all(coupon)).toEqual(["upgrade", "upgrade", "join"]);
+  });
+  it("PayPay は、使えるときだけ、買うとどうなるかを言い分けて出す", () => {
+    const label = (st: SubscriptionStatus | null, p: PlanId) => payPayOffer(st, p)?.label ?? null;
+    const none = s({ active: false, plan: null, paypay: true });
+    expect(label(none, "gold")).toBe("PayPayで1か月分を買う");
+    expect(label({ ...none, paypay: false }, "gold")).toBeNull();
+    // カードの契約がある人・同じか上のプランを無料で使っている人には出さない
+    expect(label(s({ plan: "gold", canChangePlan: true, paypay: true }), "platinum")).toBeNull();
+    expect(label(s({ status: "admin", plan: "gold", paypay: true }), "gold")).toBeNull();
+    expect(label(s({ status: "admin", plan: "gold", paypay: true }), "platinum")).toBe("PayPayで1か月分を買う");
+    const pass = s({ status: "pass", plan: "gold", paypay: true, pass: { plan: "gold", until: "2027-01-26T00:00:00Z", next: [] } });
+    expect(isGrantedPlan(pass)).toBe(false);
+    expect(all(pass)).toEqual(["pass", "pass", "pass"]);
+    expect(label(pass, "gold")).toBe("PayPayで1か月延ばす");
+    expect(label(pass, "platinum")).toBe("PayPayですぐに切り替える");
+    expect(label(pass, "silver")).toBe("PayPayで次の1か月分を買う");
   });
 });

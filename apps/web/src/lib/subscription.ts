@@ -21,6 +21,10 @@ export interface SubscriptionStatus {
   trialOfferUntil?: string | null;
   trialDays?: number;
   prices?: Record<PlanId, number>;
+  /** PayPay で1か月分を買えるか(Stripe の審査が通るまでは false)。 */
+  paypay?: boolean;
+  /** PayPay で買った分の残り。until = いまのプランが終わる時刻、next = そのあとに始まる分。 */
+  pass?: { plan: PlanId; until: string; next: { plan: PlanId; from: string; until: string }[] } | null;
 }
 
 export type PlanId = "silver" | "gold" | "platinum";
@@ -150,6 +154,18 @@ export async function changePlan(accessToken: string, plan: PlanId): Promise<voi
   if (!res.ok) throw new Error("プランを変更できませんでした");
   const { url } = (await res.json()) as { url: string };
   window.location.href = url;
+}
+
+/** PayPay で1か月分を買う(自動更新なし)。Stripe の決済画面へ遷移する。 */
+export async function startPayPay(accessToken: string, plan: PlanId): Promise<void> {
+  const res = await fetch(`${SERVER_URL}/api/subscriptions/checkout`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ plan, method: "paypay" }),
+  });
+  if (res.status === 503) throw new SubscriptionUnavailableError();
+  if (!res.ok) throw new Error("チェックアウトの開始に失敗しました");
+  window.location.href = ((await res.json()) as { url: string }).url;
 }
 
 /** StripeホステッドのCustomer Portal(解約・支払い方法変更)へ遷移する。 */

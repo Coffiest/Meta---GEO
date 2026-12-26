@@ -13,6 +13,7 @@ import {
   openBillingPortal,
   PLAN_LABEL,
   startCheckout,
+  startPayPay,
   useCountdown,
   PromoCodeError,
   PROMO_CODE_MESSAGES,
@@ -20,7 +21,7 @@ import {
   useSubscriptionStatus,
   type PlanId,
 } from "@/lib/subscription";
-import { isGrantedPlan, planAction, PLAN_ACTION_LABEL } from "@/lib/planAction";
+import { isGrantedPlan, payPayOffer, planAction, PLAN_ACTION_LABEL } from "@/lib/planAction";
 import { SubscriptionCancelRow } from "@/components/SubscriptionCancelRow";
 import { CouponWallet } from "@/components/CouponWallet";
 
@@ -67,7 +68,7 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
   const { accessToken: accessTokenFromAuth } = useAuth();
   const accessToken = accessTokenFromAuth ?? undefined;
   const { status, reload } = useSubscriptionStatus(accessToken);
-  const [submitting, setSubmitting] = useState<PlanId | null>(null);
+  const [submitting, setSubmitting] = useState<PlanId | "paypay" | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** クーポン(インフルエンサーの紹介コードなど)。入れて加入すると、その割引で決済画面が開く。 */
   const [promoCode, setPromoCode] = useState("");
@@ -113,6 +114,21 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
     }
   }
 
+  async function handlePayPay(plan: PlanId) {
+    if (!accessToken) {
+      setError("ご登録にはログインが必要です。");
+      return;
+    }
+    setSubmitting("paypay");
+    setError(null);
+    try {
+      await startPayPay(accessToken, plan);
+    } catch (e) {
+      setSubmitting(null);
+      setError(e instanceof SubscriptionUnavailableError ? "PayPayは現在準備中です。" : "PayPayの決済を始められませんでした。時間をおいて再度お試しください。");
+    }
+  }
+
   async function handleManage() {
     if (!accessToken) return;
     try {
@@ -148,6 +164,8 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
   }, [status?.active, status?.plan, status?.status]);
 
   const action = planAction(status, selected);
+  const pass = status?.pass ?? null;
+  const offer = payPayOffer(status, selected);
   const granted = isGrantedPlan(status);
   const grantedUntil = granted && status?.currentPeriodEnd ? new Date(status.currentPeriodEnd).toLocaleDateString() : null;
   const reduce = useReducedMotion();
@@ -267,7 +285,9 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
           <p className="mt-1 text-[11px] leading-relaxed text-fg-3">
             {trialEligible && !active && offerLeft
               ? `特別オファー(残り ${offerLeft}): いまなら${trialDays}日間無料。体験終了後は月額で自動更新、体験中に解約すれば料金はかかりません。`
-              : "月額・いつでも解約できます。"}
+              : action === "pass"
+                ? "1か月分の買い切り。自動では更新されません。"
+                : "月額・いつでも解約できます。"}
           </p>
         </div>
 
@@ -283,6 +303,17 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
           <div className="mt-4 flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-white/[0.12] text-[15px] font-black text-fg">
             <Icon name="check" className="h-5 w-5" />
             {PLAN_LABEL[selected]} ・ 現在加入中
+          </div>
+        ) : action === "pass" && pass ? (
+          <div className="mt-3 rounded-2xl bg-white/[0.12] px-4 py-3 text-center tabular-nums">
+            <p className="text-[15px] font-black text-fg">
+              {PLAN_LABEL[pass.plan]} {new Date(pass.until).toLocaleDateString()} まで
+            </p>
+            {pass.next.map((n) => (
+              <p key={n.from} className="mt-0.5 text-[12px] font-bold text-fg-2">
+                そのあと {PLAN_LABEL[n.plan]} {new Date(n.until).toLocaleDateString()} まで
+              </p>
+            ))}
           </div>
         ) : (
           <>
@@ -317,10 +348,23 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
               ) : !canChange && trialEligible ? (
                 `${trialDays}日間 無料で試す`
               ) : (
-                PLAN_ACTION_LABEL[action === "covered" ? "join" : action]
+                PLAN_ACTION_LABEL[action === "covered" || action === "pass" ? "join" : action]
               )}
             </strong>
           </button>
+          </>
+        )}
+        {offer && (
+          <>
+            <button
+              type="button"
+              onClick={() => void handlePayPay(selected)}
+              disabled={submitting != null}
+              className="glass-btn pressable mt-2.5 flex h-12 w-full items-center justify-center rounded-full bg-white/[0.12] text-[15px] font-black text-fg disabled:opacity-60"
+            >
+              {submitting === "paypay" ? <Loader size="sm" /> : offer.label}
+            </button>
+            <p className="mt-1.5 text-center text-[11px] leading-relaxed text-fg-2">{offer.note}</p>
           </>
         )}
         </div>
@@ -351,7 +395,7 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
         </div>
 
         <p className="mt-4 text-[11px] leading-relaxed text-fg-2">
-          決済はStripeを通じて安全に処理され、期限日に自動で更新(課金)されます。お支払いができなかった場合は自動的に解約となります。解約はいつでもこの画面のいちばん下から行えます。
+          決済はStripeを通じて安全に処理されます。カード払いは期限日に自動で更新(課金)され、お支払いができなかった場合は自動的に解約となります。{(status?.paypay || pass) && "PayPayは1か月分の買い切りで、自動では更新されません。"}解約はいつでもこの画面のいちばん下から行えます。
           本アプリはお金を賭けないゲームで、チップの購入・換金や実際の金銭を賭けることは一切できません。
         </p>
         <Link href="/legal/tokushoho" className="mt-2 inline-block text-[11px] text-fg-2 underline decoration-dotted underline-offset-2">

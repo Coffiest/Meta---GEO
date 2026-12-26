@@ -23,9 +23,11 @@ export const PLAN_IDS: readonly PlanId[] = ["silver", "gold", "platinum"];
 /** 月額(税込・円)。 */
 export const PLAN_PRICE_JPY: Record<PlanId, number> = { silver: 980, gold: 1380, platinum: 1890 };
 
+export const PLAN_LABEL_JA: Record<PlanId, string> = { silver: "シルバー", gold: "ゴールド", platinum: "プラチナ" };
+
 export const TRIAL_DAYS = 7;
 
-const RANK: Record<PlanId, number> = { silver: 1, gold: 2, platinum: 3 };
+export const PLAN_RANK: Record<PlanId, number> = { silver: 1, gold: 2, platinum: 3 };
 
 export function parsePlan(value: unknown): PlanId | null {
   return value === "silver" || value === "gold" || value === "platinum" ? value : null;
@@ -33,7 +35,7 @@ export function parsePlan(value: unknown): PlanId | null {
 
 /** plan が need 以上か(未加入 = null は常に false)。 */
 export function planAtLeast(plan: PlanId | null, need: PlanId): boolean {
-  return plan != null && RANK[plan] >= RANK[need];
+  return plan != null && PLAN_RANK[plan] >= PLAN_RANK[need];
 }
 
 /** 特別オファーが出るインマネの間隔(10回ごと)。 */

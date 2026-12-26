@@ -72,6 +72,7 @@ model User {
   referralReceived     Referral?             @relation("ReferralInvitee")
   pushSubscriptions    PushSubscription[]
   premiumCoupon        PremiumCoupon?
+  planPasses           PlanPass[]
   couponsOwned         PremiumCouponCode[]   @relation("CouponOwner")
   couponsRedeemed      PremiumCouponCode[]   @relation("CouponRedeemer")
   errorReports         ErrorReport[]
@@ -200,6 +201,25 @@ model Subscription {
   updatedAt            DateTime  @updatedAt
 
   @@index([status])
+}
+
+/// PayPay で買う、1か月分の買い切り(自動更新なし)。1回の購入 = 1行。期間の並べ方は planPass.ts。
+model PlanPass {
+  id                    String    @id @default(uuid())
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "silver" | "gold" | "platinum"
+  plan                  String
+  startsAt              DateTime
+  expiresAt             DateTime
+  amountJpy             Int
+  stripeSessionId       String    @unique
+  stripePaymentIntentId String?   @unique
+  /// 全額返金した時刻。入っていれば無かったことにする。
+  refundedAt            DateTime?
+  createdAt             DateTime  @default(now())
+
+  @@index([userId, expiresAt])
 }
 
 /// 棋譜解析(トーナメント単位)の無料枠トラッキング。無料プランは24時間ローリングで1回まで。
