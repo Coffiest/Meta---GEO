@@ -174,15 +174,13 @@ export function TrainerPlayer({
   /** 途中で画面が作り直されたときの続き。 */
   saved?: TrainerSession | null;
   /**
-   * 渡すと、この場面だけをランダムな順に出す。履歴からの復習は1周で終わり、
-   * ゲームモード「過去にミスしたハンド」「お気に入りしたハンド」は設定のハンド数まで繰り返す。
+   * 渡すと、この場面だけをランダムな順に1回ずつ出し、全部解いたら終わる。
    */
   deck?: DrillSpot[] | undefined;
   onClose: () => void;
 }) {
   const [data, setData] = useState<Record<number, TrainerData | null> | null>(null);
-  const cycle = settings.mode === "miss" || settings.mode === "favorite";
-  const [order, setOrder] = useState(() => saved?.deck ?? (deck ? lapOrder(deck, cycle ? settings.hands : deck.length) : null));
+  const [order] = useState(() => saved?.deck ?? (deck ? lapOrder(deck) : null));
   const stacks = useMemo(() => (order ? [...new Set(order.map((s) => Number(s.key.split("|")[0])))] : settings.stacks), [order, settings.stacks]);
   const [hand, setHand] = useState<TrainerHand | null>(() => (saved?.hand as TrainerHand | null) ?? null);
   const [decisions, setDecisions] = useState<Decision[]>([]);
@@ -304,12 +302,7 @@ export function TrainerPlayer({
     setDecisions((list) => [...list, d]);
     // 「もう一度」ですぐ正解した分は、答えを見た直後なので数えない(オーナー確定)。
     const correct = r.grade === "best" || r.grade === "correct";
-    const here = spotOf(hand);
-    if (!(correct && retryingRef.current) && recordDrillResult(accessToken, here, correct) && settings.mode === "miss" && order) {
-      // 続けて2回正解した場面は、この先の出題からも外す。
-      const left = (misses ?? []).filter((m) => m.key !== here.key);
-      setOrder([...order.slice(0, handsPlayed + 1), ...lapOrder(left, settings.hands - handsPlayed - 1, here.key)]);
-    }
+    if (!(correct && retryingRef.current)) recordDrillResult(accessToken, spotOf(hand), correct);
     retryingRef.current = false;
     heroDecidedRef.current = true;
     if (settings.pause === "always" || (settings.pause === "mistake" && r.grade !== "best" && r.grade !== "correct")) setPaused(d);
@@ -347,7 +340,7 @@ export function TrainerPlayer({
   const last = decisions[decisions.length - 1] ?? null;
 
   // 星は、いま判断している場面(打ったあとは、その直前の場面)に付ける。
-  const { favorites, misses } = useDrills(accessToken);
+  const { favorites } = useDrills(accessToken);
   const scene = hand && !hand.done && hand.toAct === heroIdx ? hand : beforeActRef.current;
   const spot = useMemo(() => (scene ? spotOf(scene) : null), [scene]);
   const star = (props: { side?: "left" | "right"; size?: number }) =>

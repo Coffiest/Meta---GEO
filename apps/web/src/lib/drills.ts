@@ -36,19 +36,14 @@ export function spotStory(spot: DrillSpot): string {
   return out.length ? out.join(" → ") : "まだ誰も参加していない";
 }
 
-/** ランダムな順に n 問ぶん並べる。全部を一巡するまで同じ場面は出さず、周のつなぎ目でも続けて出さない。 */
-export function lapOrder(list: readonly DrillSpot[], n: number, avoidFirst?: string): DrillSpot[] {
-  const out: DrillSpot[] = [];
-  while (list.length > 0 && out.length < n) {
-    const lap = [...list];
-    for (let i = lap.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [lap[i], lap[j]] = [lap[j]!, lap[i]!];
-    }
-    if (lap.length > 1 && lap[0]!.key === (out[out.length - 1]?.key ?? avoidFirst)) lap.push(lap.shift()!);
-    out.push(...lap);
+/** 全部を1回ずつ、ランダムな順に並べる。同じ場面は2回出さない(オーナー指示 2026-12-26)。 */
+export function lapOrder(list: readonly DrillSpot[]): DrillSpot[] {
+  const lap = [...new Map(list.map((s) => [s.key, s])).values()];
+  for (let i = lap.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [lap[i], lap[j]] = [lap[j]!, lap[i]!];
   }
-  return out.slice(0, n);
+  return lap;
 }
 
 // ---------- お気に入りとミスの一覧(アプリ全体で1つ) ----------

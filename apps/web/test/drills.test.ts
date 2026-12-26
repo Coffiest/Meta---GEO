@@ -35,15 +35,11 @@ describe("特訓のお気に入りの場面", () => {
 
 describe("出す順番", () => {
   const list = ["a", "b", "c"].map((key) => ({ key, deal: "" }));
-  it("一巡するまで同じ場面を出さず、続けても出さない", () => {
-    for (let k = 0; k < 200; k++) {
-      const keys = lapOrder(list, 10, "a").map((s) => s.key);
-      expect(keys.length).toBe(10);
-      expect(keys[0]).not.toBe("a");
-      for (let i = 0; i < 9; i += 3) expect(new Set(keys.slice(i, i + 3)).size).toBe(3);
-      for (let i = 1; i < 10; i++) expect(keys[i]).not.toBe(keys[i - 1]);
+  it("全部を1回ずつ出して終わる(繰り返さない)", () => {
+    for (let k = 0; k < 50; k++) {
+      const keys = lapOrder([...list, list[0]!]).map((s) => s.key);
+      expect([...keys].sort()).toEqual(["a", "b", "c"]);
     }
-    expect(lapOrder([], 5)).toEqual([]);
-    expect(lapOrder(list.slice(0, 1), 3).length).toBe(3);
+    expect(lapOrder([])).toEqual([]);
   });
 });
