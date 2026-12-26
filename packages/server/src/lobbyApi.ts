@@ -223,6 +223,7 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
         return true;
       }
 
+      const notice = await prisma.user.findUnique({ where: { id: user.id }, select: { noticeSeen: true, createdAt: true } });
       sendJson(res, 200, {
         id: user.id,
         displayName: user.displayName,
@@ -231,7 +232,27 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
         email: verified.email,
         // 利用停止(BAN)中なら、アプリは利用停止の画面だけを出す(理由は本人には返さない)。
         banned: await isUserBanned(user.id),
+        noticeSeen: notice?.noticeSeen ?? 0,
+        createdAt: notice?.createdAt.toISOString(),
       });
+      return true;
+    }
+
+    // 「できるようになったこと」のお知らせを見た(1人1回だけ出すため。番号は戻さない)。
+    if (url.pathname === "/api/lobby/notice-seen" && req.method === "POST") {
+      const verified = await verifyAccessToken(extractBearerToken(req));
+      if (!verified) {
+        sendJson(res, 401, { error: "unauthorized" });
+        return true;
+      }
+      const id = (await readJsonBody(req))["id"];
+      if (typeof id !== "number" || !Number.isInteger(id) || id < 1 || id > 100_000) {
+        sendJson(res, 400, { error: "invalid id" });
+        return true;
+      }
+      const user = await resolveDbUser(verified);
+      await prisma.user.updateMany({ where: { id: user.id, noticeSeen: { lt: id } }, data: { noticeSeen: id } });
+      sendJson(res, 200, { ok: true });
       return true;
     }
 

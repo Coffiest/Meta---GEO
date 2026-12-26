@@ -5,6 +5,7 @@ import { BlindLevelBanner } from "@/components/BlindLevelBanner";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BLIND_STRUCTURE } from "@meta-geo/engine/src/blindStructure.js";
+import { NoticeSheet } from "@/components/NoticeSheet";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FADE, SPRING_SNAPPY } from "@/lib/motion";
 import { usePokerSocket, type GameKey, type LevelInfo, type TournamentInfo, type SeatPlayerInfo, type SocketDiag, type TournamentOverInfo } from "@/lib/socket";
@@ -1804,6 +1805,8 @@ export default function Page() {
             window.dispatchEvent(new Event(TOUR_DONE_EVENT));
           }}
         />}
+      {/* できるようになったことのお知らせ(1人1回だけ)。ほかの案内が出ている間は待つ。 */}
+      {accessToken && resumeChecked && tourChecked && !showTour && !resultSuggestion && <NoticeSheet profile={profile} accessToken={accessToken} />}
       {/* 離席中に終わったゲームの結果サジェスト(復帰時に1回だけ表示)。 */}
       <AnimatePresence>
         {resultSuggestion && (
