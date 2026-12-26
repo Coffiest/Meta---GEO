@@ -1,0 +1,106 @@
+import type { IconName } from "@/components/Icon";
+import type { Locale } from "@/lib/localeDetect";
+
+/**
+ * 「できるようになったこと」のお知らせ(オーナー指示 2026-12-26)。
+ * 機能が増える・変わる版を出すときは、必ずここに1件足す。1人1回だけ、公開から1か月だけ出る。
+ * 期限の過ぎたものは、次に足すときに消してよい。ただし番号は使い回さない(見た・見ていないを番号で覚えている)。
+ */
+
+/** [日本語, 英語, 韓国語, 簡体字, 繁体字, ポルトガル語, スペイン語] */
+type Text = [string, string, string, string, string, string, string];
+const ORDER: Locale[] = ["ja", "en", "ko", "zh", "zh-Hant", "pt-BR", "es"];
+export const noticeText = (t: Text, locale: Locale) => t[ORDER.indexOf(locale)]!;
+
+export type Notice = { id: number; /** 公開日(日本時間)。 */ from: string; items: { icon: IconName; title: Text; body: Text }[] };
+
+export const NOTICE_TITLE: Text = [
+  "こんなことが\nできるようになったよ！",
+  "Here's what's new!",
+  "이런 걸\n할 수 있게 됐어요!",
+  "新功能来啦！",
+  "新功能來啦！",
+  "Veja o que\nhá de novo!",
+  "¡Mira todo\nlo nuevo!",
+];
+export const NOTICE_BUTTON: Text = ["続ける", "Continue", "계속", "继续", "繼續", "Continuar", "Continuar"];
+
+export const NOTICES: Notice[] = [
+  {
+    id: 1,
+    from: "2026-12-26",
+    items: [
+      {
+        icon: "refresh",
+        title: ["大悪手を解き直す", "Replay your blunders", "대악수 다시 풀기", "重做严重失误", "重做嚴重失誤", "Refaça seus erros graves", "Repite tus errores graves"],
+        body: [
+          "自分が打った大悪手の場面から、もう一度打てる。",
+          "Go back to the spot where you blundered and play it again.",
+          "대악수를 둔 장면부터 다시 플레이할 수 있어요.",
+          "回到出现严重失误的那一刻，重新打一次。",
+          "回到出現嚴重失誤的那一刻，重新打一次。",
+          "Volte ao momento do erro grave e jogue de novo.",
+          "Vuelve al momento del error grave y juégalo otra vez.",
+        ],
+      },
+      {
+        icon: "star",
+        title: ["星でハンドを保存", "Save hands with a star", "별로 핸드 저장", "用星标收藏手牌", "用星號收藏手牌", "Salve mãos com a estrela", "Guarda manos con la estrella"],
+        body: [
+          "対局中・棋譜解析・特訓で星を押すと、後から練習できる。",
+          "Tap the star while playing, reviewing or training, then practice it later.",
+          "대국·분석·훈련 중에 별을 누르면 나중에 연습할 수 있어요.",
+          "在对局、复盘或特训中点星标，之后可以再练习。",
+          "在對局、復盤或特訓中點星號，之後可以再練習。",
+          "Toque na estrela ao jogar, revisar ou treinar e pratique depois.",
+          "Toca la estrella al jugar, revisar o entrenar y practícala después.",
+        ],
+      },
+      {
+        icon: "eye",
+        title: ["フレンドのプレイを見る", "Watch friends play", "친구 플레이 보기", "观看好友对局", "觀看好友對局", "Assista aos amigos", "Mira jugar a tus amigos"],
+        body: [
+          "対局・特訓・解き直しを、その場で一緒に見られる。",
+          "Follow their games, training and replays live.",
+          "대국·훈련·다시 풀기를 실시간으로 함께 볼 수 있어요.",
+          "实时观看好友的对局、特训和重做。",
+          "即時觀看好友的對局、特訓和重做。",
+          "Acompanhe partidas, treinos e repetições ao vivo.",
+          "Sigue en directo sus partidas, entrenamientos y repeticiones.",
+        ],
+      },
+      {
+        icon: "chat",
+        title: ["フレンドとDM", "Message your friends", "친구와 DM", "与好友私信", "與好友私訊", "Converse com os amigos", "Escribe a tus amigos"],
+        body: [
+          "ホームからも、特訓や解き直しの途中でも送れる。",
+          "Send messages from Home, or in the middle of training.",
+          "홈에서도, 훈련이나 다시 풀기 중에도 보낼 수 있어요.",
+          "在主页、特训或重做过程中都能发送。",
+          "在首頁、特訓或重做過程中都能傳送。",
+          "Envie mensagens pela tela inicial ou durante o treino.",
+          "Envía mensajes desde el inicio o en pleno entrenamiento.",
+        ],
+      },
+    ],
+  },
+];
+
+/** 公開から1か月たったら出さない。 */
+export function noticeEnds(n: Notice): number {
+  const [y, m, d] = n.from.split("-").map(Number) as [number, number, number];
+  // 月末に公開したもの(1/31 など)が、翌々月まで延びないようにする。
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Date.UTC(y, m, Math.min(d, last)) - 9 * 3600_000;
+}
+
+/** まだ見ていない、期限内のお知らせ(古い順)。公開の後に始めた人には、最初からある機能なので出さない。 */
+export function unseenNotices(seen: number, joinedAt: string, now: number, list: Notice[] = NOTICES): Notice[] {
+  const joined = Date.parse(joinedAt);
+  return list
+    .filter((n) => {
+      const start = Date.parse(`${n.from}T00:00:00+09:00`);
+      return n.id > seen && joined < start && start <= now && now < noticeEnds(n);
+    })
+    .sort((a, b) => a.id - b.id);
+}

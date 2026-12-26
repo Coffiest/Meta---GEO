@@ -52,6 +52,8 @@ model User {
   /// 最後にログイン(認証チェックが通った)した時刻。管理者画面の表示用。10分おきに更新(毎リクエストでの書き込みを避ける)。
   /// フレンドに自分のプレイ(手札を含む)を見せるか
   allowWatch Boolean @default(true)
+  /// 「できるようになったこと」のお知らせを、どこまで見たか(apps/web/src/data/notices.ts の番号)
+  noticeSeen Int @default(0)
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   /// アカウント削除(退会)した時刻。未削除はnull。

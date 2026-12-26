@@ -10,6 +10,9 @@ export interface Profile {
   email: string | null;
   /** 管理者が利用停止(BAN)したアカウント。アプリは利用停止の画面だけを出す。 */
   banned?: boolean;
+  /** お知らせをどこまで見たか(data/notices.ts の番号)と、始めた日時。 */
+  noticeSeen?: number;
+  createdAt?: string;
 }
 
 const SERVER_URL = process.env["NEXT_PUBLIC_SERVER_URL"] ?? "http://localhost:4000";
@@ -155,4 +158,13 @@ export function useProfile(accessToken: string | undefined) {
   }, [accessToken, reload]);
 
   return { profile, loading, error, reload, setProfile };
+}
+
+/** お知らせを見たことを残す。失敗しても端末には残っているので、何も知らせない。 */
+export async function markNoticeSeen(accessToken: string, id: number): Promise<void> {
+  await fetch(`${SERVER_URL}/api/lobby/notice-seen`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ id }),
+  }).catch(() => undefined);
 }
