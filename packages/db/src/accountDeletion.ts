@@ -84,6 +84,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     // 課金・特典の状態。
     await tx.subscription.deleteMany({ where: { userId } });
     await tx.premiumCoupon.deleteMany({ where: { userId } });
+    await tx.planPass.deleteMany({ where: { userId } });
     // 招待関係(送った側・受けた側の両方)。
     await tx.referral.deleteMany({ where: { OR: [{ inviterUserId: userId }, { inviteeUserId: userId }] } });
     // エラー報告は不具合調査のため内容を残し、本人との紐付けだけ外す。

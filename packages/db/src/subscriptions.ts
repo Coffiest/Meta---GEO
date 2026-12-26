@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./client.js";
 import { parsePlan, planAtLeast, type PlanId } from "./plans.js";
+import { getPassState, passState, withPass } from "./planPass.js";
 
 /**
  * 棋譜解析(トーナメント単位のGTO解析)の課金状態。
@@ -44,17 +45,19 @@ export interface SubscriptionStatus {
 }
 
 /** ユーザーのサブスク状態を返す。未加入(レコード無し)ならactive=falseを返す。
- * 有効と見なすのは次の3つのOR:
+ * 有効と見なすのは次の4つのOR(さらに管理者の付与を重ねる):
  *  - Stripe由来のstatus(active/trialing)。期限(+猶予)を過ぎたら、Webhookが届いていなくても無効
  *  - status="comp"(管理者による無料付与)。currentPeriodEndまでの期限付き
+ *  - PayPay の1か月分の買い切り(PlanPass)。更新は無い
  *  - 招待特典のクーポン(PremiumCoupon)。招待1件につき1ヶ月ぶん積み上がる期限付き
  * 期限は「より遅い方」を返す(契約と特典が併存しうるため)。 */
 export async function getSubscriptionStatusForUser(userId: string): Promise<SubscriptionStatus> {
-  const [base, user] = await Promise.all([
+  const [base, pass, user] = await Promise.all([
     baseSubscriptionStatus(userId),
+    getPassState(userId),
     prisma.user.findUnique({ where: { id: userId }, select: { adminPlan: true, adminPlanUntil: true } }),
   ]);
-  return withAdminPlan(base, user);
+  return withAdminPlan(withPass(base, pass), user);
 }
 
 /** 管理者の付与(adminPlan)を重ねる。付与の方が高いプランなら付与のプランにし、未加入なら有効にする。 */
@@ -420,6 +423,7 @@ export async function searchUsersForAdmin(
       adminPlan: true,
       adminPlanUntil: true,
       subscription: { select: { status: true, currentPeriodEnd: true, plan: true, stripeSubscriptionId: true } },
+      planPasses: { where: { refundedAt: null, expiresAt: { gt: new Date() } }, select: { plan: true, startsAt: true, expiresAt: true } },
     },
   }), prisma.user.count({ where })]);
   const now = new Date();
@@ -429,13 +433,14 @@ export async function searchUsersForAdmin(
       const sub = u.subscription;
       const stripeActive = sub != null && sub.status !== "comp" && sub.stripeSubscriptionId != null && isStripeSubscriptionActive(sub, now);
       const compActive = sub != null && sub.status === "comp" && sub.currentPeriodEnd != null && sub.currentPeriodEnd > now;
+      const pass = passState(u.planPasses, now);
       const base: SubscriptionStatus =
         sub && (stripeActive || compActive)
           ? { active: true, status: sub.status, currentPeriodEnd: sub.currentPeriodEnd, plan: parsePlan(sub.plan) ?? "silver" }
           : { active: false, status: sub?.status ?? null, currentPeriodEnd: sub?.currentPeriodEnd ?? null, plan: null };
       const adminActive = u.adminPlan != null && u.adminPlanUntil != null && u.adminPlanUntil > now;
-      const eff = withAdminPlan(base, u, now);
-      const hasAnything = sub != null || adminActive;
+      const eff = withAdminPlan(withPass(base, pass), u, now);
+      const hasAnything = sub != null || pass != null || adminActive;
       return {
         id: u.id,
         displayName: u.displayName,

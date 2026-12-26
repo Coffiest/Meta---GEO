@@ -40,6 +40,7 @@ import { FriendMatchButton } from "./friend/FriendMatch";
 import type { PrivateIntent } from "@/lib/privateRoom";
 import { fetchGeoAccess } from "@/lib/geoApi";
 import { InstallAppCard } from "./InstallAppCard";
+import { PassEndingCard } from "./PassEndingCard";
 import { SubscriptionCancelRow } from "./SubscriptionCancelRow";
 import { ChartSkeleton, ListSkeleton } from "./Skeleton";
 import { SegmentedTabs } from "./ui/SegmentedTabs";
@@ -1311,6 +1312,8 @@ export function Lobby({
             <GameStartButton onJoin={onJoin} devMtt={searchParams.get("mtt") === "dev"} />
             {/* フレンド対戦(6桁のコードで友達と遊ぶ卓)。主役は Play なので、こちらは無彩色の面にする(オーナー指示)。 */}
             {onFriend && <FriendMatchButton onEnter={onFriend} />}
+
+            <PassEndingCard accessToken={accessToken} />
 
             {/* ブラウザのタブで開いている間だけ出る「ホーム画面に追加」の案内
                 (追加しない限りアドレスバーは消せず、iOSではタブとアプリでログイン状態も別になる)。 */}
