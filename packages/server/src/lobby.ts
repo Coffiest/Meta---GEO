@@ -9,6 +9,7 @@ import { activeGames } from "./activeGames.js";
 import { touchPresence } from "./presence.js";
 import { isValidUnlockCode } from "./adminAuth.js";
 import { friendWatch } from "./friendWatch.js";
+import { drillSessionOf } from "./drillWatch.js";
 import { handleFriendsConnection } from "./friendsApi.js";
 import { PrivateRoomManager } from "./privateRoom.js";
 
@@ -86,7 +87,7 @@ export class Lobby {
     );
     friendWatch.lookup = (userId) => {
       const session = this.activeSessions.get(userId);
-      return session && !session.isFinished() ? session : null;
+      return session && !session.isFinished() ? session : drillSessionOf(userId);
     };
     // 終了済みセッションを activeSessions から掃除する(H9: 放置するとセッション実体を永久保持し、
     // 512MB VMでメモリが枯渇する)。start()失敗で finished=true になった卓もここで除去される(H5)。

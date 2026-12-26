@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { PokerTable } from "@/components/PokerTable";
 import { ACTION_EN, ActionButton } from "@/components/ActionBar";
 import { DrillDm } from "@/components/friends/DrillDm";
+import { JudgeButtons, WatcherNote } from "@/components/friends/DrillWatch";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { Sheet } from "@/components/ui/Modal";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
@@ -38,6 +39,7 @@ import {
   type TrainerStack,
 } from "@/lib/trainer";
 import { handOf, lapOrder, recordDrillResult, spotOf, toggleDrillFavorite, useDrills, type DrillSpot } from "@/lib/drills";
+import { useDrillBroadcast } from "@/lib/friends";
 import type { TrainerSettings } from "./TrainerTab";
 import { clearTrainerSession, saveTrainerSession, type TrainerSession } from "./trainerSession";
 
@@ -65,7 +67,23 @@ function loadData(stack: number): Promise<TrainerData | null> {
   return p;
 }
 
-type Decision = DecisionResult & { node: TrainerNode; hand: number; code: string; stack: number; pa: string };
+type Decision = DecisionResult & { hand: number; code: string; stack: number; pa: string };
+
+/** 画面に出すもの全部。フレンドが特訓を見るときは、これをそのまま送って同じ画面を描く。 */
+export interface TrainerView {
+  hand: TrainerHand | null;
+  /** 判定のシートを出している判断。 */
+  paused: Decision | null;
+  last: Decision | null;
+  /** 判断した数(「直前の判断」の札を出し直す目印)。 */
+  count: number;
+  rng: number | null;
+  score: number | null;
+  evLoss: number;
+  handsPlayed: number;
+  total: number;
+  finished: boolean;
+}
 
 /** 卓に出す状態(席番号 = UTG を 0 とした位置)。 */
 function tableState(h: TrainerHand): PublicHandState {
@@ -282,7 +300,7 @@ export function TrainerPlayer({
     if (!hand || !heroNode) return;
     beforeActRef.current = hand;
     const r = gradeDecision(heroNode, heroHand, code);
-    const d: Decision = { ...r, node: heroNode, hand: heroHand, code, stack: hand.stack, pa: hand.pa };
+    const d: Decision = { ...r, hand: heroHand, code, stack: hand.stack, pa: hand.pa };
     setDecisions((list) => [...list, d]);
     // 「もう一度」ですぐ正解した分は、答えを見た直後なので数えない(オーナー確定)。
     const correct = r.grade === "best" || r.grade === "correct";
@@ -335,6 +353,66 @@ export function TrainerPlayer({
   const star = (props: { align?: "center" | "end"; size?: number }) =>
     spot && <FavoriteStar on={!!favorites?.some((f) => f.key === spot.key)} onToggle={() => toggleDrillFavorite(accessToken, spot)} {...props} />;
 
+  const view = useMemo<TrainerView>(
+    () => ({ hand, paused, last, count: decisions.length, rng, score, evLoss, handsPlayed, total, finished }),
+    [hand, paused, last, decisions.length, rng, score, evLoss, handsPlayed, total, finished],
+  );
+  const watchers = useDrillBroadcast(accessToken, useMemo(() => ({ kind: "trainer", ...view }), [view]));
+
+  return (
+    <TrainerScreen
+      v={view}
+      data={data}
+      usable={usableStacks.length > 0}
+      onClose={close}
+      play={{ act, next: () => setPaused(null), retry, star }}
+      note={<WatcherNote names={watchers} />}
+      dm={accessToken && <DrillDm accessToken={accessToken} onOpenChange={setHeld} />}
+    />
+  );
+}
+
+/** フレンドの特訓を見る。同じ画面を、触れない形で描く。 */
+export function TrainerWatch({ v, name, note, dm, onClose }: { v: TrainerView; name: string; note: ReactNode; dm: ReactNode; onClose: () => void }) {
+  const [data, setData] = useState<Record<number, TrainerData | null> | null>(null);
+  const stack = v.hand?.stack;
+  useEffect(() => {
+    if (stack === undefined) return;
+    let alive = true;
+    void loadData(stack).then((d) => alive && setData((m) => ({ ...m, [stack]: d })));
+    return () => {
+      alive = false;
+    };
+  }, [stack]);
+  return <TrainerScreen v={v} name={name} data={data} usable onClose={onClose} play={null} note={note} dm={dm} />;
+}
+
+/** 特訓の画面。play が null のときは見ているだけ(押せない)。 */
+function TrainerScreen({
+  v,
+  name = "あなた",
+  data,
+  usable,
+  onClose,
+  play,
+  note,
+  dm,
+}: {
+  v: TrainerView;
+  /** 打っている人の呼び名。 */
+  name?: string;
+  data: Record<number, TrainerData | null> | null;
+  usable: boolean;
+  onClose: () => void;
+  play: { act: (code: string) => void; next: () => void; retry: () => void; star: (props: { align?: "center" | "end"; size?: number }) => ReactNode } | null;
+  note: ReactNode;
+  dm: ReactNode;
+}) {
+  const { hand, paused, last, rng, score, evLoss, handsPlayed, total, finished } = v;
+  const heroIdx = hand ? TRAINER_POSITIONS.indexOf(hand.heroPos) : 0;
+  const heroSeat = hand ? hand.seats[heroIdx]! : null;
+  const heroTurn = !!hand && !hand.done && hand.toAct === heroIdx && !paused && !finished;
+  const heroNode = heroTurn ? data?.[hand!.stack]?.nodes[hand!.pa] ?? null : null;
   const players: Record<number, SeatPlayerInfo> = {};
   const lastAction: Record<number, SeatAction> = {};
   if (hand) {
@@ -342,7 +420,7 @@ export function TrainerPlayer({
     hand.seats.forEach((s, i) => {
       players[i] =
         i === heroIdx
-          ? { userId: "trainer-you", displayName: "あなた", avatarKey: null, away: false, frame: null }
+          ? { userId: "trainer-you", displayName: name, avatarKey: null, away: false, frame: null }
           : { userId: `trainer-${i}`, displayName: NAMES[k]!, avatarKey: AVATARS[k++]!, away: false, frame: null };
       if (s.lastCode) lastAction[i] = seatAction(s.lastCode, s.bet, s.stack <= 0);
     });
@@ -358,11 +436,11 @@ export function TrainerPlayer({
       transition={FADE}
     >
       {/* 上: 閉じる・スタック・成績を1行にまとめる(卓を広く取るため) */}
-      <header className={`glass-header flex shrink-0 items-center gap-2 pb-2 pl-3 ${accessToken ? "pr-[52px]" : "pr-3"} pt-[calc(env(safe-area-inset-top)+8px)]`}>
+      <header className={`glass-header flex shrink-0 items-center gap-2 pb-2 pl-3 ${dm ? "pr-[52px]" : "pr-3"} pt-[calc(env(safe-area-inset-top)+8px)]`}>
         <motion.button
           whileTap={{ scale: 0.9 }}
           type="button"
-          onClick={close}
+          onClick={onClose}
           aria-label="閉じる"
           className="glass-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-fg"
         >
@@ -382,13 +460,14 @@ export function TrainerPlayer({
         </div>
       </header>
 
-      {accessToken && <DrillDm accessToken={accessToken} onOpenChange={setHeld} />}
+      {dm}
 
       <div className="relative flex min-h-0 flex-1 flex-col">
       <main className="relative flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-2">
+        {note}
         {!data ? (
           <p className="text-center text-[13px] text-fg-2">読み込み中…</p>
-        ) : !usableStacks.length ? (
+        ) : !usable ? (
           <p className="px-6 text-center text-[13px] leading-relaxed text-fg-2">選んだスタックのデータはまだ準備中。</p>
         ) : hand ? (
           <PokerTable
@@ -402,7 +481,7 @@ export function TrainerPlayer({
             lastActionBySeat={lastAction}
             lastHandDeltaBySeat={null}
             turnTimer={null}
-            heroStar={star({})}
+            heroStar={play?.star({})}
           />
         ) : null}
         {/* 直前の判断。卓の上に小さく重ねる(場所を取らない) */}
@@ -410,7 +489,7 @@ export function TrainerPlayer({
           // 中央寄せは外側の箱で行う(motion の y が transform を上書きし、-translate-x が効かず右へはみ出していた)。
           <div className="pointer-events-none absolute inset-x-2 top-1.5 z-20 flex justify-center">
           <motion.div
-            key={decisions.length}
+            key={v.count}
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={SPRING_MOVE}
@@ -434,7 +513,7 @@ export function TrainerPlayer({
               </p>
               <button
                 type="button"
-                onClick={close}
+                onClick={onClose}
                 className="glass-btn pressable-lg mt-4 h-12 w-full rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
               >
                 もどる
@@ -446,7 +525,7 @@ export function TrainerPlayer({
 
       {/* 下: いつものアクションバーと同じボタン。高さは一定(手番でなくても同じ)にして卓が跳ねないようにする。 */}
       <div className="shrink-0 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-1">
-        <div className="relative mx-auto flex h-[104px] max-w-md flex-col justify-end gap-1.5">
+        <div className={`relative mx-auto flex h-[104px] max-w-md flex-col justify-end gap-1.5 ${play ? "" : "pointer-events-none"}`}>
           {heroTurn && heroNode && (
             <>
               {/* 乱数: 大きく、ボタンのすぐ上の決まった場所に出す(混合戦略の頻度をこの数で決める)。 */}
@@ -465,7 +544,7 @@ export function TrainerPlayer({
                   const name =
                     x.c === "F" ? ACTION_EN.fold : x.c === "X" ? ACTION_EN.check : x.c === "C" ? ACTION_EN.call : x.c === "RAI" ? ACTION_EN.allIn : ACTION_EN.raise;
                   return (
-                    <ActionButton key={x.c} tone={tone} ariaLabel={actionLabel(x.c, hand!.stack)} onClick={() => act(x.c)}>
+                    <ActionButton key={x.c} tone={tone} ariaLabel={actionLabel(x.c, hand!.stack)} onClick={() => play?.act(x.c)}>
                       {amt > 0 ? (
                         <>
                           <span className="text-[9px] font-bold tracking-[0.16em] opacity-80">{name}</span>
@@ -483,7 +562,16 @@ export function TrainerPlayer({
         </div>
       </div>
       <AnimatePresence>
-        {paused && <PausePanel key="pause" d={paused} star={star({ align: "end", size: 34 })} data={data?.[paused.stack] ?? null} onNext={() => setPaused(null)} onRetry={retry} />}
+        {paused && data?.[paused.stack] && (
+          <PausePanel
+            key="pause"
+            d={paused}
+            name={name}
+            star={play?.star({ align: "end", size: 34 })}
+            data={data[paused.stack]!}
+            {...(play ? { play } : { onStop: onClose })}
+          />
+        )}
       </AnimatePresence>
       </div>
     </motion.div>,
@@ -495,23 +583,39 @@ export function TrainerPlayer({
  * 止めたとき: 判定・行動ごとの頻度と期待値・自分と相手のレンジを、1枚のシートにスクロールなしで全部出す(オーナー指示 2026-12-26)。
  * 面は不透明(透けると読みにくい。オーナー指示)。「もう一度」で同じ場面を打ち直す。下へ引いて閉じるのは「次へ」と同じ。
  */
-function PausePanel({ d, data, star, onNext, onRetry }: { d: Decision; data: TrainerData | null; star: ReactNode; onNext: () => void; onRetry: () => void }) {
-  const rows = [...d.node.a].sort((a, b) => aggression(b.c) - aggression(a.c));
+function PausePanel({
+  d,
+  name,
+  data,
+  star,
+  play,
+  onStop,
+}: {
+  d: Decision;
+  name: string;
+  data: TrainerData;
+  star: ReactNode;
+  /** 無いときは、フレンドの特訓を見ているだけ。 */
+  play?: { next: () => void; retry: () => void };
+  onStop?: () => void;
+}) {
+  const node = data.nodes[d.pa]!;
+  const rows = [...node.a].sort((a, b) => aggression(b.c) - aggression(a.c));
   const narrow = rows.length > 3;
   const pair = useMemo(() => {
-    const mine = data && trainerOwnRange(data, d.pa, d.stack);
+    const mine = trainerOwnRange(data, d.pa, d.stack);
     return mine ? { mine, opponents: trainerOpponentRanges(data, d.pa, d.stack, d.code) } : null;
   }, [data, d]);
-  const freq = (c: string) => d.node.a.find((x) => x.c === c)?.s[d.hand] ?? 0;
+  const freq = (c: string) => node.a.find((x) => x.c === c)?.s[d.hand] ?? 0;
   return (
-    <Sheet size="large" z="z-[85]" label="判定" onClose={onNext} className="!bg-ink">
+    <Sheet size="large" z="z-[85]" label="判定" {...(play ? { onClose: play.next } : {})} className="!bg-ink">
       <div className="relative z-10 flex shrink-0 items-center gap-2 px-4 pb-2">
         <ClassificationBadge classification={GRADE_TO_CLASS[d.grade]} size={30} />
         <h2 className="text-[20px] font-black tracking-[-0.02em] text-fg">{CLASSIFICATION_META[GRADE_TO_CLASS[d.grade]].label}</h2>
         <div className="ml-auto text-right leading-tight">
           <p className="text-[20px] font-black tracking-[-0.02em] text-fg">{handName(d.hand)}</p>
           <p className="text-[11px] font-semibold tabular-nums text-fg-2">
-            {d.node.actor} ・ {d.stack}bb
+            {node.actor} ・ {d.stack}bb
           </p>
         </div>
         {star}
@@ -537,27 +641,20 @@ function PausePanel({ d, data, star, onNext, onRetry }: { d: Decision; data: Tra
         })}
       </div>
       <p className="shrink-0 px-4 pb-1.5 pt-2 text-[12px] tabular-nums text-fg-2">
-        あなた <b className="text-fg">{actionLabel(d.code, d.stack)}</b> ・ 頻度 {(d.freq * 100).toFixed(1)}% ・ EVロス{" "}
+        {name} <b className="text-fg">{actionLabel(d.code, d.stack)}</b> ・ 頻度 {(d.freq * 100).toFixed(1)}% ・ EVロス{" "}
         <b className="text-fg">-{d.evLoss.toFixed(2)}bb</b>
       </p>
 
       {/* 自分と相手のレンジ(いまの手は枠付き)。残りの高さにぴったり収める。 */}
       <div className="mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {pair ? (
-          <RangePair fill mine={pair.mine} opponents={pair.opponents} hand={d.hand} minCell={11} />
+          <RangePair fill mineName={name} mine={pair.mine} opponents={pair.opponents} hand={d.hand} minCell={11} />
         ) : (
           <p className="py-10 text-center text-[13px] text-fg-2">この場面のレンジはまだ無い。</p>
         )}
       </div>
 
-      <div className="grid shrink-0 grid-cols-2 gap-2 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5">
-        <button type="button" onClick={onRetry} className="glass-btn pressable h-12 bg-white/[0.12] text-[15px] font-bold text-fg">
-          もう一度
-        </button>
-        <button type="button" onClick={onNext} className="glass-btn pressable h-12 bg-accent text-[15px] font-bold text-on-accent">
-          次へ
-        </button>
-      </div>
+      <JudgeButtons {...(play ? { play } : {})} {...(onStop ? { onStop } : {})} />
     </Sheet>
   );
 }

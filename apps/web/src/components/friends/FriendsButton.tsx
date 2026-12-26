@@ -339,7 +339,7 @@ function PersonRow({
   onAvatar,
   children,
 }: {
-  person: FriendPerson & { playing?: boolean };
+  person: FriendPerson & { playing?: boolean; training?: boolean };
   /** 状態を出さない(申請中の人)。 */
   quiet?: boolean;
   /** 区切り線と余白を外側に任せる。 */
@@ -360,8 +360,8 @@ function PersonRow({
         {!quiet && (
           <p className="truncate text-[11.5px] text-fg-3">
             <span className="tabular-nums">({person.rating})</span>{" "}
-            <span className={person.playing || person.online ? "font-bold text-mint-400" : ""}>
-              {t(person.playing ? "friends.playing" : person.online ? "friends.online" : "friends.offline")}
+            <span className={person.playing || person.training || person.online ? "font-bold text-mint-400" : ""}>
+              {t(person.playing ? "friends.playing" : person.training ? "friends.training" : person.online ? "friends.online" : "friends.offline")}
             </span>
           </p>
         )}
