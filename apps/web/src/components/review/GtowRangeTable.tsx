@@ -59,6 +59,7 @@ export function GtowRangeTable({
   hand,
   mineName,
   compact = false,
+  fill = false,
 }: {
   scene: string;
   stack?: number;
@@ -66,6 +67,8 @@ export function GtowRangeTable({
   mineName?: string;
   /** レッスンの低い枠に2つの表を収める(見出しと相手の切り替えを省き、マスを詰める)。 */
   compact?: boolean;
+  /** 高さの決まった親にぴったり収める(スクロールさせない画面)。 */
+  fill?: boolean;
 }) {
   const [views, setViews] = useState<{ mine: RangeView; opponents: RangeView[] } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -87,11 +90,13 @@ export function GtowRangeTable({
   const shared = { mine: views.mine, hand: h >= 0 ? h : undefined, ...(mineName ? { mineName } : {}) };
   if (compact) return <RangePair {...shared} opponents={views.opponents.slice(0, 1)} reserve={545} minCell={10} />;
   return (
-    <div>
+    <div className={fill ? "flex h-full flex-col" : undefined}>
       <p className="mb-1.5 text-[11px] font-bold text-fg-2">
         {gtowSceneTitle(scene)}(GTO・{stack}bb)
       </p>
-      <RangePair {...shared} opponents={views.opponents} />
+      <div className={fill ? "min-h-0 flex-1" : undefined}>
+        <RangePair {...shared} opponents={views.opponents} {...(fill ? { fill, minCell: 11 } : {})} />
+      </div>
     </div>
   );
 }
@@ -101,20 +106,24 @@ export function SqueezeRangeTable({
   range,
   hand,
   mineName,
+  fill = false,
 }: {
   range: Parameters<typeof squeezeViews>[0];
   hand?: string | undefined;
   mineName?: string;
+  fill?: boolean;
 }) {
   const { mine, opponents } = squeezeViews(range);
   const h = hand ? HAND_NAMES.indexOf(hand) : -1;
   return (
-    <div>
+    <div className={fill ? "flex h-full flex-col" : undefined}>
       <p className="mb-1.5 text-[11px] font-bold leading-snug text-fg-2">
         {pos(range.openerPos)} のオープンに {pos(range.callerPos)} がコール、{pos(range.heroPos)} の番
         <span className="block font-semibold text-fg-3">オープンレンジの上位半分に入る手を、スクイーズの目安にしたレンジ</span>
       </p>
-      <RangePair mine={mine} opponents={opponents} hand={h >= 0 ? h : undefined} reserve={400} {...(mineName ? { mineName } : {})} />
+      <div className={fill ? "min-h-0 flex-1" : undefined}>
+        <RangePair mine={mine} opponents={opponents} hand={h >= 0 ? h : undefined} reserve={400} {...(mineName ? { mineName } : {})} {...(fill ? { fill, minCell: 11 } : {})} />
+      </div>
     </div>
   );
 }

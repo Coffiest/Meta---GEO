@@ -30,6 +30,8 @@ export type ReplayStep =
       handId: string;
       handNumber: number;
       sequenceNumber: number;
+      /** このアクションの直前(この席の番)の盤面。解き直しで、ここで止めて答えてもらう。 */
+      before: PublicHandState;
       /** このアクション適用後の盤面。 */
       snapshot: PublicHandState;
       actorSeat: number;
@@ -82,6 +84,7 @@ function buildHandSteps(hand: TournamentReviewHand, heroUserId: string): ReplayS
     status.set(s.seatIndex, "active");
   }
   let currentStreet = "preflop";
+  let lastFullRaise = t.levelBigBlind; // 直前のフルレイズの幅(次のレイズの最小額に使う)
   let potSoFar = 0; // 現時点の総ポット(全席のhand+street拠出合計)
 
   // ポジション表示用のSB/BB席。出した順(先がSB、後がBB。1回だけならデッドSB)で読む。額では決めない:
@@ -106,7 +109,7 @@ function buildHandSteps(hand: TournamentReviewHand, heroUserId: string): ReplayS
       board: boardFor(street, t.board),
       potTotal: potSoFar,
       currentBetToMatch: Math.max(0, ...[...streetContribution.values()]),
-      lastFullRaiseSize: 0,
+      lastFullRaiseSize: lastFullRaise,
       actingSeatIndex,
       buttonFixedPos: t.buttonFixedPos,
       smallBlindSeat,
@@ -139,6 +142,7 @@ function buildHandSteps(hand: TournamentReviewHand, heroUserId: string): ReplayS
         streetContribution.set(s.seatIndex, 0);
       }
       currentStreet = a.street;
+      lastFullRaise = t.levelBigBlind;
     }
 
     if (a.kind === "postBlind") {
@@ -169,10 +173,12 @@ function buildHandSteps(hand: TournamentReviewHand, heroUserId: string): ReplayS
     }
 
     // 実アクションの適用。
+    const before = snapshot(currentStreet, a.seatIndex);
     const prevStreetContribution = streetContribution.get(a.seatIndex) ?? 0;
     if (a.kind === "fold") {
       status.set(a.seatIndex, "folded");
     } else if (a.toAmount !== null) {
+      lastFullRaise = Math.max(lastFullRaise, a.toAmount - before.currentBetToMatch);
       commit(a.seatIndex, a.toAmount);
       if (a.kind === "allIn" || (stack.get(a.seatIndex) ?? 0) <= 0) status.set(a.seatIndex, "allIn");
     }
@@ -189,6 +195,7 @@ function buildHandSteps(hand: TournamentReviewHand, heroUserId: string): ReplayS
       handId: hand.handId,
       handNumber: hand.handNumber,
       sequenceNumber: a.sequenceNumber,
+      before,
       snapshot: snapshot(currentStreet, a.seatIndex),
       actorSeat: a.seatIndex,
       actorIsHero: a.seatIndex === heroSeat,

@@ -701,6 +701,70 @@ function isNonReviewableHand(decisions: ReviewedDecision[]): boolean {
   return false;
 }
 
+/** 解析と再生に要る列。 */
+export const REVIEW_HAND_SELECT = {
+  id: true,
+  tournamentId: true,
+  handNumber: true,
+  buttonFixedPos: true,
+  levelSmallBlind: true,
+  levelBigBlind: true,
+  levelAnte: true,
+  board: true,
+  potTotal: true,
+  ...HAND_STAGE_SELECT,
+  seats: {
+    orderBy: { seatIndex: "asc" as const },
+    select: {
+      seatIndex: true,
+      userId: true,
+      startingStack: true,
+      holeCards: true,
+      isFavorite: true,
+      user: { select: { displayName: true, avatarKey: true } },
+    },
+  },
+  actions: HAND_INCLUDE.actions,
+} satisfies Prisma.HandSelect;
+type ReviewHandRow = Prisma.HandGetPayload<{ select: typeof REVIEW_HAND_SELECT }>;
+
+export function extractHandOf(h: ReviewHandRow): ExtractHand {
+  return {
+    buttonFixedPos: h.buttonFixedPos,
+    levelBigBlind: h.levelBigBlind,
+    board: h.board,
+    icmStage: stageOfHand(h),
+    seats: h.seats.map((s) => ({
+      seatIndex: s.seatIndex,
+      userId: s.userId,
+      startingStack: s.startingStack,
+      holeCards: s.holeCards,
+    })),
+    actions: h.actions,
+  };
+}
+
+export function timelineOf(h: ReviewHandRow, heroUserId: string): ReviewHandTimeline {
+  return {
+    buttonFixedPos: h.buttonFixedPos,
+    levelSmallBlind: h.levelSmallBlind,
+    levelBigBlind: h.levelBigBlind,
+    levelAnte: h.levelAnte,
+    board: h.board,
+    potTotal: h.potTotal,
+    seats: h.seats.map((s) => ({
+      seatIndex: s.seatIndex,
+      userId: s.userId,
+      startingStack: s.startingStack,
+      // 本人以外の手札は返さない(ショウダウンで公開された手も含む)。
+      holeCards: s.userId === heroUserId ? s.holeCards : [],
+      displayName: s.user.displayName,
+      avatarKey: s.user.avatarKey,
+    })),
+    actions: h.actions,
+  };
+}
+
 /**
  * 1トーナメントの、heroが着席した全ハンドをまとめて解析する(チェスドットコム風の一括解析)。
  * 各ハンドに再生用タイムラインを含み、保存済みソルバー結果をマージして返す。
@@ -720,32 +784,7 @@ export async function analyzeTournamentForHero(
   const hands = await prisma.hand.findMany({
     where: { tournamentId, seats: { some: { userId: heroUserId } } },
     orderBy: { handNumber: "asc" },
-    select: {
-      id: true,
-      handNumber: true,
-      buttonFixedPos: true,
-      levelSmallBlind: true,
-      levelBigBlind: true,
-      levelAnte: true,
-      board: true,
-      potTotal: true,
-      ...HAND_STAGE_SELECT,
-      seats: {
-        orderBy: { seatIndex: "asc" as const },
-        select: {
-          seatIndex: true,
-          userId: true,
-          startingStack: true,
-          holeCards: true,
-          isFavorite: true,
-          user: { select: { displayName: true, avatarKey: true } },
-        },
-      },
-      actions: {
-        orderBy: { sequenceNumber: "asc" as const },
-        select: { sequenceNumber: true, seatIndex: true, street: true, kind: true, toAmount: true, potBefore: true },
-      },
-    },
+    select: REVIEW_HAND_SELECT,
   });
 
   const reviewed: TournamentReviewHand[] = [];
@@ -757,19 +796,7 @@ export async function analyzeTournamentForHero(
     await new Promise((r) => setImmediate(r));
     // 敵vs敵(hero不参加)は分類前に安価に除外。
     if (heroNotSeated(h.seats, heroUserId)) continue;
-    const extractHand: ExtractHand = {
-      buttonFixedPos: h.buttonFixedPos,
-      levelBigBlind: h.levelBigBlind,
-      board: h.board,
-      icmStage: stageOfHand(h),
-      seats: h.seats.map((s) => ({
-        seatIndex: s.seatIndex,
-        userId: s.userId,
-        startingStack: s.startingStack,
-        holeCards: s.holeCards,
-      })),
-      actions: h.actions,
-    };
+    const extractHand = extractHandOf(h);
     const analyzed = analyzeExtractedHand(extractHand, heroUserId);
     if (!analyzed) continue;
     // 分類後に「振り返る価値が無いハンド」(何もしなかった/BBウォーク/BBチェックのみ/正しい定型フォールド)を除外。
@@ -794,24 +821,7 @@ export async function analyzeTournamentForHero(
       ...summary,
       handNumber: h.handNumber,
       isFavorite: h.seats.some((s) => s.userId === heroUserId && s.isFavorite),
-      timeline: {
-        buttonFixedPos: h.buttonFixedPos,
-        levelSmallBlind: h.levelSmallBlind,
-        levelBigBlind: h.levelBigBlind,
-        levelAnte: h.levelAnte,
-        board: h.board,
-        potTotal: h.potTotal,
-        seats: h.seats.map((s) => ({
-          seatIndex: s.seatIndex,
-          userId: s.userId,
-          startingStack: s.startingStack,
-          // 本人以外の手札は返さない(ショウダウンで公開された手も含む)。
-          holeCards: s.userId === heroUserId ? s.holeCards : [],
-          displayName: s.user.displayName,
-          avatarKey: s.user.avatarKey,
-        })),
-        actions: h.actions,
-      },
+      timeline: timelineOf(h, heroUserId),
     });
   }
 

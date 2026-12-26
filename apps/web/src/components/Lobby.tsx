@@ -25,6 +25,7 @@ import { Icon } from "./Icon";
 import { PlayingCard } from "./PlayingCard";
 import { PasscodeModal } from "./PasscodeModal";
 import { onHandFavorite, saveHandFavorite } from "@/lib/handFavorites";
+import { RedoButton } from "./review/RedoButton";
 import { DrillFavorites } from "./lesson/DrillFavorites";
 import { loadTrainerSession } from "./lesson/trainerSession";
 import { GAME_TYPE_LABEL, RRRatingCard, RuleLabel, displayRating, type RRRatingData, type TournamentHistoryPoint } from "./RRRatingCard";
@@ -1652,6 +1653,12 @@ export function Lobby({
                     ]}
                     value={historySubTab}
                     onChange={setHistorySubTab}
+                  />
+                  <RedoButton
+                    key={historySubTab}
+                    mode={historySubTab === "favorites" ? "favorite" : "blunder"}
+                    accessToken={accessToken}
+                    version={historySubTab === "favorites" ? (favoriteHands ?? []).filter((h) => h.isFavorite).length : 0}
                   />
 
                   {(() => {
