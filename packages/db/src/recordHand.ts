@@ -1,5 +1,6 @@
 import type { HandEngine } from "@meta-geo/engine";
 import { cardToString } from "@meta-geo/engine";
+import { applyLiveHandFavorites } from "./bankroll.js";
 import { prisma } from "./client.js";
 import { rebuildDecisionFactsForHand } from "./decisionFacts.js";
 import { rebuildGeoDecisionsForHand } from "./geoTree.js";
@@ -141,6 +142,9 @@ export async function recordHand(input: RecordHandInput): Promise<string> {
 
     return hand.id;
   });
+
+  // 対局中に付けられた星。付けられなくてもハンドの記録は成立させる。
+  await applyLiveHandFavorites(handId, input.tournamentId, input.handNumber).catch((err) => console.error("[recordHand] favorite failed:", err));
 
   // GEO集計用の事前展開(GeoDecision)。ここで書いておくことで、GEOのノードを開くたびに
   // 全履歴をリプレイしなくて済む。失敗してもハンドの記録自体は成立させたいので握りつぶし、

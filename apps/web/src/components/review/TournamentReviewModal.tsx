@@ -316,6 +316,7 @@ export function TournamentReviewModal({
           stepIndex={stepIndex}
           goTo={goTo}
           onBack={() => setView("detail")}
+          accessToken={accessToken}
         />
       </PresenceContext.Provider>
     );

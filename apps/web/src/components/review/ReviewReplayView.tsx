@@ -20,6 +20,8 @@ import { PlayingCard } from "@/components/PlayingCard";
 import { playersFromTimeline, revealedFromTimeline, type ReplayStep, type TournamentReplay } from "@/lib/replay";
 import { reviewBucketLabel } from "@/components/review/GeoPopulation";
 import { Icon } from "@/components/Icon";
+import { FavoriteStar } from "@/components/FavoriteStar";
+import { onHandFavorite, saveHandFavorite } from "@/lib/handFavorites";
 
 /**
  * 棋譜解析の通し再生(全画面)。chess.com の局後検討と同じ配置(オーナー確定):
@@ -164,6 +166,7 @@ export function ReviewReplayView({
   stepIndex,
   goTo,
   onBack,
+  accessToken,
 }: {
   hands: TournamentReviewHand[];
   replay: TournamentReplay;
@@ -171,7 +174,11 @@ export function ReviewReplayView({
   stepIndex: number;
   goTo: (idx: number) => void;
   onBack: () => void;
+  accessToken: string | undefined;
 }) {
+  // このハンドの星(押した分だけ覚える。無ければサーバーから届いた値)。
+  const [stars, setStars] = useState<Record<string, boolean>>({});
+  useEffect(() => onHandFavorite((id, on) => setStars((m) => ({ ...m, [id]: on }))), []);
   const steps = replay.steps;
   const total = steps.length;
   const step: ReplayStep | null = steps[stepIndex] ?? null;
@@ -214,6 +221,7 @@ export function ReviewReplayView({
   );
 
   if (!step || !currentHand) return null;
+  const starred = stars[currentHand.handId] ?? currentHand.isFavorite ?? false;
   const seatCount = Math.max(6, currentHand.timeline.seats.length);
 
   return (
@@ -327,6 +335,7 @@ export function ReviewReplayView({
           lastActionBySeat={step.type === "action" ? { [step.actorSeat]: step.seatAction } : {}}
           lastHandDeltaBySeat={null}
           turnTimer={null}
+          heroStar={<FavoriteStar on={starred} onToggle={() => saveHandFavorite(accessToken, currentHand.handId, !starred)} />}
           equityBySeat={replayEquity}
           focusSeat={
             step.type === "action"

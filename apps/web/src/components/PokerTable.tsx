@@ -536,6 +536,7 @@ export function PokerTable({
             onStackTap={isHero ? onToggleDisplayMode : undefined}
             aside={isHero ? heroAside : undefined}
             star={isHero ? heroStar : undefined}
+            starOutside={focusSeat !== undefined}
             badge={badgeForSeat({
               seatIndex,
               seatStatus: status,

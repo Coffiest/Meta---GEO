@@ -189,6 +189,8 @@ export interface SeatViewProps {
   aside?: ReactNode;
   /** 名札の右外に置く操作(お気に入りの星)。自席にだけ渡す。チャットのボタンがあるときはその上に積む。 */
   star?: ReactNode;
+  /** 棋譜解析では、評価の太い枠と勝率を避けて、星をその外側に置く(手を送っても動かないよう、いつも同じ所)。 */
+  starOutside?: boolean;
   /** ショーダウンで手を見せずに捨てた(マックした)。手札の上に「Muck」を出す。 */
   mucked?: boolean;
   /** トーナメントから飛んだ(スタックが0になった)。席ピルの上に「PLAYER OUT」を貼る。誰の席でも同じ条件・同じ見た目。 */
@@ -235,6 +237,7 @@ export function Seat({
   onStackTap,
   aside = null,
   star = null,
+  starOutside = false,
   mucked = false,
   out = false,
   equity = null,
@@ -415,7 +418,7 @@ export function Seat({
       <motion.div
         animate={{ scale: isActingSeat && !reducedMotion ? ACTING_SCALE : 1 }}
         transition={SPRING_SNAPPY}
-        className={`relative flex flex-col items-center ${isActingSeat ? "z-10" : ""}`}
+        className={`relative flex flex-col items-center ${starOutside && star ? "z-40" : isActingSeat ? "z-10" : ""}`}
       >
         {/* 手番の席の拡散リング。手番中ずっと回り続けるアニメーションなので、JS(framer-motion)ではなく
             CSSキーフレームで動かす(コンポジタで完結し、端末の発熱を抑える)。 */}
@@ -498,7 +501,14 @@ export function Seat({
 
         {/* 自分の席: カード右側の丸いチャット入力ボタン。 */}
         {(onChatClick || star) && (
-          <div data-table-obstacle className="absolute left-full top-1/2 z-40 ml-1.5 flex -translate-y-1/2 flex-col items-center gap-1.5">
+          <div
+            data-table-obstacle
+            className={`absolute left-full z-40 ml-1.5 flex flex-col items-center gap-1.5 ${
+              // 2つ積むと下の勝率に届くので、勝率が出ている間は上へ寄せる。
+              onChatClick && star && equity != null ? "bottom-[calc(18%+12px)]" : "top-1/2 -translate-y-1/2"
+            }`}
+            style={starOutside ? { left: `calc(50% + ${SEAT_BOX.maxWidth / 2 + 4}px)` } : undefined}
+          >
           {star}
           {onChatClick && (
           <button

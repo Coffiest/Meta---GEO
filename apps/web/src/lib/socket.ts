@@ -942,6 +942,16 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
   }, []);
 
   /** ハンドショウ: 自分の手札の1枚(cardIndex)をハンド終了時に公開(ショウ)する意思をトグルする。 */
+  /** いまのハンドを履歴のお気に入りに入れる・外す。 */
+  const favoriteHand = useCallback(
+    (on: boolean) =>
+      new Promise<boolean>((resolve) => {
+        const socket = socketRef.current;
+        if (!socket) return resolve(false);
+        socket.timeout(5000).emit("favoriteHand", { on }, (err: unknown, res?: { ok?: boolean }) => resolve(!err && res?.ok === true));
+      }),
+    []
+  );
   const showCards = useCallback((cardIndex: number, show: boolean) => {
     socketRef.current?.emit("showCards", { cardIndex, show });
   }, []);
@@ -987,5 +997,5 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
     [privateEmit],
   );
 
-  return { ...data, sendAction, leaveGame, armTimeBank, setAway, sendChat, showCards, reEntry, declineReEntry, resync, privateActions };
+  return { ...data, sendAction, leaveGame, armTimeBank, setAway, sendChat, showCards, favoriteHand, reEntry, declineReEntry, resync, privateActions };
 }

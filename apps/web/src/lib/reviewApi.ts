@@ -190,6 +190,8 @@ export interface ReviewHandTimeline {
 
 export interface TournamentReviewHand extends ReviewResult {
   handNumber: number;
+  /** 自分が星を付けたハンドか。 */
+  isFavorite?: boolean;
   /** 通し再生用のタイムライン。本人以外の手札は空で届く(サーバーが伏せる)。 */
   timeline: ReviewHandTimeline;
   /** 相手の決定の解析(プラチナだけ届く)。ラフくんが関西弁で解説する。 */

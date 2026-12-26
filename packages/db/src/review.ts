@@ -582,6 +582,8 @@ export interface ReviewHandTimeline {
 
 export interface TournamentReviewHand extends ReviewResult {
   handNumber: number;
+  /** 本人が星を付けたハンドか。 */
+  isFavorite: boolean;
   /**
    * 相手(自分以外の全席)の決定の解析。プラチナ限定(オーナー確定)。誰の席でも同じ扱い(相手の種別で分けない)。
    * プラチナでなければ中身は返さず、`opponentLocked` に「解説がある手」の位置だけを返す(ぼかしの誘導用)。
@@ -735,6 +737,7 @@ export async function analyzeTournamentForHero(
           userId: true,
           startingStack: true,
           holeCards: true,
+          isFavorite: true,
           user: { select: { displayName: true, avatarKey: true } },
         },
       },
@@ -790,6 +793,7 @@ export async function analyzeTournamentForHero(
       ...(opts.opponents ? { opponentDecisions: analyzeOpponents(extractHand, heroUserId) } : {}),
       ...summary,
       handNumber: h.handNumber,
+      isFavorite: h.seats.some((s) => s.userId === heroUserId && s.isFavorite),
       timeline: {
         buttonFixedPos: h.buttonFixedPos,
         levelSmallBlind: h.levelSmallBlind,
