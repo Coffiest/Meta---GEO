@@ -61,7 +61,7 @@ export const PROBE_TABLE: Record<ProbeCard, ProbeRow> = {
 
 export const PROBE_DEFINITION =
   "プローブベット = フロップでオリジナルのIPがチェックバックしたあと、ターンでOOPから打つベット。" +
-  "リバーも同じ考え方(ターンでチェックバックされたら、リバーで先に打つ)で、同じ表を使う。";
+  "リバーも同じ考え方(ターンでチェックバックされたら、リバーで先に打つ)で、同じレンジを使う。";
 
 export const PROBE_BODY =
   PROBE_DEFINITION +

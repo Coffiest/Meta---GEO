@@ -591,7 +591,7 @@ export function FiltersView({ filter, setFilter }: { filter: HandFilter; setFilt
           {f.label}
         </button>
       ))}
-      <p className="w-full pt-1 text-[11px] text-fg-3">当てはまらない手は表で薄く出す。</p>
+      <p className="w-full pt-1 text-[11px] text-fg-3">当てはまらない手はレンジで薄く出す。</p>
     </div>
   );
 }

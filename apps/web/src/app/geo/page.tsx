@@ -878,7 +878,7 @@ function GeoDatabase({
           <div className="mt-1 flex items-start gap-2.5 rounded-2xl bg-surface shadow-e0 px-4 py-3">
             <Icon name="warning" className="mt-0.5 h-4 w-4 shrink-0 text-fg-2" />
             <p className="text-[12px] leading-snug text-fg-2">
-              このノードはサンプル数が少なめです（n={node.sampleSize.toLocaleString()}）。レンジ表として不十分なため、参考程度にご覧ください。
+              このノードはサンプル数が少なめです（n={node.sampleSize.toLocaleString()}）。レンジとして不十分なため、参考程度にご覧ください。
             </p>
           </div>
         )}

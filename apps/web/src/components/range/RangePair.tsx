@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState, type CSSProperties } from "react";
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { HAND_NAMES, rangeShares, type RangeView } from "@/lib/rangeView";
 
@@ -16,7 +16,8 @@ export function RangePair({
   mineName = "あなた",
   reserve = 340,
   minCell = 15,
-  emptyText = "この場面の、相手の表はまだ無い。",
+  fill = false,
+  emptyText = "この場面の、相手のレンジはまだ無い。",
 }: {
   mine: RangeView;
   /** 先頭が最初に見せる相手。2人以上なら切り替えられる。 */
@@ -26,13 +27,35 @@ export function RangePair({
   mineName?: string;
   reserve?: number;
   minCell?: number;
+  /** 親の箱の高さに、2つのレンジがちょうど収まるマスの高さにする(スクロールさせない画面で使う)。親は高さの決まった箱にする。 */
+  fill?: boolean;
   emptyText?: string;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const sel = picked ?? hand ?? null;
-  const style = { "--cell": `clamp(${minCell}px, calc((100dvh - ${reserve}px) / 26 - 2px), 27px)`, "--gap": minCell < 12 ? "1px" : "2px" } as CSSProperties;
+  const box = useRef<HTMLDivElement>(null);
+  const [cell, setCell] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const parent = el?.parentElement;
+    if (!fill || !el || !parent) return;
+    const fit = () => {
+      // マス以外(見出し・凡例・切り替え)の高さは変わらないので、余った分を行の数で割って足せばちょうど収まる。
+      const grids = [...el.querySelectorAll<HTMLElement>("[data-range-grid]")];
+      const rows = grids.length * 13;
+      const now = grids[0]?.querySelector("button")?.getBoundingClientRect().height;
+      if (!rows || !now) return;
+      setCell(Math.max(9, Math.min(30, Math.floor((now + (parent.clientHeight - el.getBoundingClientRect().height) / rows) * 10) / 10)));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(parent);
+    ro.observe(el); // 相手を切り替えると凡例の行数が変わる
+    return () => ro.disconnect();
+  }, [fill, mine, opponents]);
+  const style = { "--cell": cell !== null ? `${cell}px` : `clamp(${minCell}px, calc((100dvh - ${reserve}px) / 26 - 2px), 27px)`, "--gap": fill || minCell < 12 ? "1px" : "2px" } as CSSProperties;
   return (
-    <div style={style} className={minCell < 12 ? "space-y-1.5" : "space-y-2.5"}>
+    <div ref={box} style={style} className={minCell < 12 ? "space-y-1.5" : "space-y-2.5"}>
       <RangeBlock name={mineName} view={mine} sel={sel} onPick={setPicked} />
       <OpponentRange views={opponents} sel={sel} onPick={setPicked} emptyText={emptyText} />
     </div>
@@ -44,7 +67,7 @@ export function OpponentRange({
   views,
   sel,
   onPick,
-  emptyText = "この場面の、相手の表はまだ無い。",
+  emptyText = "この場面の、相手のレンジはまだ無い。",
 }: {
   /** undefined は読み込み中。 */
   views: RangeView[] | undefined;
@@ -98,7 +121,7 @@ function RangeBlock({ name, view, sel, onPick }: { name: string; view: RangeView
 
 const RangeGrid = memo(function RangeGrid({ view, sel, onPick }: { view: RangeView; sel: number | null; onPick: (h: number) => void }) {
   return (
-    <div className="grid gap-x-[2px] gap-y-[var(--gap,2px)]" style={{ gridTemplateColumns: "repeat(13, minmax(0, 1fr))" }}>
+    <div data-range-grid className="grid gap-x-[2px] gap-y-[var(--gap,2px)]" style={{ gridTemplateColumns: "repeat(13, minmax(0, 1fr))" }}>
       {view.cells.map((segs, h) => (
         <button
           key={h}

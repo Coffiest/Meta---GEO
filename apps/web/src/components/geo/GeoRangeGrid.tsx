@@ -57,7 +57,7 @@ export function GeoRangeGrid({
       </div>
       <div className="mt-3 rounded-xl bg-ink p-3">
         {!cell ? (
-          <p className="text-[12px] text-fg-3">表の手を押すと、行動ごとの割合と件数が出る。</p>
+          <p className="text-[12px] text-fg-3">レンジの手を押すと、行動ごとの割合と件数が出る。</p>
         ) : (
           <>
             <p className="mb-1.5 text-[14px] font-black text-white">
