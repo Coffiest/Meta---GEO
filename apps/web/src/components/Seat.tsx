@@ -187,6 +187,8 @@ export interface SeatViewProps {
   onStackTap?: () => void;
   /** 席ピルの左外に積む補助操作(タイムバンク・離席)。自席にだけ渡す。 */
   aside?: ReactNode;
+  /** 名札の右外に置く操作(お気に入りの星)。自席にだけ渡す。チャットのボタンがあるときはその上に積む。 */
+  star?: ReactNode;
   /** ショーダウンで手を見せずに捨てた(マックした)。手札の上に「Muck」を出す。 */
   mucked?: boolean;
   /** トーナメントから飛んだ(スタックが0になった)。席ピルの上に「PLAYER OUT」を貼る。誰の席でも同じ条件・同じ見た目。 */
@@ -232,6 +234,7 @@ export function Seat({
   displayMode = "bb",
   onStackTap,
   aside = null,
+  star = null,
   mucked = false,
   out = false,
   equity = null,
@@ -494,15 +497,20 @@ export function Seat({
         )}
 
         {/* 自分の席: カード右側の丸いチャット入力ボタン。 */}
-        {onChatClick && (
+        {(onChatClick || star) && (
+          <div data-table-obstacle className="absolute left-full top-1/2 z-40 ml-1.5 flex -translate-y-1/2 flex-col items-center gap-1.5">
+          {star}
+          {onChatClick && (
           <button
             type="button"
             onClick={onChatClick}
             aria-label={t("seat.chat")}
-            className="glass-btn absolute left-full top-1/2 z-40 ml-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full glass-panel text-n-10 transition-transform pressable"
+            className="glass-btn flex h-7 w-7 items-center justify-center rounded-full glass-panel text-n-10 transition-transform pressable"
           >
             <Icon name="chat" className="h-3.5 w-3.5" />
           </button>
+          )}
+          </div>
         )}
         {!isEmpty && (
           <>

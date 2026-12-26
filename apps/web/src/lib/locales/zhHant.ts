@@ -320,6 +320,7 @@ export const zhHant: Record<string, string> = {
   "lobby.needLoginHistory": "需要登入才能記錄手牌紀錄。",
   "lobby.historyView.hands": "Hand",
   "lobby.historyView.tourneys": "Tournament",
+  "lobby.historyView.drills": "特訓",
   "lobby.needLoginTourneys": "需要登入才能記錄錦標賽紀錄。",
   "lobby.chartNeedMore": "還需要多一些錦標賽場數才能顯示圖表。",
   "lobby.seats": "{n}人桌",

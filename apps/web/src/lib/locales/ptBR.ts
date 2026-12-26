@@ -320,6 +320,7 @@ export const ptBR: Record<string, string> = {
   "lobby.needLoginHistory": "Entre para registrar seu histórico de mãos.",
   "lobby.historyView.hands": "Hand",
   "lobby.historyView.tourneys": "Tournament",
+  "lobby.historyView.drills": "特訓",
   "lobby.needLoginTourneys": "Entre para registrar seu histórico de torneios.",
   "lobby.chartNeedMore": "Faltam mais alguns torneios para exibir o gráfico.",
   "lobby.seats": "{n} jogadores",

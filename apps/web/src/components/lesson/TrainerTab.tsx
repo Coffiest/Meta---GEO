@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { TRAINER_POSITIONS, TRAINER_STACKS, type TrainerPosition, type TrainerStack } from "@/lib/trainer";
 import { TrainerPlayer } from "./TrainerPlayer";
-import { loadTrainerSession } from "./trainerSession";
+import { loadTrainerSession, type TrainerSession } from "./trainerSession";
 
 /**
  * 特訓(プリフロップの練習モード)。レッスンタブの中の「特訓」。
@@ -38,7 +38,7 @@ export const DEFAULT_TRAINER_SETTINGS: TrainerSettings = {
 
 const KEY = "pokerart.trainer.settings.v1";
 
-function loadSettings(): TrainerSettings {
+export function loadTrainerSettings(): TrainerSettings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...DEFAULT_TRAINER_SETTINGS, ...(JSON.parse(raw) as Partial<TrainerSettings>) };
@@ -120,16 +120,18 @@ function Chips<T extends string | number>({
   );
 }
 
-export function TrainerTab() {
+export function TrainerTab({ accessToken }: { accessToken: string | undefined }) {
   const [s, setS] = useState<TrainerSettings>(DEFAULT_TRAINER_SETTINGS);
   const [playing, setPlaying] = useState(false);
+  const [resume, setResume] = useState<TrainerSession | null>(null);
   useEffect(() => {
     // 途中の特訓が残っていれば、その設定で続きから。
     const saved = loadTrainerSession();
     if (saved) {
       setS(saved.settings);
+      setResume(saved);
       setPlaying(true);
-    } else setS(loadSettings());
+    } else setS(loadTrainerSettings());
   }, []);
   const update = (p: Partial<TrainerSettings>) => {
     const next = { ...s, ...p };
@@ -242,7 +244,17 @@ export function TrainerTab() {
         <Chips label="自分のポジション" all={TRAINER_POSITIONS} value={s.positions} onChange={(v) => update({ positions: v })} fmt={(v) => v} />
       </div>
 
-      {playing && <TrainerPlayer settings={s} onClose={() => setPlaying(false)} />}
+      {playing && (
+        <TrainerPlayer
+          settings={s}
+          accessToken={accessToken}
+          saved={resume}
+          onClose={() => {
+            setPlaying(false);
+            setResume(null);
+          }}
+        />
+      )}
     </div>
   );
 }

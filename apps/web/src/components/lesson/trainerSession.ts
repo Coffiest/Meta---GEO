@@ -1,3 +1,4 @@
+import type { DrillSpot } from "@/lib/drills";
 import type { TrainerSettings } from "./TrainerTab";
 
 /**
@@ -11,6 +12,8 @@ export type TrainerSession = {
   n: number;
   scoreSum: number;
   evLoss: number;
+  /** 決まった場面だけを解いているとき、その並び(handsPlayed 番目から続ける)。 */
+  deck?: DrillSpot[] | undefined;
   savedAt: number;
 };
 

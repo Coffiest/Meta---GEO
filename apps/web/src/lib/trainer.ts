@@ -170,6 +170,11 @@ export function dealHand(stack: number, heroPos: TrainerPosition, rand: () => nu
     const j = Math.floor(rand() * (i + 1));
     [d[i], d[j]] = [d[j]!, d[i]!];
   }
+  return dealCards(stack, heroPos, d);
+}
+
+/** 決まった札(UTG から順に2枚ずつ)で始める。お気に入りの場面を作り直すのにも使う。 */
+export function dealCards(stack: number, heroPos: TrainerPosition, d: readonly string[]): TrainerHand {
   const ante = 0.125;
   const seats: TrainerSeatState[] = TRAINER_POSITIONS.map((pos, i) => {
     const blind = pos === "SB" ? 0.5 : pos === "BB" ? 1 : 0;
