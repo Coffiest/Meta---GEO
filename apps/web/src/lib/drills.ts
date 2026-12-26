@@ -36,10 +36,29 @@ export function spotStory(spot: DrillSpot): string {
   return out.length ? out.join(" → ") : "まだ誰も参加していない";
 }
 
-// ---------- お気に入りの一覧(アプリ全体で1つ) ----------
+/** ランダムな順に n 問ぶん並べる。全部を一巡するまで同じ場面は出さず、周のつなぎ目でも続けて出さない。 */
+export function lapOrder(list: readonly DrillSpot[], n: number, avoidFirst?: string): DrillSpot[] {
+  const out: DrillSpot[] = [];
+  while (list.length > 0 && out.length < n) {
+    const lap = [...list];
+    for (let i = lap.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [lap[i], lap[j]] = [lap[j]!, lap[i]!];
+    }
+    if (lap.length > 1 && lap[0]!.key === (out[out.length - 1]?.key ?? avoidFirst)) lap.push(lap.shift()!);
+    out.push(...lap);
+  }
+  return out.slice(0, n);
+}
 
-type State = { token: string | null; favorites: DrillSpot[] | null; failed: boolean };
-const EMPTY: State = { token: null, favorites: null, failed: false };
+// ---------- お気に入りとミスの一覧(アプリ全体で1つ) ----------
+
+export type DrillMiss = DrillSpot & { streak: number };
+/** ミスした場面を、続けてこの回数正解したら外す(サーバーの DRILL_CLEAR_STREAK と同じ)。 */
+const CLEAR_STREAK = 2;
+
+type State = { token: string | null; favorites: DrillSpot[] | null; misses: DrillMiss[] | null; failed: boolean };
+const EMPTY: State = { token: null, favorites: null, misses: null, failed: false };
 let state = EMPTY;
 const listeners = new Set<() => void>();
 const set = (next: Partial<State>) => {
@@ -52,14 +71,15 @@ const subscribe = (f: () => void) => {
 };
 
 async function load(token: string): Promise<void> {
-  set({ token, failed: false, ...(state.token === token ? {} : { favorites: null }) });
+  set({ token, failed: false, ...(state.token === token ? {} : { favorites: null, misses: null }) });
   const res = await fetch(`${SERVER_URL}/api/lessons/drills`, { headers: { authorization: `Bearer ${token}` } }).catch(() => null);
   if (state.token !== token) return;
   if (!res?.ok) return set({ failed: true });
-  set({ favorites: ((await res.json()) as { favorites: DrillSpot[] }).favorites });
+  const got = (await res.json()) as { favorites: DrillSpot[]; misses?: DrillMiss[] };
+  set({ favorites: got.favorites, misses: got.misses ?? [] });
 }
 
-export function useDrillFavorites(accessToken: string | undefined): { favorites: DrillSpot[] | null; failed: boolean } {
+export function useDrills(accessToken: string | undefined): Omit<State, "token"> {
   useEffect(() => {
     if (accessToken) void load(accessToken);
   }, [accessToken]);
@@ -68,6 +88,26 @@ export function useDrillFavorites(accessToken: string | undefined): { favorites:
 }
 
 export type FavoriteResult = "saved" | "removed" | "full" | "login" | "error";
+
+function post(accessToken: string, path: string, body: unknown): Promise<Response | null> {
+  return fetch(`${SERVER_URL}/api/lessons/drills/${path}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => null);
+}
+
+/** 答えの結果を残す。ミスから外れた(続けて2回正解した)なら true。 */
+export function recordDrillResult(accessToken: string | undefined, spot: DrillSpot, correct: boolean): boolean {
+  const before = state.misses?.find((m) => m.key === spot.key);
+  if (!accessToken || (correct && !before)) return false;
+  const streak = correct ? before!.streak + 1 : 0;
+  const cleared = streak >= CLEAR_STREAK;
+  const rest = (state.misses ?? []).filter((m) => m.key !== spot.key);
+  if (state.misses) set({ misses: cleared ? rest : [{ ...spot, streak }, ...rest].slice(0, 100) });
+  void post(accessToken, "result", { ...spot, correct });
+  return cleared;
+}
 
 /** 入っていなければ入れ、入っていれば外す。先に画面を変え、失敗したら戻す。 */
 export async function toggleDrillFavorite(accessToken: string | undefined, spot: DrillSpot): Promise<FavoriteResult> {
@@ -80,11 +120,7 @@ export async function toggleDrillFavorite(accessToken: string | undefined, spot:
     set({ favorites: want ? [spot, ...rest] : rest });
   };
   apply(on);
-  const res = await fetch(`${SERVER_URL}/api/lessons/drills/favorite`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ ...spot, on }),
-  }).catch(() => null);
+  const res = await post(accessToken, "favorite", { ...spot, on });
   if (res?.ok) return on ? "saved" : "removed";
   if (on) apply(false);
   else set({ favorites: before });

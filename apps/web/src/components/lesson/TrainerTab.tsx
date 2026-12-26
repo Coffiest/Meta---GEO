@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { useDrills, type DrillSpot } from "@/lib/drills";
 import { TRAINER_POSITIONS, TRAINER_STACKS, type TrainerPosition, type TrainerStack } from "@/lib/trainer";
 import { TrainerPlayer } from "./TrainerPlayer";
 import { loadTrainerSession, type TrainerSession } from "./trainerSession";
@@ -11,7 +12,8 @@ import { loadTrainerSession, type TrainerSession } from "./trainerSession";
  * 8人卓・トーナメント・アンティあり。ソルバーの解と比べて採点し、得点と期待値の損を出す。
  */
 export type TrainerSettings = {
-  mode: "street";
+  /** normal=ランダムに配る / miss=過去にミスした場面だけ / favorite=お気に入りの場面だけ。 */
+  mode: "normal" | "miss" | "favorite";
   /** 際どい問題。ONだと、最良の行動と次点の行動の期待値が近い(判断の難しい)手だけを配る。 */
   closeOnly: boolean;
   /** 相手の行動の選び方。frequency=解の頻度どおり / top=いちばん多い行動。 */
@@ -25,7 +27,7 @@ export type TrainerSettings = {
 };
 
 export const DEFAULT_TRAINER_SETTINGS: TrainerSettings = {
-  mode: "street",
+  mode: "normal",
   closeOnly: false,
   villain: "frequency",
   pause: "mistake",
@@ -36,12 +38,21 @@ export const DEFAULT_TRAINER_SETTINGS: TrainerSettings = {
   positions: [...TRAINER_POSITIONS],
 };
 
+const MODES = [
+  { v: "normal", label: "通常" },
+  { v: "miss", label: "過去にミスしたハンド" },
+  { v: "favorite", label: "お気に入りしたハンド" },
+] as const;
+
 const KEY = "pokerart.trainer.settings.v1";
 
 export function loadTrainerSettings(): TrainerSettings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULT_TRAINER_SETTINGS, ...(JSON.parse(raw) as Partial<TrainerSettings>) };
+    if (raw) {
+      const s = { ...DEFAULT_TRAINER_SETTINGS, ...(JSON.parse(raw) as Partial<TrainerSettings>) };
+      return MODES.some((m) => m.v === s.mode) ? s : { ...s, mode: "normal" }; // 以前の「ストリート」
+    }
   } catch {
     // 読めなければ既定値
   }
@@ -123,6 +134,12 @@ function Chips<T extends string | number>({
 export function TrainerTab({ accessToken }: { accessToken: string | undefined }) {
   const [s, setS] = useState<TrainerSettings>(DEFAULT_TRAINER_SETTINGS);
   const [playing, setPlaying] = useState(false);
+  const [deck, setDeck] = useState<DrillSpot[] | undefined>(undefined);
+  const { favorites, misses } = useDrills(accessToken);
+  const normal = s.mode === "normal";
+  const listOf = (m: TrainerSettings["mode"]) => (m === "miss" ? misses : m === "favorite" ? favorites : null);
+  const count = listOf(s.mode)?.length ?? 0;
+  const ready = normal || count > 0;
   const [resume, setResume] = useState<TrainerSession | null>(null);
   useEffect(() => {
     // 途中の特訓が残っていれば、その設定で続きから。
@@ -148,11 +165,17 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
       {/* はじめるボタンは一番上(スクロールせずに押せるように。オーナー指示)。 */}
       <button
         type="button"
-        onClick={() => setPlaying(true)}
-        className="glass-btn pressable-lg mb-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-[16px] font-black text-on-accent shadow-glow"
+        disabled={!ready}
+        onClick={() => {
+          setDeck(listOf(s.mode) ?? undefined);
+          setPlaying(true);
+        }}
+        className={`glass-btn pressable-lg mb-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-black ${
+          ready ? "bg-accent text-on-accent shadow-glow" : "bg-white/[0.05] text-fg-3"
+        }`}
       >
         <Icon name="play" className="h-5 w-5" />
-        特訓をはじめる
+        {ready ? "特訓をはじめる" : !accessToken ? "ログインすると使える" : listOf(s.mode) === null ? "読み込み中…" : "まだありません"}
       </button>
 
       <div className="glass-panel mb-4 rounded-3xl px-4 py-3.5">
@@ -163,7 +186,36 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
       </div>
 
       <div className="mb-4 overflow-hidden rounded-2xl bg-surface shadow-e1 [&>*+*]:border-t [&>*+*]:border-white/[0.07]">
-        <Segment label="ゲームモード" value={s.mode} options={[{ v: "street", label: "ストリート" }]} onChange={(v) => update({ mode: v })} />
+        <div role="radiogroup" aria-label="ゲームモード" className="px-3 py-2.5">
+          <span className="text-[13px] font-bold text-fg-2">ゲームモード</span>
+          <div className="mt-2 grid gap-1 rounded-xl bg-white/[0.05] p-0.5">
+            {MODES.map((m) => {
+              const on = s.mode === m.v;
+              const list = listOf(m.v);
+              return (
+                <button
+                  key={m.v}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => update({ mode: m.v })}
+                  className={`pressable flex h-11 items-center justify-between rounded-[10px] px-3 text-left text-[13px] font-bold ${on ? "bg-fg text-ink" : "text-fg-2"}`}
+                >
+                  {m.label}
+                  {list && <span className="tabular-nums">{list.length}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {!normal && (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-fg-3">
+              {s.mode === "miss"
+                ? "緩手・悪手・大悪手になった場面だけを、ランダムに出す。続けて2回正解すると外れる。"
+                : "星を付けた場面だけを、ランダムに出す。"}
+            </p>
+          )}
+        </div>
+        {normal && (
         <div className="px-3 py-2.5">
           <div className="flex items-center justify-between gap-3">
             <span className="shrink-0 text-[13px] font-bold text-fg-2">際どい問題</span>
@@ -189,7 +241,8 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
             最良と次点の行動の期待値が近い、判断の難しい手だけを配る。
           </p>
         </div>
-        <Segment
+        )}
+        {normal && <Segment
           label="相手の行動"
           value={s.villain}
           options={[
@@ -197,7 +250,7 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
             { v: "top", label: "最多の行動" },
           ]}
           onChange={(v) => update({ villain: v })}
-        />
+        />}
         <Segment
           label="一時停止"
           value={s.pause}
@@ -240,8 +293,8 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
             className="w-24 rounded-xl bg-white/[0.05] px-3 py-1.5 text-right text-[14px] font-bold tabular-nums text-fg outline-none"
           />
         </div>
-        <Chips label="スタック(bb)" all={TRAINER_STACKS} value={s.stacks} onChange={(v) => update({ stacks: v })} fmt={(v) => `${v}`} />
-        <Chips label="自分のポジション" all={TRAINER_POSITIONS} value={s.positions} onChange={(v) => update({ positions: v })} fmt={(v) => v} />
+        {normal && <Chips label="スタック(bb)" all={TRAINER_STACKS} value={s.stacks} onChange={(v) => update({ stacks: v })} fmt={(v) => `${v}`} />}
+        {normal && <Chips label="自分のポジション" all={TRAINER_POSITIONS} value={s.positions} onChange={(v) => update({ positions: v })} fmt={(v) => v} />}
       </div>
 
       {playing && (
@@ -249,6 +302,7 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
           settings={s}
           accessToken={accessToken}
           saved={resume}
+          deck={deck}
           onClose={() => {
             setPlaying(false);
             setResume(null);
