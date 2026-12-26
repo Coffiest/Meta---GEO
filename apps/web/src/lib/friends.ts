@@ -18,6 +18,8 @@ export interface FriendPerson {
 }
 export interface Friend extends FriendPerson {
   playing: boolean;
+  /** 特訓・解き直しの途中。 */
+  training?: boolean;
   /** 「プレイを見る」を押せるなら "OK"。押せないときは理由。 */
   watch?: "OK" | "NOT_PLAYING" | "SAME_GAME" | "OFF";
   unread: number;
@@ -67,6 +69,7 @@ function connect(): void {
   socket = io(SERVER_URL, { auth: (cb) => cb({ accessToken: token }), transports: ["websocket", "polling"], reconnectionDelayMax: 15_000 });
   socket.on("connect", () => {
     socket?.emit("friendsHello");
+    if (drilling > 0) socket?.emit("drillStart");
     void reloadFriends();
   });
   socket.on("friendsChanged", () => void reloadFriends());
@@ -186,6 +189,31 @@ export async function setAllowWatch(allowWatch: boolean): Promise<void> {
   await api("/settings", { allowWatch }).catch(() => undefined);
   await reloadFriends();
 }
+
+/** 特訓の画面が開いている数。つなぎ直したときに、特訓中だと伝え直す。 */
+let drilling = 0;
+/**
+ * 特訓・解き直しの画面を、見ているフレンドへ映す(オーナー確定 2026-12-26)。
+ * だれも見ていない間は何も送らない。view は参照が変わったときだけ送るので、呼ぶ側で useMemo する。
+ */
+export function useDrillBroadcast(accessToken: string | undefined, view: unknown): string[] {
+  const watchers = useFriends(accessToken)?.watchers ?? NOBODY;
+  useEffect(() => {
+    if (!accessToken) return;
+    drilling += 1;
+    socket?.emit("drillStart");
+    return () => {
+      drilling -= 1;
+      if (drilling === 0) socket?.emit("drillEnd");
+    };
+  }, [accessToken]);
+  // 見る人が増えたときも(watchers が変わるので)送り直す。
+  useEffect(() => {
+    if (watchers.length > 0 && view) socket?.emit("drillView", view);
+  }, [watchers, view]);
+  return watchers;
+}
+const NOBODY: string[] = [];
 
 /** 新しい会話を上に。まだ話していないフレンドも、下に並べて選べるようにする。 */
 export function sortChats(d: FriendsData | null): Friend[] {

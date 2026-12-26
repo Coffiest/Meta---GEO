@@ -22,6 +22,7 @@ const ROWS: Record<string, [string, string, string, string, string, string, stri
   "friends.decline": ["断る", "Decline", "거절", "拒绝", "拒絕", "Recusar", "Rechazar"],
   "friends.cancel": ["取り消す", "Cancel", "취소", "撤回", "收回", "Cancelar", "Cancelar"],
   "friends.back": ["戻る", "Back", "뒤로", "返回", "返回", "Voltar", "Atrás"],
+  "friends.training": ["特訓中", "Training", "특훈 중", "特训中", "特訓中", "Treinando", "Entrenando"],
   "friends.playing": ["プレイ中", "Playing", "플레이 중", "对局中", "對局中", "Jogando", "Jugando"],
   "friends.online": ["オンライン", "Online", "온라인", "在线", "線上", "Online", "En línea"],
   "friends.offline": ["オフライン", "Offline", "오프라인", "离线", "離線", "Offline", "Desconectado"],

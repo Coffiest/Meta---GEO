@@ -14,6 +14,7 @@ import { PokerTable } from "@/components/PokerTable";
 import { ActionBar } from "@/components/ActionBar";
 import { useAuth } from "@/lib/useAuth";
 import { useProfile, saveProfile } from "@/lib/profile";
+import { DrillWatchScreen } from "@/components/friends/DrillWatchScreen";
 import { FriendWatchBar } from "@/components/friends/FriendWatchBar";
 import { takePendingWatch, useFriends, useWatchOpener, type WatchTarget } from "@/lib/friends";
 import { capturePendingReferralCode, redeemReferral, takePendingReferralCode } from "@/lib/referral";
@@ -414,6 +415,7 @@ function GameScreen({
     reentryWaitEndsAt,
     declineReEntry,
     watchEnded,
+    drillView,
   } = usePokerSocket({ displayName, avatarKey, gameKey, accessToken, unlockCode, privateIntent, watchUserId: watchTarget?.userId });
   const friends = useFriends(accessToken);
   const watchers = watchTarget ? [] : friends?.watchers ?? [];
@@ -1220,6 +1222,10 @@ function GameScreen({
       )}
       {isPrivate && !privateRoom && !privateClosed && joinError && (
         <PrivateClosedNotice reason="DISBANDED" message={joinError} onHome={onExit} />
+      )}
+
+      {watchTarget && drillView && !watchEnded && (
+        <DrillWatchScreen view={drillView} name={watchTarget.displayName} accessToken={accessToken} onStop={onExit} />
       )}
 
       <AnimatePresence>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import type { PlayerAction, PublicHandState } from "@meta-geo/engine";
+import type { DrillView } from "./drillView";
 import {
   rememberRoomCode,
   type PrivateAck,
@@ -221,6 +222,8 @@ export interface SocketDiag {
 export interface PokerSocketState {
   /** 「プレイを見る」が終わった理由(サーバーの WatchEndReason)。 */
   watchEnded: string | null;
+  /** 見ているフレンドが特訓中のとき、その画面の状態。 */
+  drillView: DrillView | null;
   connected: boolean;
   spectating: boolean;
   state: PublicHandState | null;
@@ -369,6 +372,7 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
     spectatorCards: null,
     reentryWaitEndsAt: null,
     watchEnded: null,
+    drillView: null,
   });
 
   // ショウダウン後フリーズの監視タイマー。handEndedから一定時間ハンドが進まなければ
@@ -617,6 +621,10 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
           ? { state: null, tournamentOver: null, lastHandEnded: null, yourCards: [], lastHandDeltaBySeat: null, turnTimer: null, players: {} }
           : {}),
       }));
+    });
+    socket.on("drillView", (view: DrillView) => {
+      clearResyncFallback();
+      setData((d) => ({ ...d, drillView: view, watchEnded: null }));
     });
     socket.on("watchEnded", (payload: { reason?: string }) => setData((d) => ({ ...d, watchEnded: payload?.reason ?? "ENDED" })));
     socket.on("spectating", (payload: { canSeeCards?: boolean }) =>

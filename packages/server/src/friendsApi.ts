@@ -18,6 +18,7 @@ import {
 } from "@meta-geo/db";
 import { authAvailable, verifyAccessToken } from "./auth.js";
 import { activeGames } from "./activeGames.js";
+import { drillSessionOf, handleDrillConnection } from "./drillWatch.js";
 import { friendWatch } from "./friendWatch.js";
 import { RateLimiter } from "./rateLimiter.js";
 import { readJsonBodyLimited } from "./httpBody.js";
@@ -71,11 +72,20 @@ async function announcePlay(userId: string): Promise<void> {
 
 /** アプリを開いている間だけつなぐソケット。本人を確かめて、その人宛ての部屋に入れる。 */
 export function handleFriendsConnection(socket: Socket, resolve: (s: Socket) => Promise<{ userId: string } | null>): void {
+  let who: Promise<string | null> = Promise.resolve(null);
   socket.on("friendsHello", () => {
-    resolve(socket)
-      .then((user) => user && socket.join(userRoom(user.userId)))
-      .catch((err) => console.error("[friends] hello failed:", err));
+    who = resolve(socket)
+      .then(async (user) => {
+        if (!user) return null;
+        await socket.join(userRoom(user.userId));
+        return user.userId;
+      })
+      .catch((err) => {
+        console.error("[friends] hello failed:", err);
+        return null;
+      });
   });
+  handleDrillConnection(socket, () => who);
 }
 
 function notify(userId: string, event: string, payload: unknown): void {
@@ -152,6 +162,7 @@ export async function handleFriendsApiRequest(req: IncomingMessage, res: ServerR
       friends: o.friends.map((f) => ({
         ...personPayload(f),
         playing: activeGames.getActive(f.userId) !== null,
+        training: f.allowWatch && drillSessionOf(f.userId) !== null,
         // 「プレイを見る」を押せるか。押せないなら理由。
         watch: f.allowWatch ? friendWatch.check(me.id, f.userId) ?? "OK" : "OFF",
         unread: f.unread,

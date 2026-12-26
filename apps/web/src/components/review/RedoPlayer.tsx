@@ -6,6 +6,7 @@ import { AnimatePresence } from "framer-motion";
 import type { PlayerAction, PublicHandState } from "@meta-geo/engine";
 import { ActionBar } from "@/components/ActionBar";
 import { DrillDm } from "@/components/friends/DrillDm";
+import { JudgeButtons, WatcherNote } from "@/components/friends/DrillWatch";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { Icon } from "@/components/Icon";
 import { PokerTable } from "@/components/PokerTable";
@@ -18,6 +19,7 @@ import { Loader } from "@/components/ui/Loader";
 import { Sheet } from "@/components/ui/Modal";
 import { actionLabel, decisionInfo } from "@/lib/actionNotation";
 import { CLASSIFICATION_META, type Classification } from "@/lib/classification";
+import { useDrillBroadcast } from "@/lib/friends";
 import { handLabel } from "@/lib/handCategory";
 import { onHandFavorite, saveHandFavorite } from "@/lib/handFavorites";
 import { answerRedo, fetchRedoHand, type RedoHand, type RedoMode, type RedoResult } from "@/lib/redo";
@@ -29,6 +31,24 @@ import type { SeatAction } from "@/lib/socket";
  * 本物のハンドを最初から自動で進め、出題する判断で止まる。本番と同じアクションバーで答えると判定が出て、
  * 実際に打った流れで次の判断まで進む。最後の判断が済んだら次のハンドへ。全部を1周したら終わり。
  */
+/** 画面に出すもの全部。フレンドが見るときは、これをそのまま送って同じ画面を描く。 */
+export interface RedoView {
+  mode: RedoMode;
+  /** 出題中のハンド(実際の判断は、評価の名前だけ)。 */
+  got: RedoShown | null;
+  at: number;
+  judged: RedoResult | null;
+  index: number;
+  hands: number;
+  tally: { asked: number; correct: number };
+  failed: boolean;
+}
+interface RedoShown {
+  hand: Pick<RedoHand["hand"], "handId" | "handNumber" | "heroUserId" | "timeline">;
+  targets: number[];
+  grades: Record<number, Classification | null>;
+}
+
 type ActionStep = Extract<ReplayStep, { type: "action" }>;
 interface Frame {
   state: PublicHandState;
@@ -41,13 +61,13 @@ interface Frame {
 const STEP_MS = 620;
 
 /** 再生のコマ。ストリートが変わるときと出題する所では、行動の前の盤面を1コマはさむ。 */
-function framesOf(got: RedoHand): Frame[] {
+function framesOf(got: RedoShown): Frame[] {
   const out: Frame[] = [];
   const targets = new Set(got.targets);
   let left = targets.size;
   let street = "preflop";
   let acts: Record<number, SeatAction> = {};
-  for (const s of buildTournamentReplay([got.hand], got.hand.heroUserId).steps) {
+  for (const s of buildTournamentReplay([{ ...got.hand, decisions: [] }], got.hand.heroUserId).steps) {
     if (s.type === "handStart") {
       out.push({ state: s.snapshot, acts, ask: null });
       continue;
@@ -97,7 +117,6 @@ export function RedoPlayer({
   /** DM を開いている間は止める。 */
   const [held, setHeld] = useState(false);
   const handId = order[index];
-  const finished = index >= order.length;
 
   const load = useCallback(async () => {
     if (!handId) return;
@@ -114,7 +133,16 @@ export function RedoPlayer({
     void load();
   }, [load]);
 
-  const frames = useMemo(() => (got ? framesOf(got) : []), [got]);
+  const shown = useMemo<RedoShown | null>(
+    () =>
+      got && {
+        hand: { handId: got.hand.handId, handNumber: got.hand.handNumber, heroUserId: got.hand.heroUserId, timeline: got.hand.timeline },
+        targets: got.targets,
+        grades: Object.fromEntries(got.hand.decisions.map((d) => [d.sequenceNumber, d.classification as Classification | null])),
+      },
+    [got],
+  );
+  const frames = useMemo(() => (shown ? framesOf(shown) : []), [shown]);
   const frame = frames[at] ?? null;
   const ask = frame?.ask ?? null;
 
@@ -157,6 +185,52 @@ export function RedoPlayer({
     setJudged(null);
   };
 
+  const view = useMemo<RedoView>(
+    () => ({ mode, got: shown, at, judged, index, hands: order.length, tally, failed }),
+    [mode, shown, at, judged, index, order.length, tally, failed],
+  );
+  const watchers = useDrillBroadcast(accessToken, useMemo(() => ({ kind: "redo", ...view }), [view]));
+
+  return (
+    <RedoScreen
+      v={view}
+      onClose={onClose}
+      play={{ answer: (a) => void answer(a), next, retry, star, skip: () => setAt(frames.findIndex((f, i) => i > at && f.ask)), reload: got ? () => setFailed(false) : () => void load() }}
+      note={<WatcherNote names={watchers} />}
+      dm={<DrillDm accessToken={accessToken} onOpenChange={setHeld} />}
+    />
+  );
+}
+
+/** 解き直しの画面。play が null のときは、フレンドの画面を見ているだけ(押せない)。 */
+export function RedoScreen({
+  v,
+  name = "あなた",
+  onClose,
+  play,
+  note,
+  dm,
+}: {
+  v: RedoView;
+  /** 打っている人の呼び名。 */
+  name?: string;
+  onClose: () => void;
+  play: {
+    answer: (a: PlayerAction) => void;
+    next: () => void;
+    retry: () => void;
+    skip: () => void;
+    reload: () => void;
+    star: (props: { align?: "center" | "end"; size?: number }) => ReactNode;
+  } | null;
+  note: ReactNode;
+  dm: ReactNode;
+}) {
+  const { mode, got, at, judged, index, hands, tally, failed } = v;
+  const finished = index >= hands;
+  const frames = useMemo(() => (got ? framesOf(got) : []), [got]);
+  const frame = frames[at] ?? null;
+  const ask = frame?.ask ?? null;
   const t = got?.hand.timeline;
   const hero = t?.seats.find((s) => s.userId === got!.hand.heroUserId);
   const state = frame?.state;
@@ -178,13 +252,14 @@ export function RedoPlayer({
           正解 <b className="text-fg">{tally.correct}</b>/{tally.asked}
         </p>
         <p className="shrink-0 rounded-full bg-white/[0.08] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-fg-2">
-          {Math.min(index + 1, order.length)}/{order.length}ハンド
+          {Math.min(index + 1, hands)}/{hands}ハンド
         </p>
       </header>
 
-      <DrillDm accessToken={accessToken} onOpenChange={setHeld} />
+      {dm}
 
       <main className="relative flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-2">
+        {note}
         {t && hero && state ? (
           <PokerTable
             state={{ ...state, actingSeatIndex: ask ? hero.seatIndex : null }}
@@ -197,7 +272,7 @@ export function RedoPlayer({
             lastActionBySeat={frame.acts}
             lastHandDeltaBySeat={null}
             turnTimer={null}
-            heroStar={star({})}
+            heroStar={play?.star({})}
           />
         ) : (
           !finished && !failed && <div className="flex justify-center"><Loader size="md" /></div>
@@ -211,10 +286,10 @@ export function RedoPlayer({
               </p>
               <button
                 type="button"
-                onClick={!failed ? onClose : got ? () => setFailed(false) : () => void load()}
+                onClick={failed && play ? play.reload : onClose}
                 className="glass-btn pressable-lg mt-4 h-12 w-full rounded-2xl bg-accent text-[15px] font-black text-on-accent shadow-glow"
               >
-                {failed ? "もう一度" : "もどる"}
+                {failed && play ? "もう一度" : "もどる"}
               </button>
             </div>
           </div>
@@ -222,7 +297,7 @@ export function RedoPlayer({
       </main>
 
       {/* 下: 本番と同じアクションバー。自動で進む間は、同じ高さのまま「問題まで進む」だけを出す(卓を動かさない)。 */}
-      <div className="shrink-0">
+      <div className={`shrink-0 ${play ? "" : "pointer-events-none"}`}>
         {ask && t && state && mine && !failed ? (
           <ActionBar
             isYourTurn
@@ -236,7 +311,7 @@ export function RedoPlayer({
             canRaise={others.length > 0 && maxTo > state.currentBetToMatch}
             bigBlind={t.levelBigBlind}
             effectiveStackBehind={behind.length ? Math.min(...behind) : mine.stack}
-            onAction={(a) => void answer(a)}
+            onAction={(a) => play?.answer(a)}
             away={false}
             onToggleAway={() => {}}
             checkFoldArmed={false}
@@ -245,10 +320,10 @@ export function RedoPlayer({
         ) : (
           <div className="safe-area-bottom px-3 pb-2 pt-1">
             <div className="mx-auto flex h-[132px] max-w-md items-end px-3 py-2">
-              {frame && !failed && (
+              {play && frame && !failed && (
                 <button
                   type="button"
-                  onClick={() => setAt(frames.findIndex((f, i) => i > at && f.ask))}
+                  onClick={play.skip}
                   className="glass-btn pressable h-[50px] w-full bg-white/[0.12] text-[14px] font-bold text-fg"
                 >
                   問題まで進む
@@ -261,7 +336,7 @@ export function RedoPlayer({
 
       <AnimatePresence>
         {judged && ask && got && (
-          <JudgeSheet key="judge" got={got} ask={ask} result={judged} star={star({ align: "end", size: 34 })} onNext={next} onRetry={retry} />
+          <JudgeSheet key="judge" name={name} got={got} ask={ask} result={judged} star={play?.star({ align: "end", size: 34 })} {...(play ? { play } : { onStop: onClose })} />
         )}
       </AnimatePresence>
     </div>,
@@ -270,19 +345,21 @@ export function RedoPlayer({
 }
 
 function JudgeSheet({
+  name,
   got,
   ask,
   result,
   star,
-  onNext,
-  onRetry,
+  play,
+  onStop,
 }: {
-  got: RedoHand;
+  name: string;
+  got: RedoShown;
   ask: ActionStep;
   result: RedoResult;
   star: ReactNode;
-  onNext: () => void;
-  onRetry: () => void;
+  play?: { next: () => void; retry: () => void };
+  onStop?: () => void;
 }) {
   const { decision: d, correct, cleared } = result;
   const t = got.hand.timeline;
@@ -294,18 +371,18 @@ function JudgeSheet({
     { ...t.actions.find((a) => a.sequenceNumber === ask.sequenceNumber)!, kind: d.actionTaken.kind, toAmount: d.actionTaken.toAmount },
   ];
   const label = (list: typeof t.actions) => actionLabel(list, ask.sequenceNumber, { buttonFixedPos: t.buttonFixedPos, bigBlind: t.levelBigBlind });
-  const original = got.hand.decisions.find((x) => x.sequenceNumber === ask.sequenceNumber)?.classification ?? null;
+  const original = got.grades[ask.sequenceNumber] ?? null;
   const c = d.classification as Classification | null;
   const info = decisionInfo(d.street, d.effStackBb, d.potBb);
   const labelOf = (bucket: string) => reviewBucketLabel(d.street, bucket);
   const range = d.gtowScene ? (
-    <GtowRangeTable fill scene={d.gtowScene} stack={d.gtowStack ?? 70} hand={hand} />
+    <GtowRangeTable fill mineName={name} scene={d.gtowScene} stack={d.gtowStack ?? 70} hand={hand} />
   ) : d.squeezeRange ? (
-    <SqueezeRangeTable fill range={d.squeezeRange} hand={hand} />
+    <SqueezeRangeTable fill mineName={name} range={d.squeezeRange} hand={hand} />
   ) : null;
 
   return (
-    <Sheet size={range ? "large" : "auto"} z="z-[85]" label="判定" onClose={onNext} className={range ? "!bg-ink" : ""}>
+    <Sheet size={range ? "large" : "auto"} z="z-[85]" label="判定" {...(play ? { onClose: play.next } : {})} className={range ? "!bg-ink" : ""}>
       <div className="relative z-10 flex shrink-0 items-center gap-2 px-4 pb-2">
         {/* 解説を出す場面では、すぐ下の解説の見出しに評価の名前が出るので、ここは正解かどうかだけ。 */}
         {c && range && <ClassificationBadge classification={c} size={30} />}
@@ -327,7 +404,7 @@ function JudgeSheet({
         <div className="min-w-0 rounded-xl bg-white/[0.08] px-3 py-1.5">
           <dt className="text-[10px] font-bold text-fg-2">実際に打った手</dt>
           <dd className="flex items-center gap-1.5">
-            {original && <ClassificationBadge classification={original as Classification} size={16} />}
+            {original && <ClassificationBadge classification={original} size={16} />}
             <span className="truncate">{label(t.actions)}</span>
           </dd>
         </div>
@@ -358,14 +435,7 @@ function JudgeSheet({
         </div>
       )}
 
-      <div className="grid shrink-0 grid-cols-2 gap-2 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3">
-        <button type="button" onClick={onRetry} className="glass-btn pressable h-12 bg-white/[0.12] text-[15px] font-bold text-fg">
-          もう一度
-        </button>
-        <button type="button" onClick={onNext} className="glass-btn pressable h-12 bg-accent text-[15px] font-bold text-on-accent">
-          次へ
-        </button>
-      </div>
+      <JudgeButtons {...(play ? { play } : {})} {...(onStop ? { onStop } : {})} />
     </Sheet>
   );
 }

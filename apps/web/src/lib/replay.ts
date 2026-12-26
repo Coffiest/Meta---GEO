@@ -64,7 +64,7 @@ function boardFor(street: string, board: string[]): readonly Card[] {
 }
 
 /** 1ハンドのタイムラインをステップ列へ畳み込む。 */
-function buildHandSteps(hand: TournamentReviewHand, heroUserId: string): ReplayStep[] {
+function buildHandSteps(hand: ReplayHand, heroUserId: string): ReplayStep[] {
   const t = hand.timeline;
   const heroSeatEntry = t.seats.find((s) => s.userId === heroUserId);
   const heroSeat = heroSeatEntry?.seatIndex ?? -1;
@@ -211,7 +211,10 @@ function buildHandSteps(hand: TournamentReviewHand, heroUserId: string): ReplayS
 }
 
 /** トナメ全体のハンド列から通し再生のステップ列とピンを構築する。 */
-export function buildTournamentReplay(hands: TournamentReviewHand[], heroUserId: string): TournamentReplay {
+/** 再生に要る分だけ(解き直しは、評価の無い形で渡す)。 */
+type ReplayHand = Pick<TournamentReviewHand, "handId" | "handNumber" | "timeline" | "decisions">;
+
+export function buildTournamentReplay(hands: ReplayHand[], heroUserId: string): TournamentReplay {
   const steps: ReplayStep[] = [];
   const pins: { stepIndex: number; classification: string }[] = [];
   const handStartIndices: Record<string, number> = {};
