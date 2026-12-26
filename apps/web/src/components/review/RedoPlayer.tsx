@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import type { PlayerAction, PublicHandState } from "@meta-geo/engine";
 import { ActionBar } from "@/components/ActionBar";
+import { DrillDm } from "@/components/friends/DrillDm";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { Icon } from "@/components/Icon";
 import { PokerTable } from "@/components/PokerTable";
@@ -93,6 +94,8 @@ export function RedoPlayer({
   const [judged, setJudged] = useState<RedoResult | null>(null);
   const [tally, setTally] = useState({ asked: 0, correct: 0 });
   const retrying = useRef(false);
+  /** DM を開いている間は止める。 */
+  const [held, setHeld] = useState(false);
   const handId = order[index];
   const finished = index >= order.length;
 
@@ -117,10 +120,10 @@ export function RedoPlayer({
 
   // 出題の所まで、1手ずつ自動で進める。
   useEffect(() => {
-    if (!frame || ask) return;
+    if (!frame || ask || held) return;
     const t = setTimeout(() => setAt((i) => i + 1), STEP_MS);
     return () => clearTimeout(t);
-  }, [frame, ask]);
+  }, [frame, ask, held]);
 
   const [starred, setStarred] = useState(false);
   useEffect(() => setStarred(got?.hand.isFavorite ?? false), [got]);
@@ -166,7 +169,7 @@ export function RedoPlayer({
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="解き直し" className="table-bg fixed inset-0 z-[80] isolate flex flex-col overflow-hidden">
-      <header className="glass-header flex shrink-0 items-center gap-2.5 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+8px)]">
+      <header className="glass-header flex shrink-0 items-center gap-2.5 pb-2 pl-3 pr-[52px] pt-[calc(env(safe-area-inset-top)+8px)]">
         <button type="button" onClick={onClose} aria-label="閉じる" className="glass-btn pressable flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.12] text-fg">
           <Icon name="close" className="h-4 w-4" />
         </button>
@@ -178,6 +181,8 @@ export function RedoPlayer({
           {Math.min(index + 1, order.length)}/{order.length}ハンド
         </p>
       </header>
+
+      <DrillDm accessToken={accessToken} onOpenChange={setHeld} />
 
       <main className="relative flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-2">
         {t && hero && state ? (

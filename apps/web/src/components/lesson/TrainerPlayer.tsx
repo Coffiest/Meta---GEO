@@ -7,6 +7,7 @@ import type { PublicHandState } from "@meta-geo/engine/src/handEngine.js";
 import { Icon } from "@/components/Icon";
 import { PokerTable } from "@/components/PokerTable";
 import { ACTION_EN, ActionButton } from "@/components/ActionBar";
+import { DrillDm } from "@/components/friends/DrillDm";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { Sheet } from "@/components/ui/Modal";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
@@ -173,10 +174,13 @@ export function TrainerPlayer({
   const beforeActRef = useRef<TrainerHand | null>(null);
   const [paused, setPaused] = useState<Decision | null>(null);
   const [rng, setRng] = useState<number | null>(null);
+  const rngFor = useRef<TrainerHand | null>(null);
   const heroDecidedRef = useRef(false);
   /** 「もう一度」で打ち直している間。 */
   const retryingRef = useRef(false);
   const delay = DELAY[settings.speed];
+  /** DM を開いている間は止める。 */
+  const [held, setHeld] = useState(false);
 
   useEffect(() => {
     void Promise.all(stacks.map((s) => loadData(s).then((d) => [s, d] as const))).then((list) =>
@@ -239,7 +243,7 @@ export function TrainerPlayer({
 
   // 相手の手番は自動で進める。終わったら次のハンド。
   useEffect(() => {
-    if (!hand || paused || finished) return;
+    if (!hand || paused || finished || held) return;
     if (hand.done) {
       const t = setTimeout(() => {
         if (heroDecidedRef.current) setHandsPlayed((n) => n + 1);
@@ -252,7 +256,9 @@ export function TrainerPlayer({
       // newHand側ですでに「データがある」「際どい問題ONなら際どい」ハンドだけを選んで渡している
       // ので、ここでは配り直しは不要(配り直しの様子を見せないため、見える状態に反映する前に
       // すべて済ませてある)。
-      setRng(settings.rng === "off" ? null : 1 + Math.floor(Math.random() * 100));
+      // 同じ番の間は引き直さない(DM を開いて閉じただけで数が変わらないように)。
+      if (rngFor.current !== hand) setRng(settings.rng === "off" ? null : 1 + Math.floor(Math.random() * 100));
+      rngFor.current = hand;
       return;
     }
     const seat = hand.seats[hand.toAct!]!;
@@ -265,7 +271,7 @@ export function TrainerPlayer({
     } else if (seat.bet >= Math.max(...hand.seats.map((s) => s.bet))) code = "C";
     const t = setTimeout(() => setHand(applyAction(hand, code)), heroDecidedRef.current ? delay.act : 0);
     return () => clearTimeout(t);
-  }, [hand, paused, finished, handsPlayed, heroIdx, nodeOf, newHand, delay, settings.villain, settings.rng]);
+  }, [hand, paused, finished, held, handsPlayed, heroIdx, nodeOf, newHand, delay, settings.villain, settings.rng]);
 
   const heroTurn = !!hand && !hand.done && hand.toAct === heroIdx && !paused && !finished;
   const heroNode = heroTurn ? nodeOf(hand!) : null;
@@ -352,7 +358,7 @@ export function TrainerPlayer({
       transition={FADE}
     >
       {/* 上: 閉じる・スタック・成績を1行にまとめる(卓を広く取るため) */}
-      <header className="glass-header flex shrink-0 items-center gap-2 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+8px)]">
+      <header className={`glass-header flex shrink-0 items-center gap-2 pb-2 pl-3 ${accessToken ? "pr-[52px]" : "pr-3"} pt-[calc(env(safe-area-inset-top)+8px)]`}>
         <motion.button
           whileTap={{ scale: 0.9 }}
           type="button"
@@ -363,9 +369,9 @@ export function TrainerPlayer({
           <Icon name="close" className="h-4 w-4" />
         </motion.button>
         <p className="shrink-0 text-[14px] font-bold tracking-tight text-fg">{hand ? `${hand.stack}bb` : "特訓"}</p>
-        <div className="ml-auto flex min-w-0 items-center gap-3 text-[11px] tabular-nums text-fg-2">
+        <div className="ml-auto flex min-w-0 items-center gap-2 whitespace-nowrap text-[11px] tabular-nums text-fg-2">
           <span>
-            GTOスコア <b className="text-[13px] text-fg">{score === null ? "--" : `${score.toFixed(1)}%`}</b>
+            スコア <b className="text-[13px] text-fg">{score === null ? "--" : `${score.toFixed(1)}%`}</b>
           </span>
           <span>
             EVロス <b className="text-[13px] text-fg">{evLoss.toFixed(2)}bb</b>
@@ -375,6 +381,8 @@ export function TrainerPlayer({
           </span>
         </div>
       </header>
+
+      {accessToken && <DrillDm accessToken={accessToken} onOpenChange={setHeld} />}
 
       <div className="relative flex min-h-0 flex-1 flex-col">
       <main className="relative flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-2">
