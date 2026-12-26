@@ -6,25 +6,26 @@ import { SPRING_SNAPPY } from "@/lib/motion";
 import type { FavoriteResult } from "@/lib/drills";
 import { Icon } from "./Icon";
 
+/** 吹き出しは横の狭い所に出すので、2行に分ける。 */
 const TEXT: Record<FavoriteResult, string> = {
-  saved: "お気に入りに保存しました！",
-  removed: "お気に入りを解除しました",
-  full: "お気に入りがいっぱいです(100件まで)",
-  login: "ログインすると保存できます",
-  error: "保存できませんでした。もう一度押してください",
+  saved: "お気に入りに\n保存しました！",
+  removed: "お気に入りを\n解除しました",
+  full: "お気に入りは\n100件までです",
+  login: "ログインすると\n保存できます",
+  error: "保存できません\nでした",
 };
 
-/** お気に入りの星。押すと入る・もう一度で外れる。結果はすぐ上の吹き出しで知らせる(オーナー指示 2026-12-26)。 */
+/** お気に入りの星。押すと入る・もう一度で外れる。結果は横の吹き出しで知らせる(手札・名札・レンジに重ねない。オーナー指示 2026-12-26)。 */
 export function FavoriteStar({
   on,
   onToggle,
-  align = "center",
-  size = 28,
+  side = "right",
+  size = 40,
 }: {
   on: boolean;
   onToggle: () => Promise<FavoriteResult>;
-  /** 画面の右上に置くときは end(吹き出しを下に、右端をそろえて出す)。 */
-  align?: "center" | "end";
+  /** 吹き出しを出す側。卓の名札の横は right、シートの右上は left。 */
+  side?: "left" | "right";
   size?: number;
 }) {
   const [note, setNote] = useState<{ text: string; id: number } | null>(null);
@@ -47,21 +48,20 @@ export function FavoriteStar({
       >
         <Icon name="star" filled={on} className="h-[56%] w-[56%]" />
       </button>
-      <span role="status" className={`pointer-events-none absolute z-50 flex w-max ${align === "end" ? "right-0 top-full mt-2.5" : "bottom-full left-1/2 mb-2.5 -translate-x-1/2"}`}>
+      <span role="status" className={`pointer-events-none absolute z-50 flex w-max top-1/2 -translate-y-1/2 ${side === "left" ? "right-full mr-2" : "left-full ml-2"}`}>
         <AnimatePresence>
           {note && (
             <motion.span
-              initial={{ opacity: 0, y: align === "end" ? -6 : 6, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
+              initial={{ opacity: 0, x: side === "left" ? 6 : -6, scale: 0.9 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }}
               transition={SPRING_SNAPPY}
-              className="relative whitespace-nowrap rounded-[14px] bg-fg px-3 py-2 text-[12px] font-bold leading-none text-ink shadow-e3"
+              className="relative whitespace-pre rounded-[12px] bg-fg px-2.5 py-1.5 text-center text-[11px] font-bold leading-[1.35] text-ink shadow-e3"
             >
               {note.text}
               <span
                 aria-hidden
-                className={`absolute h-3 w-3 rotate-45 rounded-[2px] bg-fg ${align === "end" ? "-top-1" : "-bottom-1"}`}
-                style={align === "end" ? { right: size / 2 - 6 } : { left: "calc(50% - 6px)" }}
+                className={`absolute top-1/2 -mt-[5px] h-2.5 w-2.5 rotate-45 rounded-[2px] bg-fg ${side === "left" ? "-right-1" : "-left-1"}`}
               />
             </motion.span>
           )}

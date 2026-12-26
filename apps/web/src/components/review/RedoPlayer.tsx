@@ -11,8 +11,7 @@ import { FavoriteStar } from "@/components/FavoriteStar";
 import { Icon } from "@/components/Icon";
 import { PokerTable } from "@/components/PokerTable";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
-import { DecisionHeadline } from "@/components/review/DecisionHeadline";
-import { DecisionInfoRow } from "@/components/review/DecisionInfoRow";
+import { DecisionHeadline, GtoBand } from "@/components/review/DecisionHeadline";
 import { reviewBucketLabel } from "@/components/review/GeoPopulation";
 import { GtowRangeTable, SqueezeRangeTable } from "@/components/review/GtowRangeTable";
 import { Loader } from "@/components/ui/Loader";
@@ -156,7 +155,7 @@ export function RedoPlayer({
   const [starred, setStarred] = useState(false);
   useEffect(() => setStarred(got?.hand.isFavorite ?? false), [got]);
   useEffect(() => onHandFavorite((id, on) => id === handId && setStarred(on)), [handId]);
-  const star = (props: { align?: "center" | "end"; size?: number }) =>
+  const star = (props: { side?: "left" | "right"; size?: number }) =>
     handId && <FavoriteStar on={starred} onToggle={() => saveHandFavorite(accessToken, handId, !starred)} {...props} />;
 
   const answer = async (a: PlayerAction) => {
@@ -221,7 +220,7 @@ export function RedoScreen({
     retry: () => void;
     skip: () => void;
     reload: () => void;
-    star: (props: { align?: "center" | "end"; size?: number }) => ReactNode;
+    star: (props: { side?: "left" | "right"; size?: number }) => ReactNode;
   } | null;
   note: ReactNode;
   dm: ReactNode;
@@ -336,7 +335,7 @@ export function RedoScreen({
 
       <AnimatePresence>
         {judged && ask && got && (
-          <JudgeSheet key="judge" name={name} got={got} ask={ask} result={judged} star={play?.star({ align: "end", size: 34 })} {...(play ? { play } : { onStop: onClose })} />
+          <JudgeSheet key="judge" name={name} got={got} ask={ask} result={judged} star={play?.star({ side: "left", size: 34 })} {...(play ? { play } : { onStop: onClose })} />
         )}
       </AnimatePresence>
     </div>,
@@ -386,39 +385,32 @@ function JudgeSheet({
       <div className="relative z-10 flex shrink-0 items-center gap-2 px-4 pb-2">
         {/* 解説を出す場面では、すぐ下の解説の見出しに評価の名前が出るので、ここは正解かどうかだけ。 */}
         {c && range && <ClassificationBadge classification={c} size={30} />}
-        <h2 className="text-[20px] font-black tracking-[-0.02em] text-fg">
+        <div className="min-w-0 flex-1 leading-tight">
+        <h2 className="text-[19px] font-black leading-tight tracking-[-0.02em] text-fg">
           {c && range ? CLASSIFICATION_META[c].label : correct === null ? "評価なし" : !correct ? "不正解" : c ? "正解" : "ミスは回避"}
         </h2>
-        <div className="ml-auto text-right leading-tight">
-          <p className="text-[20px] font-black tracking-[-0.02em] text-fg">{hand}</p>
-          <p className="text-[11px] font-semibold tabular-nums text-fg-2">Hand #{got.hand.handNumber}</p>
+          <p className="text-[12px] font-bold tabular-nums text-fg-2">
+            {d.heroPos} {Math.round(d.effStackBb)}bb
+          </p>
         </div>
         {star}
       </div>
 
-      <dl className="mx-4 grid shrink-0 grid-cols-2 gap-2 text-[13px] font-black tabular-nums text-fg">
-        <div className="min-w-0 rounded-xl bg-white/[0.08] px-3 py-1.5">
-          <dt className="text-[10px] font-bold text-fg-2">今回の答え</dt>
-          <dd className="truncate">{label(actions)}</dd>
-        </div>
-        <div className="min-w-0 rounded-xl bg-white/[0.08] px-3 py-1.5">
-          <dt className="text-[10px] font-bold text-fg-2">実際に打った手</dt>
-          <dd className="flex items-center gap-1.5">
-            {original && <ClassificationBadge classification={original} size={16} />}
-            <span className="truncate">{label(t.actions)}</span>
-          </dd>
-        </div>
-      </dl>
+      <p className="mx-4 flex shrink-0 items-center gap-1.5 pb-2 text-[12px] font-black tabular-nums text-fg">
+        <span className="font-bold text-fg-2">実際</span>
+        {original && <ClassificationBadge classification={original} size={16} />}
+        <span className="truncate">{label(t.actions)}</span>
+      </p>
       {(cleared || (correct && !c)) && (
-        <p className="mx-4 mt-2 shrink-0 text-[12px] font-bold text-fg-2">
+        <p className="mx-4 shrink-0 pb-2 text-[12px] font-bold text-fg-2">
           {cleared ? "続けて2回正解。この問題は「大悪手のみを解き直す」から外れる。" : "実際のミスは避けられた。この手そのものに評価は付かない。"}
         </p>
       )}
 
       {range ? (
         <>
-          <div className="mx-4 shrink-0 pb-1.5">
-            <DecisionInfoRow info={info} gtoActions={d.gtoActions} labelOf={labelOf} />
+          <div className="mx-4 shrink-0 pb-2">
+            <GtoBand decision={d} />
           </div>
           <div className="mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">{range}</div>
         </>

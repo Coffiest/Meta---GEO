@@ -10,34 +10,19 @@ export type RangeSeg = { label: string; color: string; /** 0〜1。マスの中�
 export type RangeView = {
   /** 席の名前(BTN など)。 */
   pos: string;
-  /** 何のレンジか(「2bb にレイズ」「オープンへの対応」など)。 */
-  what: string;
+  /** 見出しに出すスタック(bb)。 */
+  stack?: number;
   /** 手ごと(169。行=1枚目)の塗り分け。合計が 1 に満たない分は、レンジに無い手として暗いまま。 */
   cells: RangeSeg[][];
   /** この局面まで来ていない手(薄く描く)。 */
   dim?: boolean[];
-  /** 行動ごとの割合。実際の集計は手ごとの件数が違うので、件数から出したものを渡す。無ければ 1326 通りで数える。 */
-  shares?: RangeShare[];
+  /** 色の見本。ほかの画面と違う色を使うレンジ(スクイーズ)だけに付ける。 */
+  legend?: { label: string; color: string }[];
 };
-export type RangeShare = { label: string; color: string; share: number };
 
 export const combosOfHand = (h: number) => (Math.floor(h / 13) === h % 13 ? 6 : Math.floor(h / 13) < h % 13 ? 4 : 12);
 const HANDS = Array.from({ length: 169 }, (_, h) => h);
 export const HAND_NAMES = HANDS.map(handName);
-
-/** 行動ごとの、全 1326 通りに対する割合(多い順ではなく強い順)。 */
-export function rangeShares(v: RangeView): RangeShare[] {
-  if (v.shares) return v.shares;
-  const m = new Map<string, { label: string; color: string; share: number }>();
-  v.cells.forEach((segs, h) =>
-    segs.forEach((s) => {
-      const cur = m.get(s.label) ?? { label: s.label, color: s.color, share: 0 };
-      cur.share += (s.w * combosOfHand(h)) / 1326;
-      m.set(s.label, cur);
-    }),
-  );
-  return [...m.values()];
-}
 
 // ---------- 特訓・GTO データベース(ソルバーの解) ----------
 
@@ -88,7 +73,6 @@ export function trainerOwnRange(data: TrainerData, pa: string, stack: number): R
   const w = reach(data, actorsOf(pa), TRAINER_POSITIONS.indexOf(node.actor));
   return {
     pos: node.actor,
-    what: "行動の頻度",
     cells: strategyCells(node, stack),
     ...(w ? { dim: w.map((x) => x < 0.005) } : {}),
   };
@@ -116,7 +100,7 @@ export function trainerOpponentRanges(data: TrainerData, pa: string, stack: numb
       if (!w) return [];
       const code = last.get(seat)!;
       const label = actionLabel(code, stack);
-      return [{ pos: TRAINER_POSITIONS[seat]!, what: `${label} した手`, cells: w.map((x) => (x > 0 ? [{ label, color: trainerColor(code), w: x }] : [])) }];
+      return [{ pos: TRAINER_POSITIONS[seat]!, cells: w.map((x) => (x > 0 ? [{ label, color: trainerColor(code), w: x }] : [])) }];
     });
   }
   const raises = node.a.filter((a) => a.c.startsWith("R"));
@@ -130,7 +114,7 @@ export function trainerOpponentRanges(data: TrainerData, pa: string, stack: numb
     for (let seat = me + 1; seat < 8; seat++) {
       const n = data.nodes[line];
       if (n && n.actor === TRAINER_POSITIONS[seat]) {
-        out.unshift({ pos: n.actor, what: `${actionLabel(mine.c, stack)} への対応`, cells: strategyCells(n, stack) });
+        out.unshift({ pos: n.actor, cells: strategyCells(n, stack) });
       }
       line += "-F";
     }
@@ -175,7 +159,7 @@ export const SCENE_STACK_FALLBACK: Record<number, number[]> = { 25: [25, 30, 20]
 export function sceneRange(
   scene: string,
   hands: Record<string, SceneFreq>,
-  opts: { pos?: string; take?: "raise" | "allIn" | undefined; note?: string } = {},
+  opts: { pos?: string; take?: "raise" | "allIn" | undefined; stack?: number } = {},
 ): RangeView {
   const raise = sceneRaiseName(scene);
   const labels = { allIn: "オールイン", raise, call: scene === "RFI_SB" ? "リンプ" : "コール", fold: "フォールド" };
@@ -191,8 +175,7 @@ export function sceneRange(
     if (take) return f[take] > 0 ? [{ label: labels[take], color: colors[take], w: f[take] * f.weight }] : [];
     return (["allIn", "raise", "call", "fold"] as const).filter((k) => f[k] > 0).map((k) => ({ label: labels[k], color: colors[k], w: f[k] }));
   });
-  const what = (take ? `${labels[take]} した手` : opts.pos ? "オープンへの対応" : "行動の頻度") + (opts.note ?? "");
-  return { pos, what, cells, ...(take ? {} : { dim: HANDS.map((h) => (at(h)?.weight ?? 0) <= 0) }) };
+  return { pos, cells, ...(opts.stack !== undefined ? { stack: opts.stack } : {}), ...(take ? {} : { dim: HANDS.map((h) => (at(h)?.weight ?? 0) <= 0) }) };
 }
 
 // ---------- スクイーズ(オープン + コールのあと) ----------
@@ -213,15 +196,14 @@ export function squeezeViews(r: { openerPos: string; callerPos: string; heroPos:
     "1": { label: "下位半分", color: SQUEEZE_LOWER, w: 1 },
   };
   const cells = (s: string, map: Record<string, RangeSeg>) => [...s].map((c) => (map[c] ? [map[c]!] : []));
-  const opponents: RangeView[] = [{ pos: scenePos(r.openerPos), what: "オープンした手", cells: cells(r.opener, OPEN) }];
+  const opponents: RangeView[] = [{ pos: scenePos(r.openerPos), legend: Object.values(OPEN), cells: cells(r.opener, OPEN) }];
   if (r.caller) {
     opponents.push({
       pos: scenePos(r.callerPos),
-      what: "オープンにコールした手",
       cells: [...r.caller].map((c) => (c === "0" ? [] : [{ label: "コール", color: trainerColor("C"), w: Number(c) / 9 }])),
     });
   }
-  return { mine: { pos: scenePos(r.heroPos), what: "スクイーズの基準", cells: cells(r.hero, HERO) }, opponents };
+  return { mine: { pos: scenePos(r.heroPos), legend: Object.values(HERO), cells: cells(r.hero, HERO) }, opponents };
 }
 const SQUEEZE_BLOCKER = "#e0a13a";
 const SQUEEZE_LOWER = "#8a4a4a";
@@ -232,10 +214,9 @@ const SQUEEZE_LOWER = "#8a4a4a";
 export function matrixRange(
   matrix: HandClassMatrixResult,
   labels: Record<string, string>,
-  opts: { pos: string; what: string; mergeOpenRaise: boolean; take?: string | undefined },
+  opts: { pos: string; mergeOpenRaise: boolean; take?: string | undefined },
 ): RangeView {
   const flat = matrix.cells.flat();
-  const all = flat.reduce((n, c) => n + c.count, 0) || 1;
   if (opts.take !== undefined) {
     const take = opts.take;
     const dens = flat.map((c, h) => (c.byBucket[take] ?? 0) / combosOfHand(h));
@@ -243,10 +224,8 @@ export function matrixRange(
     const top = [...dens].filter((d) => d > 0).sort((a, b) => b - a);
     const full = top[Math.floor(top.length * 0.05)] ?? 1;
     const label = labels[take] ?? take;
-    const share = flat.reduce((n, c) => n + (c.byBucket[take] ?? 0), 0) / all;
-    return { pos: opts.pos, what: opts.what, shares: [{ label, color: bucketColor(take), share }], cells: dens.map((d) => (d > 0 ? [{ label, color: bucketColor(take), w: Math.min(1, d / full) }] : [])) };
+    return { pos: opts.pos, cells: dens.map((d) => (d > 0 ? [{ label, color: bucketColor(take), w: Math.min(1, d / full) }] : [])) };
   }
-  const sum = new Map<string, RangeShare>();
   const cells = flat.map((c): RangeSeg[] => {
     const m = opts.mergeOpenRaise ? mergeOpenRaiseByBucket(c.byBucket) : { byBucket: c.byBucket };
     const rep = "openRaiseRepresentative" in m ? m.openRaiseRepresentative : undefined;
@@ -255,12 +234,10 @@ export function matrixRange(
       .filter(([, v]) => v > 0)
       .sort((a, b) => bucketOrderIndex(b[0]) - bucketOrderIndex(a[0]))
       .map(([b, v]) => {
-        const seg = { label: labels[b] ?? b, color: bucketColor(b === OPEN_RAISE_BUCKET && rep ? rep : b), w: v / total };
-        sum.set(b, { label: seg.label, color: seg.color, share: (sum.get(b)?.share ?? 0) + v / all });
-        return seg;
+        return { label: labels[b] ?? b, color: bucketColor(b === OPEN_RAISE_BUCKET && rep ? rep : b), w: v / total };
       });
   });
-  return { pos: opts.pos, what: opts.what, cells, dim: flat.map((c) => c.count <= 0), shares: [...sum].sort((a, b) => bucketOrderIndex(b[0]) - bucketOrderIndex(a[0])).map(([, s]) => s) };
+  return { pos: opts.pos, cells, dim: flat.map((c) => c.count <= 0) };
 }
 
 const PASSIVE = new Set(["call", "checkOrCall"]);

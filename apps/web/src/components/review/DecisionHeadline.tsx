@@ -9,7 +9,9 @@ import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { DecisionInfoRow } from "@/components/review/DecisionInfoRow";
 import { PowerNumberTable } from "@/components/review/PowerNumberTable";
 import { GtowRangeTable, SqueezeRangeTable } from "@/components/review/GtowRangeTable";
-import { GeoRange } from "@/components/review/GeoPopulation";
+import { GeoRange, reviewBucketLabel } from "@/components/review/GeoPopulation";
+import { ActionBand } from "@/components/range/ActionBand";
+import { bucketColor, bucketOrderIndex } from "@/components/geo/colors";
 import { TermSegments, TermText } from "@/components/review/TermText";
 import { splitTermsMany } from "@/lib/reviewGlossary";
 import { RAFU_SPEAKER } from "@/data/reviewSpeaker";
@@ -160,11 +162,40 @@ export function DecisionHeadline({
       </ReviewSheet>
       <ReviewSheet open={sheet === "range"} onClose={() => setSheet(null)} title={`${notation} のレンジ`}>
         <div className="space-y-6">
-          {gtowTable}
+          {gtowTable && (
+            <div className="space-y-2.5">
+              <GtoBand decision={decision} />
+              {gtowTable}
+            </div>
+          )}
           {decision.geo && <GeoRange geo={decision.geo} street={decision.street} heroPos={decision.heroPos} hand={heroHand ? HAND_NAMES.indexOf(heroHand) : undefined} mineName={mineName} />}
         </div>
       </ReviewSheet>
     </div>
+  );
+}
+
+/** この決定の GTO の行動を1本の帯で出す。選んだ行動は枠で囲む(GTO がまったく選ばない行動も、0% で並べる)。 */
+export function GtoBand({ decision: d }: { decision: ReviewedDecision }) {
+  const acts = (d.gtoActions ?? []).filter((a) => a.frequency > 0 || a.bucket === d.actionTaken.bucket);
+  if (acts.length === 0) return null;
+  const hasEv = acts.some((a) => a.evBb !== 0);
+  const all: { bucket: string; frequency: number; evBb?: number }[] = acts.some((a) => a.bucket === d.actionTaken.bucket)
+    ? acts
+    : [...acts, { bucket: d.actionTaken.bucket, frequency: 0 }];
+  return (
+    <ActionBand
+      rows={[...all]
+        .sort((a, b) => bucketOrderIndex(b.bucket) - bucketOrderIndex(a.bucket))
+        .map((a) => ({
+          key: a.bucket,
+          label: reviewBucketLabel(d.street, a.bucket),
+          color: bucketColor(a.bucket),
+          freq: a.frequency,
+          ...(hasEv && a.evBb !== undefined ? { ev: a.evBb } : {}),
+          mine: a.bucket === d.actionTaken.bucket,
+        }))}
+    />
   );
 }
 

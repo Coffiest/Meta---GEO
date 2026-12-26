@@ -2,7 +2,8 @@
 
 import { RangePair } from "@/components/range/RangePair";
 import { matrixRange } from "@/lib/rangeView";
-import { bucketColor, bucketTextColor } from "@/components/geo/colors";
+import { ActionBand } from "@/components/range/ActionBand";
+import { bucketColor, bucketOrderIndex } from "@/components/geo/colors";
 import { Icon } from "@/components/Icon";
 import { OPEN_RAISE_BUCKET, OPEN_RAISE_SOURCE_BUCKETS, PREFLOP_DISPLAY_BUCKET_LABELS, POSTFLOP_BUCKET_LABELS } from "@/lib/geoApi";
 import type { GeoDecisionInfo } from "@/lib/reviewApi";
@@ -51,7 +52,7 @@ export function GeoRange({
   const isPreflop = street === "preflop";
   const labels = reviewLabels(street);
   const options: GeoFrequency[] = isPreflop ? mergeOpenRaise(geo.options) : geo.options;
-  const shown = options.filter((o) => o.frequency > 0).sort((a, b) => b.frequency - a.frequency);
+  const shown = options.filter((o) => o.frequency > 0).sort((a, b) => bucketOrderIndex(b.representativeBucket ?? b.bucket) - bucketOrderIndex(a.representativeBucket ?? a.bucket));
   return (
     <section>
       <div className="flex items-center gap-2">
@@ -61,25 +62,18 @@ export function GeoRange({
         </span>
         <span className="text-[12px] font-semibold tabular-nums text-fg-2">母集団 n={geo.sampleSize.toLocaleString()}</span>
       </div>
-      <div className="mb-2.5 mt-2 flex flex-wrap gap-1.5">
-        {shown.map((o) => {
-          const color = bucketColor(o.representativeBucket ?? o.bucket);
-          return (
-            <span key={o.bucket} className="rounded-full px-2.5 py-1 text-[12px]" style={{ background: color, color: bucketTextColor(color) }}>
-              <span className="font-bold">{reviewBucketLabel(street, o.bucket)}</span>
-              <span className="ml-1 font-black tabular-nums">{Math.round(o.frequency * 100)}%</span>
-            </span>
-          );
-        })}
+      <div className="mb-2.5 mt-2">
+        <ActionBand
+          rows={shown.map((o) => ({ key: o.bucket, label: reviewBucketLabel(street, o.bucket), color: bucketColor(o.representativeBucket ?? o.bucket), freq: o.frequency }))}
+        />
       </div>
       <RangePair
-        mine={matrixRange(geo.matrix, labels, { pos: heroPos, what: "行動の頻度", mergeOpenRaise: isPreflop })}
+        mine={matrixRange(geo.matrix, labels, { pos: heroPos, mergeOpenRaise: isPreflop })}
         opponents={
           geo.opponent
             ? [
                 matrixRange(geo.opponent.matrix, reviewLabels(geo.opponent.street), {
                   pos: geo.opponent.position,
-                  what: `${reviewBucketLabel(geo.opponent.street, geo.opponent.bucket)} した手`,
                   mergeOpenRaise: false,
                   take: geo.opponent.bucket,
                 }),
