@@ -21,6 +21,8 @@ export function GameChatSheet({
   table,
   friends,
   onClose,
+  z = "z-50",
+  title,
 }: {
   /** チャットの無い卓(フレンド対戦で切っているとき)は null。フレンドとの DM だけになる。 */
   table: {
@@ -36,6 +38,8 @@ export function GameChatSheet({
   } | null;
   friends: FriendsData | null;
   onClose: () => void;
+  z?: string;
+  title?: string;
 }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<"table" | "friends">(table ? "table" : "friends");
@@ -45,8 +49,8 @@ export function GameChatSheet({
   const chats = sortChats(friends);
 
   return (
-    <Sheet onClose={onClose} label={t("seat.chat")} className="h-[72dvh]">
-      <SheetHeader title={t("seat.chat")} />
+    <Sheet onClose={onClose} z={z} label={title ?? t("seat.chat")} className="h-[72dvh]">
+      <SheetHeader title={title ?? t("seat.chat")} />
       {table && (
         <SegmentedTabs
           className="mx-4 mb-2 shrink-0"
