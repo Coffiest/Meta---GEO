@@ -18,6 +18,8 @@ export * from "./referral.js";
 export * from "./leaderboard.js";
 export * from "./solverSpot.js";
 export * from "./reviewClassify.js";
+export * from "./leaks.js";
+export * from "./leakCount.js";
 export * from "./reviewExtract.js";
 export * from "./preflopBaseline.js";
 export * from "./pushFoldBaseline.js";

@@ -6,11 +6,14 @@ import {
   extractHandOf,
   getSavedReviewDecisions,
   getTournamentBadges,
+  leaksOfSeats,
   REVIEW_HAND_SELECT,
   timelineOf,
   type ReviewedDecision,
   type TournamentReviewHand,
 } from "./review.js";
+import { hideUnshownExamples } from "./exploit.js";
+import { getLeaksBefore, type Leaks } from "./leaks.js";
 import type { ExtractHand } from "./reviewExtract.js";
 import { applyNotionGrades } from "./reviewStrategy.js";
 import { getSubscriptionStatusForUser } from "./subscriptions.js";
@@ -36,9 +39,22 @@ async function openTournaments(userId: string): Promise<Set<string> | null> {
 type HandRow = Awaited<ReturnType<typeof loadHands>>[number];
 const loadHands = (ids: string[]) => prisma.hand.findMany({ where: { id: { in: ids } }, select: REVIEW_HAND_SELECT });
 
-async function decisionsOf(hand: HandRow, userId: string): Promise<ReviewedDecision[]> {
-  const analyzed = analyzeExtractedHand(extractHandOf(hand), userId);
+/** 相手の癖(棋譜解析と同じもの)。同じ大会のハンドを続けて見るので、呼び出しの間だけ覚えておく。 */
+function leakReader() {
+  const books = new Map<string, ReturnType<typeof getLeaksBefore>>();
+  return async (hand: HandRow) => {
+    const extract = extractHandOf(hand);
+    const users = hand.seats.map((s) => s.userId);
+    const key = `${hand.tournamentId}|${users.join(",")}`;
+    if (!books.has(key)) books.set(key, getLeaksBefore(hand.tournamentId, users));
+    return leaksOfSeats(await books.get(key)!, extract);
+  };
+}
+
+async function decisionsOf(hand: HandRow, userId: string, leaks: Map<number, Leaks>): Promise<ReviewedDecision[]> {
+  const analyzed = analyzeExtractedHand(extractHandOf(hand), userId, leaks);
   if (!analyzed) return [];
+  hideUnshownExamples(analyzed.decisions);
   await applySavedSolverResults(hand.id, userId, analyzed.decisions);
   return analyzed.decisions;
 }
@@ -76,11 +92,12 @@ export async function getRedoList(userId: string, mode: RedoMode): Promise<{ han
     .map((s) => s.handId);
   const byId = new Map((await loadHands(candidates)).map((h) => [h.id, h]));
   const cleared = await clearedOf(userId, candidates);
+  const leaksOf = leakReader();
   const handIds: string[] = [];
   for (const id of candidates) {
     await new Promise((r) => setImmediate(r)); // 同じサーバーで動いている卓に順番を譲る
     const hand = byId.get(id);
-    if (hand && targetsOf(mode, id, await decisionsOf(hand, userId), cleared).length > 0) handIds.push(id);
+    if (hand && targetsOf(mode, id, await decisionsOf(hand, userId, await leaksOf(hand)), cleared).length > 0) handIds.push(id);
   }
   return { handIds, limited };
 }
@@ -96,7 +113,7 @@ async function openHand(userId: string, handId: string): Promise<HandRow | null>
 export async function getRedoHand(userId: string, handId: string, mode: RedoMode): Promise<{ hand: TournamentReviewHand; targets: number[] } | null> {
   const row = await openHand(userId, handId);
   if (!row) return null;
-  const decisions = await decisionsOf(row, userId);
+  const decisions = await decisionsOf(row, userId, await leakReader()(row));
   return {
     hand: {
       handId,
@@ -193,10 +210,12 @@ export interface RedoResult {
 export async function answerRedo(userId: string, handId: string, sequenceNumber: number, answer: RedoAnswer, count: boolean): Promise<RedoResult | null> {
   const row = await openHand(userId, handId);
   if (!row) return null;
-  const original = (await decisionsOf(row, userId)).find((d) => d.sequenceNumber === sequenceNumber);
+  const leaks = await leakReader()(row);
+  const original = (await decisionsOf(row, userId, leaks)).find((d) => d.sequenceNumber === sequenceNumber);
   const altered = original && handWithAnswer(extractHandOf(row), sequenceNumber, answer);
-  const decision = altered && analyzeExtractedHand(altered, userId)?.decisions.find((d) => d.sequenceNumber === sequenceNumber);
+  const decision = altered && analyzeExtractedHand(altered, userId, leaks)?.decisions.find((d) => d.sequenceNumber === sequenceNumber);
   if (!original || !decision) return null;
+  hideUnshownExamples([decision]);
   if (decision.outOfScopeReason === "solving") {
     const saved = (await getSavedReviewDecisions(handId, userId))?.get(sequenceNumber)?.gtoActions;
     decision.outOfScopeReason = "out-of-range"; // 解が無ければ待たせない(「解析中」のまま残さない)

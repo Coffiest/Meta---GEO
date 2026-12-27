@@ -54,15 +54,12 @@ describe("コーチのルール", () => {
     expect(v.requiredEquity!).toBeLessThanOrEqual(0.25);
   });
 
-  it("8. A5s の 3bet(コミットしていない)は絶妙手", () => {
+  it("8. A5s の 3bet に特別な判定は無い(GTO の表で評価する)", () => {
     const b = builder([4000, 4000, 4000, 4000, 4000, 4000], { 0: ["Ah", "5h"] }, []);
     b.act(3, "fold", null);
     b.act(4, "fold", null);
     b.act(5, "raise", 250);
-    const v = judgeCoach(b.hand, b.act(0, "raise", 800))!;
-    expect(v.id).toBe("lightAce");
-    expect(v.grade).toBe("artistic");
-    expect(v.raiseLevel).toBe(3);
+    expect(judgeCoach(b.hand, b.act(0, "raise", 800))).toBeNull();
   });
 
   it("7-2. SRP の OOP レイザー: ドライな K ハイは 33% CB が最善、A ハイはチェックが最善", () => {
@@ -207,7 +204,7 @@ describe("コーチのルール", () => {
     expect(v.grade).toBe("best");
   });
 
-  it("5-3. リバーでベットに直面し、ナッツ級をブロックしてコール → 絶妙手。MDF を出す", () => {
+  it("5-3. リバーのコールは MDF で決まる。ナッツ級のブロッカーは理由に出すだけで、バッジを上げない", () => {
     // 席2(BB)がヒーロー。A♥ を持ち、ハートのフラッシュボード。
     const board = ["Kh", "9h", "5c", "2h", "Qd"];
     const b = srp({ 2: ["Ah", "Ts"] }, board);
@@ -221,8 +218,9 @@ describe("コーチのルール", () => {
     b.act(0, "bet", 400);
     const seq = b.act(2, "call", 400);
     const v = judgeCoach(b.hand, seq)!;
-    expect(v.id).toBe("riverCatch");
-    expect(v.grade).toBe("artistic");
+    const inMdf = 1 - v.equity! <= v.mdf!;
+    expect(v.id).toBe(inMdf ? "riverCatch" : "riverCallNoBlock");
+    expect(v.grade === "best").toBe(inMdf);
     expect(v.mdf!).toBeCloseTo(550 / 950, 3);
     expect(v.blocked).toContain("Ah");
   });
@@ -245,12 +243,9 @@ describe("コーチのルール", () => {
     expect(v.nutExamples!.length).toBeGreaterThan(0);
   });
 
-  it("5-4. ナッツ級をブロックした A ハイで降りる → 緩手 / レイズ → 絶妙手", () => {
+  it("5-4. リバーのレイズとフォールドも MDF で決まり、同じ手でどちらも正解・どちらも間違いにはならない", () => {
     const board = ["Kh", "9h", "5c", "2h", "Qd"];
-    for (const [kind, id, grade] of [
-      ["fold", "riverRaiseMissed", "inaccuracy"],
-      ["raise", "riverRaise", "artistic"],
-    ] as const) {
+    const grade = (kind: string) => {
       const b = srp({ 2: ["Ah", "4c"] }, board);
       b.act(2, "check", null);
       b.act(0, "check", null);
@@ -260,11 +255,12 @@ describe("コーチのルール", () => {
       b.street("river");
       b.act(2, "check", null);
       b.act(0, "bet", 400);
-      const seq = b.act(2, kind, kind === "raise" ? 1300 : null);
-      const v = judgeCoach(b.hand, seq)!;
-      expect(v.id).toBe(id);
-      expect(v.grade).toBe(grade);
-    }
+      return judgeCoach(b.hand, b.act(2, kind, kind === "raise" ? 1300 : null))!;
+    };
+    const inMdf = 1 - grade("fold").equity! <= grade("fold").mdf!;
+    expect(grade("fold").grade === "best").toBe(!inMdf);
+    expect(grade("raise").grade === "best").toBe(inMdf);
+    for (const k of ["fold", "raise"]) expect(grade(k).grade).not.toBe("artistic");
   });
 
   it("3. フロップのベットへのコールは、必要勝率と推定勝率で判定する(ナッツドローは最善、エアーは悪手以下)", () => {
@@ -300,9 +296,9 @@ describe("コーチのルール", () => {
     expect(["mistake", "blunder"]).toContain(v.grade);
   });
 
-  it("5-2. OOP(SRP)のミドルペアで、ターンに 33% のブロックベット → 絶妙手 / チェック → 緩手", () => {
+  it("5-2. OOP(SRP)のミドルペアで、ターンに 33% のブロックベット → 最善 / チェック → 緩手", () => {
     for (const [kind, id, grade] of [
-      ["bet", "blockBet", "artistic"],
+      ["bet", "blockBet", "best"],
       ["check", "blockBetMissed", "inaccuracy"],
     ] as const) {
       const b = srp({ 2: ["9c", "8d"] }, ["Kd", "9h", "3c", "2s", "4d"]);

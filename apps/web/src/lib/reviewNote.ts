@@ -3,6 +3,7 @@ import { articleRuleById, fillTemplate, isFallbackRule, type TemplateVars } from
 import { barrelComment } from "@/lib/barrelComment";
 import { outOfScopeLabel, type Classification } from "@/lib/classification";
 import { coachComment } from "@/lib/coachComment";
+import { exploitComment } from "@/lib/exploitComment";
 import { handCategory, handLabel } from "@/lib/handCategory";
 import { preflopComment } from "@/lib/preflopComment";
 import type { ReviewedDecision } from "@/lib/reviewApi";
@@ -68,7 +69,7 @@ export function selectReviewNote(
   }
 
   const reason = reasonNote(decision, c, opts.context, facts, vars);
-  if (reason) return { line: withMultiway(decision, reason.summary), note: reason };
+  if (reason) return { line: c === "artistic" ? reason.summary : withMultiway(decision, reason.summary), note: reason };
   return { line: GRADE_LINE[c], note: general ? asReference(general) : undefined };
 }
 
@@ -80,6 +81,8 @@ function reasonNote(
   facts: KnowledgeFacts,
   vars: TemplateVars
 ): Note | undefined {
+  // 「!!」は相手の癖に合わせた手だけに付く(`exploit.ts`)。理由は必ずその癖で話す。
+  if (c === "artistic") return d.exploit ? exploitComment(d.exploit) : undefined;
   // 並びは、サーバーが格付けを決める順(`applyNotionGrades`)と同じ。
   if (d.coach?.grade === c) return coachComment(d.coach);
   if (d.powerNumber?.grade === c) return powerNumberComment(d.powerNumber);
@@ -91,9 +94,7 @@ function reasonNote(
   }
   const article = articleRuleById(d.article?.id);
   if (article && article.grade === c) return articleNoteOf(article, vars);
-  const preflop = preflopComment(d, vars);
-  if (preflop) return preflop;
-  return c === "artistic" ? rareFindNote(d) : undefined;
+  return preflopComment(d, vars);
 }
 
 /** 判定の理由(`strategyTag` / `strategyReason`)を条件に持つ知識だけ。 */
@@ -131,18 +132,6 @@ function asReference(n: Note): Note {
     body: [head, n.title ? `【${n.title}】` : "", n.summary, n.body ?? ""].filter(Boolean).join("\n\n"),
     ...(n.points ? { points: n.points } : {}),
     ...(n.sourceUrl ? { sourceUrl: n.sourceUrl } : {}),
-  };
-}
-
-/** GTO の頻度で付いた絶妙手(GTO もあまり選ばないが、損の無い手)の理由。 */
-function rareFindNote(d: ReviewedDecision): Note | undefined {
-  const f = d.gtoActions?.find((a) => a.bucket === d.actionTaken.bucket)?.frequency ?? 0;
-  if (f <= 0) return undefined;
-  const p = Math.max(1, Math.round(f * 100));
-  return {
-    title: "見つけにくい正解",
-    summary: `GTO でも ${p}% しか選ばない、見つけにくい正解だよ。絶妙手！`,
-    body: `GTO はこの場面で、この手を ${p}% の頻度で選ぶ。頻度は低いけど、いちばん多い手と比べて損の無い選択なんだ。`,
   };
 }
 

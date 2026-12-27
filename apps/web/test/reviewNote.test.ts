@@ -109,16 +109,24 @@ describe("バッジと台詞の一致", () => {
     );
   });
 
-  it("GTO の頻度で付いた絶妙手は、見つけにくい正解だと理由を言う", () => {
-    const d = decision({
-      street: "river",
-      classification: "artistic",
-      gtoActions: [
-        { bucket: "fold", frequency: 0.88, evBb: 0 },
-        { bucket: "checkOrCall", frequency: 0.12, evBb: 0 },
-      ],
-      actionTaken: { kind: "call", bucket: "checkOrCall", toAmount: 500 },
-    });
-    expect(selectReviewNote(d, { notation: "BB call" }).line).toBe("GTO でも 12% しか選ばない、見つけにくい正解だよ。絶妙手！");
+  it("「!!」の台詞は、相手の癖を数字で言い、普段の判定(悪手)の台詞を混ぜない", () => {
+    const plays = ["threeBet", "open", "continue", "fold", "bluff", "thinValue", "bluffCatch", "laydown"] as const;
+    for (const play of plays) {
+      const ratio = play === "fold" || play === "thinValue" || play === "laydown" || play === "open" ? 0.7 : 1.48;
+      const key = play === "bluff" || play === "thinValue" ? "fold:river" : play === "bluffCatch" || play === "laydown" ? "bet:river" : play === "open" ? "vsOpen" : "open";
+      const d = decision({
+        street: key.includes(":") ? "river" : "preflop",
+        analyzable: false,
+        classification: "artistic",
+        actionTaken: { kind: "call", bucket: "call", toAmount: 500 },
+        exploit: { play, seatIndex: 5, pos: "CO", base: "blunder", leak: { key, ratio, spots: 40, actual: 30, expected: 20.27, hands: 300, examples: [] } },
+      });
+      const { line, note } = selectReviewNote(d, { notation: "BB call" });
+      expect(line).toContain(`${Math.round(ratio * 100)}%`);
+      expect(line).toContain("CO");
+      expect(line).toContain("絶妙手！");
+      expect(line).not.toMatch(/悪手だ|損をし|マルチウェイ|undefined/);
+      expect(note!.points!.map((p) => p.text).join()).toContain("300 ハンド");
+    }
   });
 });

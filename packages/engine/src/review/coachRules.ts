@@ -19,10 +19,9 @@ import type { NotionGrade } from "./strategyVerdict.js";
  *  4-1. BMCB(IP。相手の CB のチェックを見て)       → スライド「BMCB簡易戦略」で打つべきか・サイズを判定(bmcb.ts)。
  *  4-2. IP のダブル/トリプルバレルが 40% 以下         → 大悪手。ポラライズの解説。
  *  4-3. IP のリバーのシンバリュー                      → 75% 以上ならサイズは何でもよい(オーナー指定。OOP は 20〜33%)(40% 以下のバレルは 4-2 が優先)。
- *  5-2. OOP のブロックベット(SRP)                    → セミナッツ/ガチナッツを 33〜50% で打てたら絶妙手。打てなければ緩手。
- *  5-3. リバーでベットに直面                           → MDF を示す。相手のナッツ級の代表3つをブロックしてコールしたら絶妙手。
- *  5-4. リバーのブラフレイズ                           → ナッツ級をブロックした A ハイ/ボードとのワンペアでレイズしたら絶妙手。
- *                                                      その候補で降りたら緩手(シンバリューを打たれ放題になる)。
+ *  5-2. OOP のブロックベット(SRP)                    → セミナッツ/ガチナッツを 33〜50% で打てたら最善。打てなければ緩手。
+ *  5-3. リバーでベットに直面                           → MDF で判定する。ナッツ級のブロッカーは理由として添える。
+ *  5-4. リバーのブラフレイズ                           → これも MDF で判定する。「!!」は相手の癖に合わせた手だけに付く(db の exploit.ts)。
  *
  * 出典: 木原直哉「コミットとは何か」/ ゼロポーカー「ポットコミット」「BMCB」/ ポーカーアカデミー「MDF」/
  *       てっぺー訳 SauloCosta「リバーブラフレイズについての究極のガイド」。
@@ -36,7 +35,6 @@ export type CoachId =
   | "oddsCall"
   | "oddsFold"
   | "squeeze"
-  | "lightAce"
   | "bmcb"
   | "bmcbCheck"
   | "polarize"
@@ -85,8 +83,6 @@ export interface CoachVerdict {
   raiseOption?: boolean | undefined;
   /** 規則上レイズできず、コールかフォールドしか選べない。 */
   callOnly?: boolean | undefined;
-  /** A5s・A4s のライトな 3bet/4bet/5bet のレイズの段(3 = 3bet)。 */
-  raiseLevel?: number | undefined;
   /** スクイーズの判定(db の `squeezeFacts`。オープンレンジの上位半分か・GTO のコールの手か)。 */
   squeeze?: { inTopHalf: boolean; inCallRange: boolean; correct: "squeeze" | "call" | "fold" } | undefined;
   /** 3bet / 4bet ポットのフロップの判定(raisedPot.ts)。 */
@@ -687,19 +683,6 @@ export function judgeCoach(hand: CoachHand, sequenceNumber: number): CoachVerdic
     }
   }
 
-  // 8. A5s・A4s のライトな 3bet/4bet/5bet(オールイン含む)は、コミットしていなければ絶妙手(オーナー指示)。
-  //    コミットは上の 2. が先に大悪手で返している。
-  if (street === "preflop" && (isRaiseLike || kind === "allIn")) {
-    const before = (r.byStreet["preflop"] ?? []).filter((a) => a.kind === "raise" || a.kind === "allIn" || a.kind === "bet").length;
-    const hc = cards(hero.holeCards);
-    const suited = hc.length === 2 && hc[0]!.suit === hc[1]!.suit;
-    const ranks = hc.map((c) => c.rank).sort((a, b) => b - a);
-    const lightAce = suited && ranks[0] === 14 && (ranks[1] === 5 || ranks[1] === 4);
-    if (lightAce && before >= 1) {
-      return { id: "lightAce", grade: "artistic", street, raiseLevel: before + 2, handLabel: ranks[1] === 5 ? "A5s" : "A4s" };
-    }
-  }
-
   if (street === "preflop") return null;
   // ここから下はポストフロップ。マルチウェイ(3人以上)もヘッズアップと同じ判定を使う(オーナー指示)。
   // 相手は「このストリートで最後にベット/レイズした人 → プリフロップのレイザー → 先頭」の順に1人を選ぶ。
@@ -836,7 +819,7 @@ export function judgeCoach(hand: CoachHand, sequenceNumber: number): CoachVerdic
 
   // 5-3 / 5-4. リバーでベットに直面。MDF と、自分のレンジの中での手の位置で判定する(オーナー指示)。
   //   自分の手が自分のレンジの上位 MDF% に入っていれば守る(コール/レイズ)側、入っていなければ降りる側。
-  //   外したら、境目からの差が 10% 未満で悪手、10% 以上で大悪手。ナッツ級のブロッカー(絶妙手)の判定は先に見る。
+  //   外したら、境目からの差が 10% 未満で悪手、10% 以上で大悪手。
   if (street === "river" && r.facing > 0 && made) {
     const p0 = r.potBefore - r.facing;
     const mdf = p0 > 0 ? p0 / (p0 + r.facing) : 0;
@@ -858,13 +841,15 @@ export function judgeCoach(hand: CoachHand, sequenceNumber: number): CoachVerdic
     const inMdf = pctl !== null && pctl <= mdf;
     const gapGrade = (): NotionGrade => (pctl === null ? "inaccuracy" : Math.abs(pctl - mdf) < 0.1 ? "mistake" : "blunder");
     const base = { street, mdf, nutExamples: examples, blocked, handLabel: made.label, equity: pctl === null ? undefined : 1 - pctl };
-    // リバーはオッズではなく MDF とブロッカーで考える(オーナー指示)。
-    if (kind === "call" && blocked.length > 0) return { id: "riverCatch", grade: "artistic", ...base };
-    if ((kind === "raise" || kind === "allIn") && candidate) return { id: "riverRaise", grade: "artistic", ...base };
-    if (kind === "fold" && candidate && r.canRaise) return { id: "riverRaiseMissed", grade: "inaccuracy", ...base };
-    if (kind === "fold" && blocked.length > 0) return { id: "riverFoldBlocker", grade: "inaccuracy", ...base };
-    if (kind === "call") return { id: "riverCallNoBlock", grade: inMdf ? "best" : gapGrade(), ...base };
-    if (kind === "fold") return { id: "riverFoldOk", grade: inMdf ? gapGrade() : "best", ...base };
+    // 良し悪しは MDF だけで決める(オーナー確定 2026-12-27。以前はブロッカーがあるだけで「!!」や緩手にしていた)。
+    // ブロッカーは、同じ評価の理由として解説に添える。
+    const g = (keep: boolean): NotionGrade => (keep === inMdf ? "best" : gapGrade());
+    if (kind === "call" && blocked.length > 0 && inMdf) return { id: "riverCatch", grade: "best", ...base };
+    if ((kind === "raise" || kind === "allIn") && candidate && inMdf) return { id: "riverRaise", grade: "best", ...base };
+    if (kind === "fold" && candidate && r.canRaise && inMdf) return { id: "riverRaiseMissed", grade: gapGrade(), ...base };
+    if (kind === "fold" && blocked.length > 0 && inMdf) return { id: "riverFoldBlocker", grade: gapGrade(), ...base };
+    if (kind === "call") return { id: "riverCallNoBlock", grade: g(true), ...base };
+    if (kind === "fold") return { id: "riverFoldOk", grade: g(false), ...base };
     return { id: "riverMdf", grade: inMdf ? "best" : gapGrade(), ...base };
   }
 
@@ -988,7 +973,7 @@ export function judgeCoach(hand: CoachHand, sequenceNumber: number): CoachVerdic
   const raises = (r.byStreet["preflop"] ?? []).filter((a) => a.kind === "raise" || a.kind === "allIn").length;
   if (!ip && firstToAct && raises === 1 && made && (made.middlePair || made.twoPairOnFlushBoard || made.absoluteNuts)) {
     if (kind === "bet" && sizePct >= BLOCK_MIN_PCT && sizePct <= BLOCK_MAX_PCT) {
-      return { id: "blockBet", grade: "artistic", street, sizePct, handLabel: made.label };
+      return { id: "blockBet", grade: "best", street, sizePct, handLabel: made.label };
     }
     const semiBig = kind === "bet" && sizePct > BLOCK_MAX_PCT && !made.absoluteNuts;
     if ((street === "turn" || street === "river") && (kind === "check" || semiBig)) {

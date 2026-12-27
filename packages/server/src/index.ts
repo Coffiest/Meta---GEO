@@ -16,7 +16,7 @@ import { handleLessonApiRequest } from "./lessonApi.js";
 import { handleResearchApiRequest } from "./researchApi.js";
 import { checkAdminAccess, warnIfDefaultAdminPasscode } from "./adminAuth.js";
 import { startPrimeTimeNotifier } from "./primeTimeNotifier.js";
-import { pruneDirectMessages, pruneResolvedErrorReports, assignMissingAvatars, backfillPlayerProfiles } from "@meta-geo/db";
+import { pruneDirectMessages, pruneResolvedErrorReports, assignMissingAvatars, backfillPlayerProfiles, backfillLeaks } from "@meta-geo/db";
 import {
   getDiagnostics,
   recordError,
@@ -220,4 +220,11 @@ httpServer.listen(PORT, () => {
       .then((n) => n > 0 && console.log(`[profile] prepared ${n} profile(s)`))
       .catch((err) => console.error("[profile] backfill failed:", err));
   }, 20_000).unref();
+  // 絶妙手「!!」の材料(各プレイヤーの癖)を、まだ数えていない大会から裏で少しずつ数える。
+  // 計算が重いので、誰かが遊んでいる間はほとんど譲る。
+  setTimeout(() => {
+    backfillLeaks(() => new Promise((r) => setTimeout(r, lobby.playingCount() > 0 ? 250 : 10).unref()))
+      .then((n) => n > 0 && console.log(`[leaks] counted ${n} tournament(s)`))
+      .catch((err) => console.error("[leaks] backfill failed:", err));
+  }, 60_000).unref();
 });

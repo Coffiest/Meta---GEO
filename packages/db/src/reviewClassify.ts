@@ -84,19 +84,8 @@ export const PREFLOP_BANDS = {
   blunder: 0.1,
 } as const;
 
-/** 芸術的(難しい好手)判定のパラメータ。 */
-export const ARTISTIC = {
-  /** EV損がこれ以下ならGTO的に正しい(=「好手」以上)とみなす。 */
-  maxEvLossBb: 0.05,
-  /** GTO頻度がこれ以下なら「見つけにくい」とみなす。 */
-  maxGtoFreq: 0.15,
-} as const;
-
 /** 信頼できる母集団サイズ(これ未満の GEO のノードは棋譜解析に出さない)。 */
 export const GEO_MIN_SAMPLES = 5000;
-
-/** 「難しい好手」の対象アクション種別(ユーザー確定: 薄いバリュー/オーバーベット/ヒーローコール/ライトフォールド)。 */
-export type DifficultActionKind = "thinValue" | "overbet" | "heroCall" | "lightFold";
 
 export interface GtoActionEV {
   /** アクションのバケット識別子(geoApiのbucketと同じ語彙)。 */
@@ -112,8 +101,6 @@ export interface ClassifyInput {
   chosenBucket: string;
   /** プリフロップか(Book判定に使う)。 */
   isPreflop: boolean;
-  /** 「難しい好手」判定用のアクション種別(該当する場合のみ)。 */
-  difficultKind?: DifficultActionKind | undefined;
 }
 
 export interface ClassifyResult {
@@ -136,7 +123,7 @@ function findChosen(actions: GtoActionEV[], bucket: string): GtoActionEV | null 
  * 1アクションを分類する。gtoActions が空(基準なし)の場合は null を返す(呼び出し側で対象外扱い)。
  */
 export function classifyDecision(input: ClassifyInput): ClassifyResult | null {
-  const { gtoActions, chosenBucket, isPreflop, difficultKind } = input;
+  const { gtoActions, chosenBucket, isPreflop } = input;
   if (gtoActions.length === 0) return null;
 
   const chosen = findChosen(gtoActions, chosenBucket);
@@ -169,16 +156,6 @@ export function classifyDecision(input: ClassifyInput): ClassifyResult | null {
     if (evLossBb < PREFLOP_BANDS.book) return { classification: "book", evLossBb, chosenFreq };
     if (evLossBb < PREFLOP_BANDS.blunder) return { classification: "mistake", evLossBb, chosenFreq };
     return { classification: "blunder", evLossBb, chosenFreq };
-  }
-
-  // --- 芸術的(難しい好手): EV損ほぼゼロ かつ 低頻度 かつ 対象アクション種別 ---
-  if (
-    difficultKind !== undefined &&
-    evLossBb <= ARTISTIC.maxEvLossBb &&
-    chosenFreq > 0 &&
-    chosenFreq <= ARTISTIC.maxGtoFreq
-  ) {
-    return { classification: "artistic", evLossBb, chosenFreq };
   }
 
   // --- EV損がほぼゼロ(正着)の場合、Great / 最善 を判定 ---

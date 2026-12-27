@@ -308,7 +308,7 @@ const donk: Rule = (c) => {
   return v ? donkHit(v) : null;
 };
 
-/** リバーのバリュー: マージナルは大悪手、シンバリューは絶妙手、強い手のOOPブロックは好手。 */
+/** リバーのバリュー: マージナルは大悪手、シンバリューは最善、強い手のOOPブロックは好手。 */
 const riverValue: Rule = (c) => {
   if (c.info.street !== "river" || !c.hand || !c.tex || c.f === null) return null;
   const { hand, tex, f } = c;
@@ -332,12 +332,12 @@ const riverValue: Rule = (c) => {
   if (c.info.position === "OOP") {
     if (hand.made !== "overPair" && f > VERDICT_LIMITS.thinValueOopMax) return marginal("marginalSizeTooBig");
     if (!tex.flushPossible && f >= VERDICT_LIMITS.thinValueOopMin && f <= VERDICT_LIMITS.thinValueOopMax) {
-      return { tag: "thinValue", reason: "thinValueTarget", grade: "artistic" };
+      return { tag: "thinValue", reason: "thinValueTarget", grade: "best" };
     }
     return null;
   }
   if (!tex.flushPossible && f >= VERDICT_LIMITS.thinValueIpMin) {
-    return { tag: "thinValue", reason: "thinValueTarget", grade: "artistic" };
+    return { tag: "thinValue", reason: "thinValueTarget", grade: "best" };
   }
   return null;
 };

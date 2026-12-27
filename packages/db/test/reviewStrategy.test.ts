@@ -285,14 +285,14 @@ describe("applyNotionGrades", () => {
     expect(d.classification).toBe("blunder");
   });
 
-  it("シンバリューは絶妙手に上書きされる", () => {
+  it("シンバリューは最善に上書きされる", () => {
     // BTN が A♥Q♦ でトップペア・グッドキッカー、リバーを80%(IP は 75% 以上ならシンバリュー)で打つ。
     const { hand, betSeq } = riverBetHand(["Ah", "Qd"], ["8h", "9d"], 80);
     const d = decision({ sequenceNumber: betSeq, seatIndex: 0, classification: "good" });
     attachStrategies(hand, [d]);
     applyNotionGrades([d]);
     expect(d.strategy?.tag).toBe("thinValue");
-    expect(d.classification).toBe("artistic");
+    expect(d.classification).toBe("best");
   });
 
   it("判定が無い決定の格付けには触らない", () => {

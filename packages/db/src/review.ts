@@ -1,3 +1,5 @@
+import { applyExploits, hideUnshownExamples, type DecisionExploit } from "./exploit.js";
+import { getLeaksBefore, type Leaks } from "./leaks.js";
 import { averageBadge, readTournamentBadges, saveTournamentBadges, worstBadge, type TournamentBadges } from "./reviewBadges.js";
 import type { SqueezeRange } from "./reviewGto.js";
 import { gtowSceneOf, judgeGtow, type GtowJudgement } from "./gtowPreflop.js";
@@ -23,7 +25,6 @@ import {
   isMistake,
   GEO_MIN_SAMPLES,
   type Classification,
-  type DifficultActionKind,
   type GtoActionEV,
 } from "./reviewClassify.js";
 import { getGeoNodeForReviewSpot, getGeoOpponentForReviewSpot, type GeoReviewOpponent, type HandClassMatrixResult } from "./geoTree.js";
@@ -243,6 +244,8 @@ export interface ReviewedDecision {
   coach?: DecisionCoach | null;
   /** 規則上レイズできず、コールかフォールドしか選べない決定だけに付く(本当に払う額と、勝てるポット)。 */
   callOnly?: { callBb: number; potBb: number } | null;
+  /** 相手の癖に合わせた手(絶妙手「!!」の理由。exploit.ts)。付いた決定だけ。 */
+  exploit?: DecisionExploit;
   /** スクイーズできる場面の、自分・オープナー・コーラーのレンジ表。 */
   squeezeRange?: SqueezeRange | null;
 }
@@ -289,7 +292,6 @@ function analyzeDecisions(hand: ExtractHand, heroSeat: number, decisions: HeroDe
     let evLossBb: number | null = null;
     let outOfScopeReason: string | null = d.outOfScopeReason ?? null;
     let spot: PreflopSpot | null = null;
-    let difficultKind: DifficultActionKind | undefined;
     let gtowResult: GtowJudgement | null = null;
 
     const handClass = handClassLabel(d.holeCards);
@@ -317,7 +319,6 @@ function analyzeDecisions(hand: ExtractHand, heroSeat: number, decisions: HeroDe
         } else if (spot.kind === "vsJam") {
           const riskBb = Math.min(d.effStackBb, Math.max(1, d.facingSizeBb));
           gtoActions = vsJamGtoActions({ jammerPos: spot.jammerPos, heroPos: d.heroPos, riskBb, handClass });
-          // プリフロップは4段階(book/?!/?/??)に集約するため芸術的(difficultKind)は渡さない。
         } else if (spot.kind === "vsOpen") {
           gtoActions = defenseGtoActions({
             openerPos: spot.openerPos,
@@ -357,7 +358,6 @@ function analyzeDecisions(hand: ExtractHand, heroSeat: number, decisions: HeroDe
         gtoActions,
         chosenBucket,
         isPreflop: d.street === "preflop",
-        difficultKind,
       });
       if (result) {
         classification = result.classification;
@@ -421,6 +421,8 @@ function summarize(decisions: ReviewedDecision[]): {
 export function analyzeExtractedHand(
   rawHand: ExtractHand,
   heroUserId: string,
+  /** 席ごとの、相手の癖(`leaksOfSeats`)。渡さなければ「!!」は付かない。 */
+  leaks?: ReadonlyMap<number, Leaks>,
 ): { decisions: ReviewedDecision[]; summary: ReturnType<typeof summarize> } | null {
   // オールインへのコールなど「中身はコール」の手をコールとして読む(ベット扱いでバレルと解説していた)。
   const hand: ExtractHand = { ...rawHand, actions: normalizeCallLikeAggression(rawHand.actions) };
@@ -432,14 +434,19 @@ export function analyzeExtractedHand(
   // ソルバー結果のマージやGEOの上書きの後にも、同じ applyNotionGrades を呼び直す。
   attachStrategies(hand, decisions);
   applyNotionGrades(decisions);
+  if (leaks) applyExploits(hand, decisions, leaks);
   return { decisions, summary: summarize(decisions) };
 }
+
+/** プレイヤーごとの癖を、このハンドの席に割り当てる。 */
+export const leaksOfSeats = (book: ReadonlyMap<string, Leaks>, hand: ExtractHand): Map<number, Leaks> =>
+  new Map(hand.seats.flatMap((s) => (book.has(s.userId) ? [[s.seatIndex, book.get(s.userId)!] as const] : [])));
 
 /** DBから1ハンドを読み、heroの意思決定を解析して純粋な結果を返す(永続化はしない)。 */
 export async function analyzeHand(handId: string, heroUserId: string): Promise<ReviewResult | null> {
   const hand = await prisma.hand.findUnique({
     where: { id: handId },
-    select: { buttonFixedPos: true, levelBigBlind: true, board: true, ...HAND_STAGE_SELECT, ...HAND_INCLUDE },
+    select: { tournamentId: true, buttonFixedPos: true, levelBigBlind: true, board: true, ...HAND_STAGE_SELECT, ...HAND_INCLUDE },
   });
   if (!hand) return null;
   const heroSeatEntry = hand.seats.find((s) => s.userId === heroUserId);
@@ -466,8 +473,10 @@ export async function analyzeHand(handId: string, heroUserId: string): Promise<R
     })),
   };
 
-  const analyzed = analyzeExtractedHand(extractHand, heroUserId);
+  const book = await getLeaksBefore(hand.tournamentId, hand.seats.map((s) => s.userId));
+  const analyzed = analyzeExtractedHand(extractHand, heroUserId, leaksOfSeats(book, extractHand));
   if (!analyzed) return null;
+  hideUnshownExamples(analyzed.decisions);
   void heroSeatEntry;
   return { handId, heroUserId, decisions: analyzed.decisions, ...analyzed.summary };
 }
@@ -547,7 +556,8 @@ export async function saveReview(result: ReviewResult): Promise<string> {
       actionTaken: d.actionTaken as unknown as Prisma.InputJsonValue,
       gtoActions: d.gtoActions === null ? Prisma.JsonNull : (d.gtoActions as unknown as Prisma.InputJsonValue),
       evLossBb: d.evLossBb,
-      classification: d.classification,
+      // 相手の癖による「!!」は対戦ごとに決まるので、保存するのは普段の判定。
+      classification: d.exploit?.base ?? d.classification,
       actionName: d.actionName,
     })),
   });
@@ -649,13 +659,13 @@ export async function applySavedSolverResults(
  * 席ごとに一意の仮の ID を振ってから解析するので、同じユーザーが複数の席にいても取り違えない。
  * ソルバーは相手の決定には回さない(解析中のまま残ると画面が待ち続けるので、対象外の扱いにする)。
  */
-function analyzeOpponents(hand: ExtractHand, heroUserId: string): ReviewedDecision[] {
+function analyzeOpponents(hand: ExtractHand, heroUserId: string, leaks: ReadonlyMap<number, Leaks>): ReviewedDecision[] {
   const out: ReviewedDecision[] = [];
   const keyed = keyedBySeat(hand);
   for (const seat of hand.seats) {
     if (seat.userId === heroUserId) continue;
     if (seat.holeCards.length < 2) continue;
-    const a = analyzeExtractedHand(keyed, `seat:${seat.seatIndex}`);
+    const a = analyzeExtractedHand(keyed, `seat:${seat.seatIndex}`, leaks);
     if (!a) continue;
     for (const d of a.decisions) {
       if (d.outOfScopeReason === "solving") d.outOfScopeReason = "out-of-range";
@@ -730,7 +740,11 @@ export const REVIEW_HAND_SELECT = {
 } satisfies Prisma.HandSelect;
 type ReviewHandRow = Prisma.HandGetPayload<{ select: typeof REVIEW_HAND_SELECT }>;
 
-export function extractHandOf(h: ReviewHandRow): ExtractHand {
+export function extractHandOf(
+  h: Pick<ReviewHandRow, "buttonFixedPos" | "levelBigBlind" | "board" | "playersRemaining" | "itmPlaces" | "tournament" | "actions"> & {
+    seats: Pick<ReviewHandRow["seats"][number], "seatIndex" | "userId" | "startingStack" | "holeCards">[];
+  },
+): ExtractHand {
   return {
     buttonFixedPos: h.buttonFixedPos,
     levelBigBlind: h.levelBigBlind,
@@ -813,6 +827,7 @@ export async function analyzeTournamentForHero(
     })),
   );
 
+  const book = await getLeaksBefore(tournamentId, hands.flatMap((h) => h.seats.map((s) => s.userId)));
   const reviewed: TournamentReviewHand[] = [];
   let anySolving = false;
   const handBadges: TournamentBadges["hands"] = {};
@@ -823,7 +838,8 @@ export async function analyzeTournamentForHero(
     // 敵vs敵(hero不参加)は分類前に安価に除外。
     if (heroNotSeated(h.seats, heroUserId)) continue;
     const extractHand = extractHandOf(h);
-    const analyzed = analyzeExtractedHand(extractHand, heroUserId);
+    const leaks = leaksOfSeats(book, extractHand);
+    const analyzed = analyzeExtractedHand(extractHand, heroUserId, leaks);
     if (!analyzed) continue;
     // 分類後に「振り返る価値が無いハンド」(何もしなかった/BBウォーク/BBチェックのみ/正しい定型フォールド)を除外。
     const skip = isNonReviewableHand(analyzed.decisions);
@@ -837,14 +853,13 @@ export async function analyzeTournamentForHero(
     anySolving = anySolving || stillSolving;
     // GEO母集団解(n≥5000)を引いて decision.geo に格納する(heroのみ。バッジは変えない)。
     if (!opts.skipGeo) await enrichHeroDecisionsWithGeo(h.id, extractHand.seats.length, analyzed.decisions);
-    // 解析するのは自分の決定だけ。相手の手札は分からない前提なので、相手のアクションには
-    // 評価を付けない(オーナー確定)。これで1トーナメントの解析量も相手の人数分だけ減る。
     const summary = summarize(analyzed.decisions);
+    if (opts.opponents !== "full") hideUnshownExamples(analyzed.decisions);
     reviewed.push({
       handId: h.id,
       heroUserId,
       decisions: analyzed.decisions,
-      ...(opts.opponents === "full" ? { opponentDecisions: analyzeOpponents(extractHand, heroUserId) } : {}),
+      ...(opts.opponents === "full" ? { opponentDecisions: analyzeOpponents(extractHand, heroUserId, leaks) } : {}),
       ...(opts.opponents === "locked" ? { opponentLocked: opponentPositions(extractHand, heroUserId) } : {}),
       ...summary,
       handNumber: h.handNumber,
@@ -1052,16 +1067,6 @@ function pseudoEvFromFreq(byBucket: Record<string, number>, chosenBucket: string
   });
 }
 
-/** ポストフロップの「難しい好手」候補種別。頻度が低いときのみ意味を持つ(分類器側でゲート)。 */
-function postflopDifficultKind(chosenBucket: string, facingBb: number, chosenFreq: number): DifficultActionKind | undefined {
-  if (chosenFreq > 0.15 || chosenFreq <= 0) return undefined;
-  if (chosenBucket === "fold" && facingBb > 0) return "lightFold";
-  if (chosenBucket === "checkOrCall" && facingBb > 0) return "heroCall";
-  if (chosenBucket === "bet80-100" || chosenBucket === "bet100+" || chosenBucket === "allIn") return "overbet";
-  if (chosenBucket.startsWith("bet")) return "thinValue";
-  return undefined;
-}
-
 /** DBから ExtractHand を読み込む(analyzeHandと同じ形)。 */
 async function loadExtractHand(handId: string): Promise<ExtractHand | null> {
   const hand = await prisma.hand.findUnique({
@@ -1135,12 +1140,10 @@ export async function enrichAndSaveReview(handId: string, heroUserId: string): P
           if (betBuckets.length === 1) chosenBucket = betBuckets[0]!;
         }
         const gtoActions = pseudoEvFromFreq(cell.byBucket, chosenBucket, d.potBb);
-        const chosenFreq = gtoActions.find((a) => a.bucket === chosenBucket)?.frequency ?? 0;
         const result = classifyDecision({
           gtoActions,
           chosenBucket,
           isPreflop: false,
-          difficultKind: postflopDifficultKind(chosenBucket, d.facingSizeBb ?? 0, chosenFreq),
         });
         if (result) {
           d.gtoActions = gtoActions;
@@ -1179,7 +1182,8 @@ export async function getSavedReviewDecisions(
   for (const d of review.decisions) {
     map.set(d.sequenceNumber, {
       gtoActions: (d.gtoActions as unknown as GtoActionEV[] | null) ?? null,
-      classification: (d.classification as Classification | null) ?? null,
+      // 以前は「GTO の頻度が低い、損の無い手」にも「!!」を付けて保存していた。普段の判定(最善)に戻して読む。
+      classification: d.classification === "artistic" ? "best" : ((d.classification as Classification | null) ?? null),
       evLossBb: d.evLossBb,
       outOfScopeReason: d.outOfScopeReason,
     });

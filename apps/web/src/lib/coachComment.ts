@@ -163,24 +163,6 @@ export function coachComment(c: CoachData): CoachNote {
           "それ以外のボードは GTO でもチェックが多く、強い手も含めてチェックすることでチェックレンジが弱くならず、相手の弱い手でのベットを誘える。SB vs BB には使わないよ。",
       };
     }
-    case "lightAce": {
-      const lv = c.raiseLevel ?? 3;
-      const name = lv >= 5 ? "5bet" : `${lv}bet`;
-      const hand = c.handLabel ?? "A5s";
-      return {
-        title: "A5s・A4s のライトなレイズ",
-        summary: `ナイスなライト${name}！${hand}はいつでも使えるんだ！`,
-        points: [
-          { label: "ハンド", text: `${hand}(A のブロッカー + ホイールのストレート・ナッツフラッシュの可能性)` },
-          { label: "レイズ", text: name },
-        ],
-        body:
-          "A5s・A4s は、3bet・4bet・5bet のブラフ(ライトなレイズ)にいちばん向いているハンド。\n" +
-          "A を1枚持っているので、相手の AA・AK・AQ などの強い手の組み合わせを減らせる(ブロッカー)。\n" +
-          "コールされても、ホイール(A〜5)のストレートやナッツフラッシュになる可能性があり、まったく勝てない手ではない。\n" +
-          "だから、コミットしていない(降りても大きく損しない)スタックなら、いつでもライトなレイズに使っていいよ。",
-      };
-    }
     case "polarize":
       return {
         title: "ポラライズ(バレルは大きく)",
@@ -218,7 +200,7 @@ export function coachComment(c: CoachData): CoachNote {
     case "blockBet":
       return {
         title: "ブロックベット(OOP)",
-        summary: `OOP の${c.handLabel ?? "この手"}で、${pct(c.sizePct)} のブロックベット。そこそこ強いけどレイズされたくない手を安く打って、相手の大きいベットを防ぐ。絶妙だね！`,
+        summary: `OOP の${c.handLabel ?? "この手"}で、${pct(c.sizePct)} のブロックベット。そこそこ強いけどレイズされたくない手を安く打って、相手の大きいベットを防ぐ。いい打ち方だね！`,
         points: [{ label: "サイズ", text: `${pct(c.sizePct)}(33〜50%)` }],
         body:
           "ブロックベットは、OOP が先に安く(33〜50%)打って、相手に大きいベットを打たせないようにするベット。\n" +
