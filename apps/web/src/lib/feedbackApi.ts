@@ -2,7 +2,7 @@ import { APP_VERSION } from "./version";
 
 const SERVER_URL = process.env["NEXT_PUBLIC_SERVER_URL"] ?? "http://localhost:4000";
 
-export type FeedbackKind = "request" | "bug" | "other" | "shareX";
+export type FeedbackKind = "request" | "bug" | "other" | "shareX" | "review";
 export const FEEDBACK_MAX_IMAGES = 3;
 /** 送る前に縮める目安(サーバーの上限 1.3MB より少し小さく)。 */
 const TARGET_BYTES = 1_000_000;
@@ -50,7 +50,7 @@ export async function compressImage(file: File): Promise<{ dataUrl: string; byte
 
 export async function sendFeedback(
   accessToken: string,
-  input: { kind: FeedbackKind; body: string; images: string[] },
+  input: { kind: FeedbackKind; body: string; images: string[]; /** 棋譜解析の報告(kind: "review")に付ける中身。 */ context?: unknown },
 ): Promise<FeedbackResult> {
   try {
     const res = await fetch(`${SERVER_URL}/api/feedback`, {
@@ -60,6 +60,7 @@ export async function sendFeedback(
         kind: input.kind,
         body: input.body,
         appVersion: APP_VERSION,
+        ...(input.context ? { context: input.context } : {}),
         images: input.images.map((data) => ({ data })),
       }),
     });

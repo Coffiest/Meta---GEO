@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "./client.js";
 
 /**
@@ -5,8 +6,9 @@ import { prisma } from "./client.js";
  * 写真は FeedbackImage に分けて保存し、一覧では中身を読まない(管理者画面が1枚ずつ取りに行く)。
  */
 
-/** shareX = 「Xでシェアしてゴールド GET」の申請(オーナーが確認して手動でゴールド1週間を付与)。 */
-export const FEEDBACK_KINDS = ["request", "bug", "other", "shareX"] as const;
+/** review = 棋譜解析の解説の報告(ハンドの記録と台詞を `context` に付ける)。
+ *  shareX = 「Xでシェアしてゴールド GET」の申請(オーナーが確認して手動でゴールド1週間を付与)。 */
+export const FEEDBACK_KINDS = ["request", "bug", "other", "shareX", "review"] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 
 export const FEEDBACK_MAX_BODY = 4000;
@@ -14,6 +16,9 @@ export const FEEDBACK_MAX_IMAGES = 3;
 /** 1枚あたりの上限(端末側で縮小・JPEG 化して 1MB 以下にしてから送る。少し余裕を持たせる)。 */
 export const FEEDBACK_MAX_IMAGE_BYTES = 1_300_000;
 export const FEEDBACK_IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/** 報告に付ける JSON。 */
+export type FeedbackContext = Prisma.InputJsonObject;
 
 export interface FeedbackImageInput {
   mime: string;
@@ -31,6 +36,7 @@ export async function createFeedback(input: {
   appVersion?: string | null;
   userAgent?: string | null;
   images?: FeedbackImageInput[];
+  context?: FeedbackContext | null;
 }): Promise<{ id: string }> {
   const body = input.body.trim().slice(0, FEEDBACK_MAX_BODY);
   const images = (input.images ?? []).slice(0, FEEDBACK_MAX_IMAGES);
@@ -40,6 +46,7 @@ export async function createFeedback(input: {
       userId: input.userId,
       kind: input.kind,
       body,
+      ...(input.context ? { context: input.context } : {}),
       appVersion: input.appVersion?.slice(0, 32) ?? null,
       userAgent: input.userAgent?.slice(0, 400) ?? null,
       images: {
@@ -103,9 +110,14 @@ export async function setFeedbackRead(id: string, read: boolean): Promise<void> 
   await prisma.feedback.update({ where: { id }, data: { readAt: read ? new Date() : null } });
 }
 
-/** この時刻以降にこのユーザーが送った件数(連投の制限に使う)。 */
-export async function countRecentFeedback(userId: string, since: Date): Promise<number> {
-  return prisma.feedback.count({ where: { userId, createdAt: { gte: since } } });
+/** 棋譜解析の報告の中身。大きいので1件ずつ読む(一覧には載せない)。 */
+export async function getFeedbackContext(id: string): Promise<unknown> {
+  return (await prisma.feedback.findUnique({ where: { id }, select: { context: true } }))?.context ?? null;
+}
+
+/** この時刻以降にこのユーザーが送った件数(連投の制限に使う)。棋譜解析の報告は、ほかの意見とは別に数える。 */
+export async function countRecentFeedback(userId: string, since: Date, review = false): Promise<number> {
+  return prisma.feedback.count({ where: { userId, createdAt: { gte: since }, kind: review ? "review" : { not: "review" } } });
 }
 
 /** 「Xでシェアしてゴールド GET」の状態。1人1回だけ申請できる。 */

@@ -4,7 +4,7 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { DecisionInfoRow } from "@/components/review/DecisionInfoRow";
 import { PowerNumberTable } from "@/components/review/PowerNumberTable";
@@ -24,6 +24,8 @@ import { Loader } from "@/components/ui/Loader";
 import { CLASSIFICATION_META, type Classification } from "@/lib/classification";
 import { FADE, SPRING_MOVE, SPRING_SHEET, SPRING_THROW } from "@/lib/motion";
 import type { ReviewedDecision } from "@/lib/reviewApi";
+import type { ReportPart } from "@/lib/reviewReport";
+import { useReviewReport } from "@/components/review/ReviewReportSheet";
 
 /** 見出しの「○○手です」(chess.com の「絶妙手です」に当たる)。 */
 const GRADE_SENTENCE: Record<Classification, string> = {
@@ -92,6 +94,7 @@ export function DecisionHeadline({
   ) : decision.squeezeRange ? (
     <SqueezeRangeTable range={decision.squeezeRange} hand={heroHand} mineName={mineName} />
   ) : undefined;
+  const report = useReviewReport();
   const [sheet, setSheet] = useState<"detail" | "range" | null>(null);
   const points = note?.points;
   const hasDetail = !!points?.length || !!(note?.title && note.body) || !!gtowTable;
@@ -143,6 +146,7 @@ export function DecisionHeadline({
           text={line}
           onDetail={hasDetail ? () => setSheet("detail") : undefined}
           onRange={hasRange ? () => setSheet("range") : undefined}
+          onReport={report ? () => report("line") : undefined}
         />
       </div>
       {gtoLabelOf ? (
@@ -151,7 +155,7 @@ export function DecisionHeadline({
         info && <p className="mt-2 text-[11px] font-semibold tabular-nums text-fg-3">{info}</p>
       )}
 
-      <ReviewSheet open={sheet === "detail"} onClose={() => setSheet(null)} title={note?.title ?? "解説"}>
+      <ReviewSheet part="detail" open={sheet === "detail"} onClose={() => setSheet(null)} title={note?.title ?? "解説"}>
         <DetailContent
           summary={line}
           points={points}
@@ -160,7 +164,7 @@ export function DecisionHeadline({
           extra={note?.powerNumberHand ? <PowerNumberTable highlight={note.powerNumberHand} /> : gtowTable}
         />
       </ReviewSheet>
-      <ReviewSheet open={sheet === "range"} onClose={() => setSheet(null)} title={`${notation} のレンジ`}>
+      <ReviewSheet part="range" open={sheet === "range"} onClose={() => setSheet(null)} title={`${notation} のレンジ`}>
         <div className="space-y-6">
           {gtowTable && (
             <div className="space-y-2.5">
@@ -240,10 +244,12 @@ function SpeakerBubble({
   text,
   onDetail,
   onRange,
+  onReport,
 }: {
   text: string;
   onDetail: (() => void) | undefined;
   onRange: (() => void) | undefined;
+  onReport: (() => void) | undefined;
 }) {
   const voice = useSpeaker();
   const speaker = voice.speaker;
@@ -268,10 +274,11 @@ function SpeakerBubble({
               <p className="text-[12px] font-semibold leading-[1.6] text-fg"><TermText text={voice.say(text)} /></p>
             </div>
           </div>
-          {(onDetail || onRange) && (
-            <div className="mt-2 flex gap-2">
-              {onDetail && <SheetButton icon="info" label="詳しく見る" onClick={onDetail} />}
-              {onRange && <SheetButton icon="table" label="レンジを見る" onClick={onRange} />}
+          {(onDetail || onRange || onReport) && (
+            <div className="mt-2 flex gap-1.5">
+              {onDetail && <SheetButton label="詳しく見る" onClick={onDetail} />}
+              {onRange && <SheetButton label="レンジを見る" onClick={onRange} />}
+              {onReport && <SheetButton label="報告する" onClick={onReport} />}
             </div>
           )}
         </div>
@@ -288,16 +295,15 @@ function SpeakerBubble({
   );
 }
 
-/** 全画面のシートを開くボタン。見た目は小さくし、押せる範囲は上下に広げる。 */
-function SheetButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+/** シートを開くボタン。3つ並んでも幅 320px の画面で折れないよう、文字だけにする。見た目は小さくし、押せる範囲は上下に広げる。 */
+function SheetButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      className="glass-btn pressable relative flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-white/[0.14] px-2 text-[13px] font-black text-fg before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+      className="glass-btn pressable relative flex h-9 flex-auto items-center justify-center whitespace-nowrap rounded-full bg-white/[0.14] px-1.5 text-[clamp(10.5px,3.2vw,13px)] font-black text-fg before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
     >
-      <Icon name={icon} className="h-3.5 w-3.5 shrink-0" />
       {label}
     </button>
   );
@@ -353,11 +359,12 @@ function DetailContent({
  * 解析の画面はスプリングで動くモーダルの中にあり、その中の `fixed` は親の transform に閉じ込められるため、
  * body 直下へポータルで出す。下から出るシート(SPRING_SHEET)で、背景のタップか「閉じる」で閉じる。
  */
-function ReviewSheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+function ReviewSheet({ part, open, onClose, title, children }: { part: ReportPart; open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const voice = useSpeaker();
   const speaker = voice.speaker;
+  const report = useReviewReport();
   if (!mounted) return null;
   return createPortal(
     <AnimatePresence>
@@ -375,6 +382,19 @@ function ReviewSheet({ open, onClose, title, children }: { open: boolean; onClos
                   className="h-11 w-auto shrink-0 select-none"
                   style={{ aspectRatio: voice.aspect }}
                 />
+              )
+            }
+            trailing={
+              report && (
+                <button
+                  type="button"
+                  onClick={() => report(part)}
+                  aria-haspopup="dialog"
+                  aria-label="報告する"
+                  className="glass-btn pressable relative grid h-9 w-9 shrink-0 place-items-center bg-white/[0.12] text-fg before:absolute before:-inset-1 before:content-['']"
+                >
+                  <Icon name="flag" className="h-[18px] w-[18px]" />
+                </button>
               )
             }
           />

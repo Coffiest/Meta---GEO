@@ -15,6 +15,8 @@ import type { KnowledgeContext } from "@/lib/reviewKnowledge";
 import { PokerTable } from "@/components/PokerTable";
 import { liveHands, useRunoutEquity } from "@/lib/runoutEquity";
 import { cardToString } from "@meta-geo/engine/src/types/card.js";
+import { buildReviewReport, type ReportPart } from "@/lib/reviewReport";
+import { ReviewReportProvider, ReviewReportSheet, useReviewReport } from "@/components/review/ReviewReportSheet";
 import { FitBox } from "@/components/review/FitBox";
 import { PlayingCard } from "@/components/PlayingCard";
 import { playersFromTimeline, revealedFromTimeline, type ReplayStep, type TournamentReplay } from "@/lib/replay";
@@ -222,6 +224,7 @@ export function ReviewReplayView({
   );
   const lockedSeqs = useMemo(() => new Set((currentHand?.opponentLocked ?? []).map((l) => l.sequenceNumber)), [currentHand]);
   const { openPricing } = usePricingSheet();
+  const [report, setReport] = useState<ReportPart | null>(null);
   // 解説の引き当てに使う文脈。ハンドが切り替わるたびに作り直す。
   const knowledgeContext = useMemo<KnowledgeContext | undefined>(
     () =>
@@ -243,9 +246,10 @@ export function ReviewReplayView({
   const seatCount = Math.max(6, currentHand.timeline.seats.length);
 
   return (
-    // exit は付けない。この画面はモーダル(AnimatePresence の子)の中で総括と入れ替わるだけで、
-    // exit を付けると AnimatePresence に退場待ちとして登録されたまま残り、モーダルを閉じても
-    // 透明な全画面の膜が消えずにヒストリー画面のタップを全部塞いでいた(フリーズに見えた)。
+    <ReviewReportProvider value={setReport}>
+    {/* exit は付けない。この画面はモーダル(AnimatePresence の子)の中で総括と入れ替わるだけで、
+    exit を付けると AnimatePresence に退場待ちとして登録されたまま残り、モーダルを閉じても
+    透明な全画面の膜が消えずにヒストリー画面のタップを全部塞いでいた(フリーズに見えた)。 */}
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -336,6 +340,8 @@ export function ReviewReplayView({
               {stepNotation(step, currentHand.timeline)}
             </p>
           )}
+          {/* 解説の吹き出しがある手は、吹き出しの中に「報告する」がある。鍵の付いた相手の手には出さない。 */}
+          {step.type === "handStart" || !(step.actorIsHero ? step.decision : oppBySeq.has(step.sequenceNumber) || lockedSeqs.has(step.sequenceNumber)) ? <ReportLink /> : null}
           </FitBox>
         </motion.div>
       </div>
@@ -430,7 +436,39 @@ export function ReviewReplayView({
           </button>
         </div>
       </div>
+      <ReviewReportSheet
+        part={report}
+        accessToken={accessToken}
+        onClose={() => setReport(null)}
+        build={(parts) =>
+          knowledgeContext
+            ? buildReviewReport({
+                tournamentId,
+                hand: currentHand,
+                heroUserId,
+                context: knowledgeContext,
+                target: { seq: step.type === "action" ? step.sequenceNumber : null, parts },
+              })
+            : null
+        }
+      />
     </motion.div>
+    </ReviewReportProvider>
+  );
+}
+
+/** 解説の無い手にも置く「報告する」(「解説が出ない」も報告できるように)。 */
+function ReportLink() {
+  const report = useReviewReport();
+  return (
+    <button
+      type="button"
+      onClick={() => report?.("other")}
+      aria-haspopup="dialog"
+      className="glass-btn pressable mt-3 h-9 bg-white/[0.14] px-4 text-[13px] font-black text-fg"
+    >
+      報告する
+    </button>
   );
 }
 

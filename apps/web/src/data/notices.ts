@@ -148,6 +148,25 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 4,
+    from: "2026-12-27",
+    items: [
+      {
+        icon: "flag",
+        title: ["解説の間違いを報告", "Report a wrong comment", "해설 오류 신고", "报告解说错误", "回報解說錯誤", "Reporte erros na análise", "Avisa de errores del análisis"],
+        body: [
+          "棋譜解析の「報告する」から、おかしい所をすぐ送れる。",
+          "Tap “報告する” in a review to tell us what looks wrong.",
+          "분석 화면의 ‘報告する’로 이상한 곳을 바로 보낼 수 있어요.",
+          "在复盘中点“報告する”，马上告诉我们哪里不对。",
+          "在復盤中點「報告する」，馬上告訴我們哪裡不對。",
+          "Na análise, toque em “報告する” e conte o que está errado.",
+          "En el análisis, toca “報告する” y cuéntanos qué falla.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */

@@ -28,6 +28,7 @@ import {
   listErrorReports,
   listFeedback,
   countUnreadFeedback,
+  getFeedbackContext,
   getFeedbackImage,
   setFeedbackRead,
   summarizeErrorReports,
@@ -695,6 +696,13 @@ export async function handleAdminApiRequest(req: IncomingMessage, res: ServerRes
       const unreadOnly = url.searchParams.get("unread") === "1";
       const [items, unread] = await Promise.all([listFeedback({ limit, unreadOnly }), countUnreadFeedback()]);
       sendJson(res, 200, { items, unread });
+      return true;
+    }
+
+    // 棋譜解析の報告の中身(ハンドの記録と台詞)。一覧には載せず、開いたときに1件だけ返す。
+    if (url.pathname === "/api/admin/feedback-context" && req.method === "GET") {
+      const context = await getFeedbackContext(url.searchParams.get("id") ?? "");
+      sendJson(res, context ? 200 : 404, context ? { context } : { error: "not found" });
       return true;
     }
 
