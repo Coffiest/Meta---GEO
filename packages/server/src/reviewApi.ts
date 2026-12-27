@@ -8,7 +8,7 @@ import {
   analyzeTournamentForHero,
   getTournamentBadges,
   revealAllHoleCards,
-  lockOpponentDecisions,
+  getReviewGeo,
   getSubscriptionStatusForUser,
   applySavedSolverResults,
   createOrRefreshReview,
@@ -90,8 +90,7 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
 
     // 無料の要約(広告つき画面用)。「最善が何個」等の分類件数のみを返し、課金ゲートは掛けない。
     // ハンドごとの詳細(hands)は含めない(=詳細を見るには下の /api/review/tournament が必要)。
-    // 内部の解析処理自体は詳細版と同じ関数を呼ぶが、結果はDBキャッシュされるため
-    // 「無料の要約→有料の詳細」と2回呼んでも計算コストが二重にはならない。
+    // 呼ぶたびに全ハンドを解析する。詳細を開く画面からは同時に呼ばない(同じ計算が2回走る)。
     if (url.pathname === "/api/review/tournament/summary" && req.method === "POST") {
       const body = await readJsonBody(req);
       const tournamentId = body["tournamentId"];
@@ -99,7 +98,7 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
         sendJson(res, 400, { error: "tournamentId required" });
         return true;
       }
-      const review = await analyzeTournamentForHero(tournamentId, user.id);
+      const review = await analyzeTournamentForHero(tournamentId, user.id, { skipGeo: true });
       if (review.solving) {
         const key = `tourney:${tournamentId}|${user.id}`;
         if (!enrichInFlight.has(key)) {
@@ -178,14 +177,19 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
         });
         return true;
       }
-      const analyzed = await analyzeTournamentForHero(tournamentId, user.id, {
-        opponents: true,
-        includeHandId: typeof body["handId"] === "string" ? body["handId"] : undefined,
-      });
       // プラチナ(管理者の付与を含む)は、相手の手札(マックした手も)と相手の解説が見られる(オーナー確定)。
-      // それ以外には相手の解説の中身を返さず、位置だけ返す(画面はぼかしてプラチナへ誘導する)。
+      // それ以外には相手の決定の位置だけを返す(解析もしない。画面はぼかしてプラチナへ誘導する)。
       const { plan } = await getSubscriptionStatusForUser(user.id);
-      const review = plan === "platinum" ? await revealAllHoleCards(analyzed) : lockOpponentDecisions(analyzed);
+      const platinum = plan === "platinum";
+      const handId = typeof body["handId"] === "string" ? body["handId"] : undefined;
+      const analyzed = await analyzeTournamentForHero(tournamentId, user.id, {
+        opponents: platinum ? "full" : "locked",
+        includeHandId: handId,
+        onlyHandId: body["only"] === true ? handId : undefined,
+        // light: GEO の集計は画面があとから取る(/api/review/geo)。付けない古い画面には今までどおり載せる。
+        skipGeo: body["light"] === true,
+      });
+      const review = platinum ? await revealAllHoleCards(analyzed) : analyzed;
       // ソルバー未完了が残っていればバックグラウンドで事前計算を起動(クライアントはポーリング)。
       if (review.solving) {
         const key = `tourney:${tournamentId}|${user.id}`;
@@ -197,6 +201,19 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
         }
       }
       sendJson(res, 200, review);
+      return true;
+    }
+
+    // 1ハンドの GEO の集計(「レンジを見る」)。上の light で省いた分を、見ているハンドだけあとから取る。
+    if (url.pathname === "/api/review/geo" && req.method === "POST") {
+      const { tournamentId, handId } = await readJsonBody(req);
+      if (typeof tournamentId !== "string" || typeof handId !== "string") {
+        sendJson(res, 400, { error: "tournamentId and handId required" });
+        return true;
+      }
+      // 上の一括解析と同じ関門(同じトーナメントなら無料枠は減らない)。
+      const quota = await checkAndConsumeReviewQuota(user.id, tournamentId);
+      sendJson(res, quota.allowed ? 200 : 402, quota.allowed ? await getReviewGeo(tournamentId, handId, user.id) : { error: "quota_exceeded" });
       return true;
     }
 

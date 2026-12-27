@@ -97,26 +97,88 @@ export function evaluate5(cards: readonly Card[]): HandRank {
   return { category: HAND_CATEGORY.highCard, ranks: ranksDesc };
 }
 
-function combinations<T>(items: readonly T[], k: number): T[][] {
-  if (k === 0) return [[]];
-  if (items.length < k) return [];
-  const [first, ...rest] = items;
-  const withFirst = combinations(rest, k - 1).map((c) => [first as T, ...c]);
-  const withoutFirst = combinations(rest, k);
-  return [...withFirst, ...withoutFirst];
+/** ランクの集合(ビット r = ランク r)に含まれる、いちばん高いストレートの最高位。無ければ 0。 */
+function straightHighOf(mask: number): number {
+  const m = mask & (1 << 14) ? mask | 2 : mask; // A は 1 としても使う
+  const run = m & (m >> 1) & (m >> 2) & (m >> 3) & (m >> 4);
+  return run === 0 ? 0 : 31 - Math.clz32(run) + 4;
 }
 
-/** 5枚以上(通常7枚: ホール2+ボード5)のカードから最強の5枚の役を求める */
+/** out に、集合の高い方から n 個のランクを足す。 */
+function pushTop(out: number[], mask: number, n: number): number[] {
+  for (let m = mask, k = n; k > 0 && m !== 0; k--) {
+    const r = 31 - Math.clz32(m);
+    out.push(r);
+    m &= ~(1 << r);
+  }
+  return out;
+}
+
+const top = (mask: number) => 31 - Math.clz32(mask);
+
+/**
+ * 5枚以上(通常7枚: ホール2+ボード5)のカードから最強の5枚の役を求める。
+ * 21通りの5枚を総当たりせず、枚数とスートの集計から直接決める(棋譜解析の計算のほとんどがここだった)。
+ * 総当たりと同じ答えになることは `test/handEvaluator.test.ts` が確かめる。
+ */
 export function evaluateBest(cards: readonly Card[]): HandRank {
   if (cards.length < 5) {
     throw new Error(`evaluateBest requires at least 5 cards, got ${cards.length}`);
   }
-  let best: HandRank | null = null;
-  for (const combo of combinations(cards, 5)) {
-    const rank = evaluate5(combo);
-    if (best === null || compareHandRank(rank, best) > 0) {
-      best = rank;
-    }
+  // s1〜s4 = その枚数以上あるランクの集合。c/d/h/s = スートごとのランクの集合。
+  let s1 = 0;
+  let s2 = 0;
+  let s3 = 0;
+  let s4 = 0;
+  let c = 0;
+  let d = 0;
+  let h = 0;
+  let s = 0;
+  let nc = 0;
+  let nd = 0;
+  let nh = 0;
+  let ns = 0;
+  for (let i = 0; i < cards.length; i++) {
+    const card = cards[i]!;
+    const bit = 1 << card.rank;
+    s4 |= s3 & bit;
+    s3 |= s2 & bit;
+    s2 |= s1 & bit;
+    s1 |= bit;
+    if (card.suit === "clubs") (c |= bit), nc++;
+    else if (card.suit === "diamonds") (d |= bit), nd++;
+    else if (card.suit === "hearts") (h |= bit), nh++;
+    else (s |= bit), ns++;
   }
-  return best!;
+  const flush = nc >= 5 ? c : nd >= 5 ? d : nh >= 5 ? h : ns >= 5 ? s : 0;
+  if (flush !== 0) {
+    const high = straightHighOf(flush);
+    if (high > 0) return { category: HAND_CATEGORY.straightFlush, ranks: [high] };
+  }
+  if (s4 !== 0) {
+    const q = top(s4);
+    return { category: HAND_CATEGORY.fourOfAKind, ranks: pushTop([q], s1 & ~(1 << q), 1) };
+  }
+  if (s3 !== 0) {
+    const t = top(s3);
+    const pairs = s2 & ~(1 << t);
+    if (pairs !== 0) return { category: HAND_CATEGORY.fullHouse, ranks: [t, top(pairs)] };
+  }
+  if (flush !== 0) return { category: HAND_CATEGORY.flush, ranks: pushTop([], flush, 5) };
+  const high = straightHighOf(s1);
+  if (high > 0) return { category: HAND_CATEGORY.straight, ranks: [high] };
+  if (s3 !== 0) {
+    const t = top(s3);
+    return { category: HAND_CATEGORY.threeOfAKind, ranks: pushTop([t], s1 & ~(1 << t), 2) };
+  }
+  if (s2 !== 0) {
+    const p = top(s2);
+    const rest = s2 & ~(1 << p);
+    if (rest !== 0) {
+      const q = top(rest);
+      return { category: HAND_CATEGORY.twoPair, ranks: pushTop([p, q], s1 & ~(1 << p) & ~(1 << q), 1) };
+    }
+    return { category: HAND_CATEGORY.onePair, ranks: pushTop([p], s1 & ~(1 << p), 3) };
+  }
+  return { category: HAND_CATEGORY.highCard, ranks: pushTop([], s1, 5) };
 }

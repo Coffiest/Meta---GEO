@@ -649,7 +649,7 @@ export async function applySavedSolverResults(
  */
 function analyzeOpponents(hand: ExtractHand, heroUserId: string): ReviewedDecision[] {
   const out: ReviewedDecision[] = [];
-  const keyed: ExtractHand = { ...hand, seats: hand.seats.map((s) => ({ ...s, userId: `seat:${s.seatIndex}` })) };
+  const keyed = keyedBySeat(hand);
   for (const seat of hand.seats) {
     if (seat.userId === heroUserId) continue;
     if (seat.holeCards.length < 2) continue;
@@ -663,15 +663,15 @@ function analyzeOpponents(hand: ExtractHand, heroUserId: string): ReviewedDecisi
   return out;
 }
 
-/** プラチナでない人に返す形: 相手の解説の中身は落とし、位置(手番)だけ残す。 */
-export function lockOpponentDecisions(review: TournamentReview): TournamentReview {
-  return {
-    ...review,
-    hands: review.hands.map(({ opponentDecisions, ...h }) => ({
-      ...h,
-      opponentLocked: (opponentDecisions ?? []).map((d) => ({ sequenceNumber: d.sequenceNumber, seatIndex: d.seatIndex })),
-    })),
-  };
+/** 席ごとに一意の仮の ID を振る(同じユーザーが複数の席にいても取り違えない)。 */
+const keyedBySeat = (hand: ExtractHand): ExtractHand => ({ ...hand, seats: hand.seats.map((s) => ({ ...s, userId: `seat:${s.seatIndex}` })) });
+
+/** プラチナでない人に返す、相手の解説がある手の位置(手番)だけ。中身は見せないので解析もしない。 */
+function opponentPositions(hand: ExtractHand, heroUserId: string): { sequenceNumber: number; seatIndex: number }[] {
+  const keyed: ExtractHand = { ...keyedBySeat(hand), actions: normalizeCallLikeAggression(hand.actions) };
+  return hand.seats
+    .filter((s) => s.userId !== heroUserId && s.holeCards.length >= 2)
+    .flatMap((s) => extractHeroDecisions(keyed, `seat:${s.seatIndex}`).map((d) => ({ sequenceNumber: d.sequenceNumber, seatIndex: s.seatIndex })));
 }
 
 /** heroが着席していないハンド(敵vs敵)か。分類前の安価な除外に使う。 */
@@ -774,7 +774,12 @@ export async function analyzeTournamentForHero(
   tournamentId: string,
   heroUserId: string,
   opts: {
-    opponents?: boolean;
+    /** 相手の決定。"full" は解析する(プラチナだけ)、"locked" は位置だけ。無ければ付けない。 */
+    opponents?: "full" | "locked";
+    /** このハンドだけを解析する(履歴のハンドから開いたとき、全ハンドを待たせない)。バッジの作り置きには触らない。 */
+    onlyHandId?: string | undefined;
+    /** GEO の集計(「レンジを見る」)を引かない。あとから `getReviewGeo` で1ハンドずつ取る。 */
+    skipGeo?: boolean;
     /** 「振り返る価値が無いハンド」でも必ず含めるハンド(履歴でそのハンドを押したとき)。 */
     includeHandId?: string | undefined;
     /** バッジだけが要るとき。GEO の集計を引かない(バッジには影響しない)。 */
@@ -782,7 +787,7 @@ export async function analyzeTournamentForHero(
   } = {},
 ): Promise<TournamentReview> {
   const hands = await prisma.hand.findMany({
-    where: { tournamentId, seats: { some: { userId: heroUserId } } },
+    where: { tournamentId, seats: { some: { userId: heroUserId } }, ...(opts.onlyHandId ? { id: opts.onlyHandId } : {}) },
     orderBy: { handNumber: "asc" },
     select: REVIEW_HAND_SELECT,
   });
@@ -806,10 +811,10 @@ export async function analyzeTournamentForHero(
     const badge = worstBadge(grades);
     if (badge) handBadges[h.id] = badge;
     if (!skip) averaged.push(...grades);
-    if (opts.badgesOnly || (skip && h.id !== opts.includeHandId)) continue;
+    if (opts.badgesOnly || (skip && h.id !== opts.includeHandId && h.id !== opts.onlyHandId)) continue;
     anySolving = anySolving || stillSolving;
     // GEO母集団解(n≥5000)を引いて decision.geo に格納する(heroのみ。バッジは変えない)。
-    await enrichHeroDecisionsWithGeo(h.id, extractHand.seats.length, analyzed.decisions);
+    if (!opts.skipGeo) await enrichHeroDecisionsWithGeo(h.id, extractHand.seats.length, analyzed.decisions);
     // 解析するのは自分の決定だけ。相手の手札は分からない前提なので、相手のアクションには
     // 評価を付けない(オーナー確定)。これで1トーナメントの解析量も相手の人数分だけ減る。
     const summary = summarize(analyzed.decisions);
@@ -817,7 +822,8 @@ export async function analyzeTournamentForHero(
       handId: h.id,
       heroUserId,
       decisions: analyzed.decisions,
-      ...(opts.opponents ? { opponentDecisions: analyzeOpponents(extractHand, heroUserId) } : {}),
+      ...(opts.opponents === "full" ? { opponentDecisions: analyzeOpponents(extractHand, heroUserId) } : {}),
+      ...(opts.opponents === "locked" ? { opponentLocked: opponentPositions(extractHand, heroUserId) } : {}),
       ...summary,
       handNumber: h.handNumber,
       isFavorite: h.seats.some((s) => s.userId === heroUserId && s.isFavorite),
@@ -825,9 +831,12 @@ export async function analyzeTournamentForHero(
     });
   }
 
-  await saveTournamentBadges(tournamentId, heroUserId, hands.length, { badge: averageBadge(averaged), hands: handBadges }).catch((err) =>
-    console.error("[review] badge save failed:", err),
-  );
+  // 1ハンドだけの解析で作り置き(トーナメント全体の平均)を上書きしない。
+  if (!opts.onlyHandId) {
+    await saveTournamentBadges(tournamentId, heroUserId, hands.length, { badge: averageBadge(averaged), hands: handBadges }).catch((err) =>
+      console.error("[review] badge save failed:", err),
+    );
+  }
 
   // 件数はバッジの付いた全決定、GTO精度はEV損が分かる決定だけ(summarize と同じ考え方)。
   const allClassified = reviewed.flatMap((h) => h.decisions).filter((d) => d.classification !== null);
@@ -846,6 +855,12 @@ export async function analyzeTournamentForHero(
     hands: reviewed,
     solving: anySolving,
   };
+}
+
+/** 1ハンドの、自分の決定ごとの GEO の集計(キーは sequenceNumber)。最初の表示を待たせないよう、解析とは別に取る。 */
+export async function getReviewGeo(tournamentId: string, handId: string, heroUserId: string): Promise<Record<number, NonNullable<ReviewedDecision["geo"]>>> {
+  const review = await analyzeTournamentForHero(tournamentId, heroUserId, { onlyHandId: handId });
+  return Object.fromEntries((review.hands[0]?.decisions ?? []).flatMap((d) => (d.geo ? [[d.sequenceNumber, d.geo]] : [])));
 }
 
 /** 履歴に出すバッジ。作り置きが無いトーナメントだけ、1つずつ解析して作る(重なった依頼は順番に待つ)。 */
