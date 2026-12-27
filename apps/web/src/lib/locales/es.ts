@@ -332,6 +332,7 @@ export const es: Record<string, string> = {
   "lobby.favorites": "Favoritas",
   "lobby.batchAnalyze": "Análisis en lote",
   "lobby.reviewRowHint": "Toca para analizar",
+  "lobby.tapToReview": "Toca y\nrepasa",
   "lobby.reviewHand": "Analizar",
   "lobby.resume.title": "Partida en curso",
   "lobby.resume.away": "Ausente",
