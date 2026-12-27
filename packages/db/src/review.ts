@@ -765,6 +765,13 @@ export function timelineOf(h: ReviewHandRow, heroUserId: string): ReviewHandTime
   };
 }
 
+/** 解析を待っている間に見せる1ハンド。自分の手札とボードだけ(相手の手札は載せない)。 */
+export interface ReviewPreviewHand {
+  handNumber: number;
+  cards: string[];
+  board: string[];
+}
+
 /**
  * 1トーナメントの、heroが着席した全ハンドをまとめて解析する(チェスドットコム風の一括解析)。
  * 各ハンドに再生用タイムラインを含み、保存済みソルバー結果をマージして返す。
@@ -780,6 +787,10 @@ export async function analyzeTournamentForHero(
     onlyHandId?: string | undefined;
     /** GEO の集計(「レンジを見る」)を引かない。あとから `getReviewGeo` で1ハンドずつ取る。 */
     skipGeo?: boolean;
+    /** 解析を始める前に、全ハンドの札を渡す(待っている間に見せる)。 */
+    onHands?: (hands: ReviewPreviewHand[]) => void;
+    /** 1ハンドの解析が終わるたびに、上の一覧での番号と、そのハンドのバッジを渡す。 */
+    onHandDone?: (index: number, badge: Classification | null) => void;
     /** 「振り返る価値が無いハンド」でも必ず含めるハンド(履歴でそのハンドを押したとき)。 */
     includeHandId?: string | undefined;
     /** バッジだけが要るとき。GEO の集計を引かない(バッジには影響しない)。 */
@@ -792,11 +803,19 @@ export async function analyzeTournamentForHero(
     select: REVIEW_HAND_SELECT,
   });
 
+  opts.onHands?.(
+    hands.map((h) => ({
+      handNumber: h.handNumber,
+      cards: h.seats.find((s) => s.userId === heroUserId)?.holeCards ?? [],
+      board: h.board,
+    })),
+  );
+
   const reviewed: TournamentReviewHand[] = [];
   let anySolving = false;
   const handBadges: TournamentBadges["hands"] = {};
   const averaged: (Classification | null)[] = [];
-  for (const h of hands) {
+  for (const [index, h] of hands.entries()) {
     // 解析は重いので、1ハンドごとに対局の処理へ順番を譲る(同じサーバーで卓が動いている)。
     await new Promise((r) => setImmediate(r));
     // 敵vs敵(hero不参加)は分類前に安価に除外。
@@ -810,6 +829,7 @@ export async function analyzeTournamentForHero(
     const grades = analyzed.decisions.map((d) => d.classification);
     const badge = worstBadge(grades);
     if (badge) handBadges[h.id] = badge;
+    opts.onHandDone?.(index, badge);
     if (!skip) averaged.push(...grades);
     if (opts.badgesOnly || (skip && h.id !== opts.includeHandId && h.id !== opts.onlyHandId)) continue;
     anySolving = anySolving || stillSolving;

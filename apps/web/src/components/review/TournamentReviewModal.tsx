@@ -6,6 +6,7 @@ import { motion, PresenceContext, useIsPresent, useReducedMotion } from "framer-
 import { SPRING_MOVE, SPRING_SHEET } from "@/lib/motion";
 import {
   fetchTournamentReview,
+  type ReviewPreview,
   type ReviewQuotaInfo,
   type TournamentReview,
 } from "@/lib/reviewApi";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/classification";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { ReviewReplayView, HAIRLINE, SHEET_BG } from "@/components/review/ReviewReplayView";
+import { HandsPreview } from "@/components/review/HandsPreview";
 import { buildTournamentReplay } from "@/lib/replay";
 import { useCountUp } from "@/lib/useCountUp";
 import { AdSlot } from "@/components/AdSlot";
@@ -120,6 +122,8 @@ export function TournamentReviewModal({
   // 無料枠超過(402)時のペイウォール情報。
   /** まだ1ハンド分しか届いていない(残りのハンドを取っている途中)。 */
   const [partial, setPartial] = useState(false);
+  /** 解析を待っている間に見せる、全ハンドの札とバッジ。 */
+  const [preview, setPreview] = useState<ReviewPreview | null>(null);
   const [quota, setQuota] = useState<ReviewQuotaInfo | null>(null);
   const [view, setView] = useState<"detail" | "replay">("detail");
   const [stepIndex, setStepIndex] = useState(0);
@@ -147,10 +151,17 @@ export function TournamentReviewModal({
     setError(null);
     setQuota(null);
     setPartial(false);
+    setPreview(null);
     void (async () => {
       let shown = false;
       for (const only of initialHandId ? [true, false] : [false]) {
-        const res = await fetchTournamentReview(tournamentId, accessToken, initialHandId, only).catch(() => ({ status: "error" as const }));
+        const res = await fetchTournamentReview(
+          tournamentId,
+          accessToken,
+          initialHandId,
+          only,
+          only ? undefined : (p) => !cancelled && setPreview(p),
+        ).catch(() => ({ status: "error" as const }));
         if (cancelled) return;
         if (res.status === "ok" && !(only && res.data.hands.length === 0)) {
           // 新しいサーバーが出る前は、1ハンドだけの依頼にも全ハンドが返る。そのときは2回目を頼まない。
@@ -334,7 +345,9 @@ export function TournamentReviewModal({
           </motion.button>
         </div>
 
-        {loading || partial ? (
+        {(loading || partial) && preview && preview.hands.length > 0 ? (
+          <HandsPreview preview={preview} />
+        ) : loading || partial ? (
           <div className="flex items-center justify-center gap-2.5 rounded-[20px] bg-surface p-10 text-[14px] font-medium text-fg-2 shadow-e1">
             <Loader size="sm" />
             全ハンドを解析中…

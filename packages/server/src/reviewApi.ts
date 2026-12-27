@@ -182,7 +182,23 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
       const { plan } = await getSubscriptionStatusForUser(user.id);
       const platinum = plan === "platinum";
       const handId = typeof body["handId"] === "string" ? body["handId"] : undefined;
+      // stream: 1行に1つの JSON で、全ハンドの札 → 終わったハンドのバッジ → 解析の結果、の順に送る(待っている間に見せる)。
+      const stream = body["stream"] === true;
+      const line = (v: unknown) => void res.write(`${JSON.stringify(v)}\n`);
       const analyzed = await analyzeTournamentForHero(tournamentId, user.id, {
+        ...(stream
+          ? {
+              onHands: (hands) => {
+                res.writeHead(200, {
+                  "content-type": "application/x-ndjson; charset=utf-8",
+                  "cache-control": "no-store, no-transform",
+                  "access-control-allow-origin": process.env["WEB_ORIGIN"] ?? "*",
+                });
+                line({ hands });
+              },
+              onHandDone: (index, badge) => line({ done: index, badge }),
+            }
+          : {}),
         opponents: platinum ? "full" : "locked",
         includeHandId: handId,
         onlyHandId: body["only"] === true ? handId : undefined,
@@ -200,7 +216,10 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
             .finally(() => enrichInFlight.delete(key));
         }
       }
-      sendJson(res, 200, review);
+      if (stream) {
+        line({ review });
+        res.end();
+      } else sendJson(res, 200, review);
       return true;
     }
 
@@ -316,6 +335,11 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
     return true;
   } catch (err) {
     console.error("[reviewApi] request failed:", err);
+    if (res.headersSent) {
+      // 途中まで送ってしまった応答。結果の行が無いまま閉じると、画面は失敗として扱う。
+      res.end();
+      return true;
+    }
     sendJson(res, 500, { error: "internal error" });
     return true;
   }
