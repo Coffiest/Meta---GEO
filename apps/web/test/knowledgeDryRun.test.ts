@@ -292,9 +292,9 @@ describe("戦略判定・役割の解説", () => {
     expect(idsFor(decision, river, 50)[0]).toBe("verdict-flush-draw-miss");
   });
 
-  it("シンバリューには、絶妙手の理由(バリューターゲット)が出る", () => {
+  it("シンバリューには、最善の理由(バリューターゲット)が出る", () => {
     const decision = riverDecision(
-      strat({ role: "otherBet", tag: "thinValue", reason: "thinValueTarget", grade: "artistic" })
+      strat({ role: "otherBet", tag: "thinValue", reason: "thinValueTarget", grade: "best" })
     );
     expect(idsFor(decision, river, 50)[0]).toBe("verdict-thin-value");
   });

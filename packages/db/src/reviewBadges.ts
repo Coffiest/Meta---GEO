@@ -10,7 +10,7 @@ import { CLASSIFICATION_ORDER, type Classification } from "./reviewClassify.js";
  * 一覧を開くたびに解析すると重いので、結果を1トーナメント1行で保存しておく。棋譜解析を開くと最新の結果で上書きする。
  * **バッジの判定の規則を変えたら `REVIEW_BADGE_VERSION` を1つ上げる**(古い作り置きを、次に見たときに作り直す)。
  */
-export const REVIEW_BADGE_VERSION = 2;
+export const REVIEW_BADGE_VERSION = 3;
 
 export interface TournamentBadges {
   /** トーナメントの平均。バッジの付いた決定が無ければ null。 */

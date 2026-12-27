@@ -37,11 +37,11 @@ const DRY = ["As", "7h", "2d", "Kc", "3s"];
 // 同スート3枚(フラッシュ完成)のリバー。
 const FLUSH = ["9s", "8s", "2d", "Kc", "3s"];
 
-describe("シンバリューベット → 絶妙手", () => {
+describe("シンバリューベット → 最善", () => {
   it("トップペア・グッドキッカーで、OOP から 20〜33% で打てばシンバリュー", () => {
     const v = judgeBet(info({ potFraction: 0.3, position: "OOP" }), ["Ah", "Qd"], DRY);
     expect(v.tag).toBe("thinValue");
-    expect(v.grade).toBe("artistic");
+    expect(v.grade).toBe("best");
   });
 
   it("IP なら 75% 以上はサイズに関係なくシンバリュー", () => {
@@ -57,7 +57,7 @@ describe("シンバリューベット → 絶妙手", () => {
     // ボードの最高は K、2番目の J にヒット = ミドルペア。
     const v = judgeBet(info({ potFraction: 0.33, position: "OOP" }), ["Jd", "9h"], ["7d", "Ks", "2c", "Jh", "3s"]);
     expect(v.tag).toBe("thinValue");
-    expect(v.grade).toBe("artistic");
+    expect(v.grade).toBe("best");
   });
 
   it("フラッシュが完成しうるボードではシンバリューにしない", () => {

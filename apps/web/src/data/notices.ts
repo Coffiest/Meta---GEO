@@ -167,6 +167,25 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 5,
+    from: "2026-12-27",
+    items: [
+      {
+        icon: "star",
+        title: ["絶妙手「!!」が新しく", "A new meaning for “!!”", "‘!!’가 새로워졌어요", "“!!”焕然一新", "「!!」煥然一新", "O “!!” mudou", "El “!!” ha cambiado"],
+        body: [
+          "相手の癖を突いた手に付くように。相手がどれだけずれているかも数字で分かる。",
+          "It now marks plays that exploit an opponent's habits, and shows how far off they are.",
+          "상대의 버릇을 노린 플레이에 붙고, 얼마나 벗어났는지도 숫자로 보여 줘요.",
+          "现在用于针对对手习惯的打法，并用数字显示对手偏离了多少。",
+          "現在用於針對對手習慣的打法，並用數字顯示對手偏離了多少。",
+          "Agora marca jogadas que exploram hábitos do rival e mostra o tamanho do desvio.",
+          "Ahora marca jugadas que explotan hábitos del rival y muestra cuánto se desvía.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */

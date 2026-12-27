@@ -11,7 +11,7 @@ import { AFTER_CHECK_RAISE_BODY, CHECK_RAISE_BODY, DONK_BODY, PROBE_BODY } from 
  *
  * ## 判定との関係(オーナー確定)
  *
- * - **ポストフロップのバッジは、GTOではなくこのノートの内容で決まる**(9段階、最高は絶妙手)。
+ * - **ポストフロップのバッジは、GTOではなくこのノートの内容で決まる**(9段階、「!!」は相手の癖に合わせた手だけで、ここでは付けない)。
  *   評価のルール表は `packages/engine/src/review/strategyVerdict.ts`。どのルールにも当たらない手は
  *   GTOのバッジのまま。評価が付いた手には、その理由の解説(`strategyReason` を条件にしたもの)が必ず先に出る。
  *   同じ理由でも「推奨どおり(最善)」と「ずれ」で言い方を変えたいときは `classification` を併記する。

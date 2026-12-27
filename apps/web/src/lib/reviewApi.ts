@@ -48,6 +48,25 @@ export interface DecisionStrategy {
   keepGto?: boolean;
 }
 
+export interface DecisionExploit {
+  play: "threeBet" | "open" | "continue" | "fold" | "bluff" | "thinValue" | "bluffCatch" | "laydown";
+  seatIndex: number;
+  /** 癖のある相手のポジション。 */
+  pos: string;
+  leak: {
+    key: string;
+    ratio: number;
+    spots: number;
+    actual: number;
+    expected: number;
+    hands: number;
+    examples: { hand: string; pos: string; shown: boolean }[];
+  };
+  base: Classification;
+  range?: { normal: number; adjusted: number };
+  odds?: { kind: "equity" | "mdf"; required: number; normal: number; adjusted: number };
+}
+
 export interface ReviewedDecision {
   sequenceNumber: number;
   street: string;
@@ -94,6 +113,8 @@ export interface ReviewedDecision {
   } | null;
   /** 規則上レイズできず、コールかフォールドしか選べない決定だけに付く(本当に払う額と、勝てるポット)。 */
   callOnly?: { callBb: number; potBb: number } | null;
+  /** 相手の癖に合わせた手(絶妙手「!!」の理由)。サーバーの `exploit.ts` と同じ形。 */
+  exploit?: DecisionExploit;
   /**
    * コーチのルール(ポットコミット・オッズ・BMCB・ポラライズ・シンバリュー・ブロックベット・リバーの MDF/ブロッカー/ブラフレイズ)。
    * grade があれば格付けはこれで決まっている。文章は `lib/coachComment.ts` が id から組み立てる。古い解析には無い。
@@ -104,7 +125,6 @@ export interface ReviewedDecision {
       | "oddsCall"
       | "oddsFold"
       | "squeeze"
-      | "lightAce"
       | "bmcb"
       | "bmcbCheck"
       | "polarize"
@@ -137,7 +157,6 @@ export interface ReviewedDecision {
     checkRaiseOk?: boolean;
     raiseOption?: boolean;
     callOnly?: boolean;
-    raiseLevel?: number;
     raisedPot?: {
       spot: "ip3bettor" | "oop3bettor" | "oop4betCaller" | "vsDonkJam";
       board: string;

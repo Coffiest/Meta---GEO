@@ -171,12 +171,13 @@ Ten Four Poker(トーナメント版)— TenFourPoker(tenfour-poker.com)を参�
 - **15bb 以下・誰も参加していない局面のオープンは、パワーナンバーで格付けする(オーナー指示)。** 表と判定は `packages/engine/src/review/powerNumber.ts`(出典: poker-nyuumon.com/power-number)。有効M =(開始時のスタック ÷ その時点のポット[SB+BB+アンティ])× 後ろに控えている人数。有効M が表の数字より小さければオールイン、∞ はいつでも、空欄は有効M が 3 未満のときだけ。`attachPowerNumbers` が決定に載せ、`applyNotionGrades` が GTO・記事より優先して格付けを置き換える。画面は解説の「詳しく見る」に同じ数字・同じ色の表(`PowerNumberTable`。画像は使わず部品で描く)を出す。
 - **コーチのルール(オーナー指示。該当する局面では必ずこの解説とバッジ。どの格付けよりも優先)** は `packages/engine/src/review/coachRules.ts` の `judgeCoach`(db の `attachCoach` が載せ、`applyNotionGrades` が最優先で格付けを置き換える)。文章は `apps/web/src/lib/coachComment.ts`、記事の要点は `knowledge/coach-rules.md`。
   - プリフロップ・フロップのポットコミット(ベット後に相手のオールインへのコールの必要勝率が 25% 以下 = SPR 0.5。分かりやすいコミットだけ)→ 大悪手。
-  - ベットへのコール(フロップ・ターン)→ 必要勝率と、相手のアクションから見積もったレンジに対する推定勝率(相手の実際の手札は使わない)。**リバーはオッズではなく MDF とブロッカー**(相手のナッツ級の代表3つを抑えていればコール側、抑えていなければフォールド側。オーナー指示)。
+  - ベットへのコール(フロップ・ターン)→ 必要勝率と、相手のアクションから見積もったレンジに対する推定勝率(相手の実際の手札は使わない)。**リバーはオッズではなく MDF**(コール・レイズ・フォールドとも。ナッツ級のブロッカーは理由として添えるだけ。オーナー確定 2026-12-27)。
   - **OOP のオリジナルレイザーは、フロップが J ハイ以下・モノトーンなら必ずチェック(オーナー指示)。** チェックしたら「!」(素晴らしい = 唯一の好手)、打ったら大悪手(`coachRules.ts` の `oopFlopCheck`)。
   - **フロップの CB(オリジナルレイザー・IP・SRP・相手のチェックを受けて)** は Amu「Flop CBの基礎 (BTN vs BB)」のソリューションどおりに判定する(オーナー指示。BTN vs BB に限らない)。判定は `packages/engine/src/review/flopCb.ts`(ボードの7分類は GEO と同じ `geo/boardClass.ts`)、文章は `coachComment.ts` の `flopCbComment`、要点は `knowledge/flop-cb.md`。有料記事なので文章はそのまま写さず、自分の言葉で要約する。
   - **シンバリューのサイズ(オーナー指定 2026-10-30・全体でそろえる)**: OOP は 20〜33%(超えるとマージナル)、IP は 75% 以上ならサイズは何でもよい。判定は `strategyVerdict.ts`(`VERDICT_LIMITS.thinValue*`)と `coachRules.ts` の 4-3、文章は `coachComment.ts`・`reviewKnowledge.ts`、レッスンも同じ値。
-  - BMCB / IP のバレル 40% 以下(大悪手・ポラライズ)/ IP のシンバリュー / OOP のブロックベット(SRP)/ リバーの MDF・ナッツ級のブロッカーでのコール(絶妙手)・ブラフレイズ(絶妙手)・その候補で降りる(緩手)。
-- **相手の決定の解説(プラチナ限定・オーナー確定)。** 自分以外の全席(人間も自動の席も同じ扱い)の全決定を、自分と同じ解析・同じバッジで評価し、解説役「ラフくん」(`rafu_v1.png`。`scripts/character-rafu.py` で書き出し)が**同じ中身を関西弁で**話す(`lib/kansai.ts` の規則で口調だけ置き換え。`lib/speakerContext.tsx` の `RafuVoice`)。サーバーは `analyzeTournamentForHero(..., { opponents: true })` で解析し、プラチナ以外には `lockOpponentDecisions` で中身を落として位置だけ返す。画面はぼかしたラフくんの吹き出しと「相手プレイヤーの解説はプラチナプランで」を出し、タップで料金のシート(`PricingPanel`、プラチナを選んだ状態)を開く。総括レポートは自分の決定だけ。
+  - BMCB / IP のバレル 40% 以下(大悪手・ポラライズ)/ IP のシンバリュー / OOP のブロックベット(SRP)/ リバーの MDF。
+- **絶妙手「!!」は、普段の正解とは違うが、その相手の癖には正しい手だけ(オーナー確定 2026-12-27。仕様は `docs/exploit-spec.md`)。** ほかの理由で `artistic` を付けない。相手の癖は、その対戦より前のハンドを大会ごとに数えた `LeakStat` だけから読む(棋譜解析のたびに相手のハンドを読み直さない)。判定は `packages/db/src/exploit.ts`、台詞は `lib/exploitComment.ts`(何%ずれているかを必ず数字で言う)。見せなかった手の名前はプラチナ以外に渡さない。相手の種別で分岐しない。
+- **相手の決定の解説(プラチナ限定・オーナー確定)。** 自分以外の全席(人間も自動の席も同じ扱い)の全決定を、自分と同じ解析・同じバッジで評価し、解説役「ラフくん」(`rafu_v1.png`。`scripts/character-rafu.py` で書き出し)が**同じ中身を関西弁で**話す(`lib/kansai.ts` の規則で口調だけ置き換え。`lib/speakerContext.tsx` の `RafuVoice`)。サーバーは `analyzeTournamentForHero(..., { opponents: "full" })` で解析し、プラチナ以外は `"locked"`(解析せず位置だけ返す)。画面はぼかしたラフくんの吹き出しと「相手プレイヤーの解説はプラチナプランで」を出し、タップで料金のシート(`PricingPanel`、プラチナを選んだ状態)を開く。総括レポートは自分の決定だけ。
 - 棋譜解析のポジションは `reviewPositions`(実際のブラインドの席から数える。画面は卓と同じ名前、GTO の表は 6-max の言葉)。アクションは `normalizeCallLikeAggression` を通してから読む(額を上げていないオールイン/レイズはコール)。
 
 ## 自動の席の意思決定(`packages/server/src/botStrategy/`)

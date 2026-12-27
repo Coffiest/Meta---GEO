@@ -19,6 +19,7 @@ import {
   computeMttPrizeStructure,
   invalidateRankedEntries,
   refreshPlayerProfile,
+  saveTournamentLeaks,
   getEliteFrames,
   getRatings,
   applyTournamentRating,
@@ -1672,6 +1673,8 @@ export class MttSession implements GameSession {
       where: { id: this.dbTournamentId },
       data: { status: "finished", finishedAt: new Date() },
     });
+    // 棋譜解析の「!!」の材料(全員の癖)を、裏で数えておく。
+    saveTournamentLeaks(this.dbTournamentId).catch((err) => console.error("[leaks] count failed:", err));
   }
 
   // --- ブラインドクロック ---

@@ -83,24 +83,9 @@ describe("classifyDecision", () => {
     expect(classifyDecision({ gtoActions: mix, chosenBucket: "bet60-80", isPreflop: false })?.evLossBb).toBeCloseTo(0);
   });
 
-  it("難しい好手(低頻度・EV損ゼロ・対象種別)は artistic で上書き", () => {
-    const r = classifyDecision({
-      gtoActions: acts([["checkOrCall", 0.9, 0.5], ["bet100+", 0.1, 0.5]]),
-      chosenBucket: "bet100+",
-      isPreflop: false,
-      difficultKind: "overbet",
-    });
-    expect(r?.classification).toBe("artistic");
-  });
-
-  it("対象種別でも高頻度なら artistic にしない", () => {
-    const r = classifyDecision({
-      gtoActions: acts([["checkOrCall", 0.3, 0.5], ["bet100+", 0.7, 0.5]]),
-      chosenBucket: "bet100+",
-      isPreflop: false,
-      difficultKind: "overbet",
-    });
-    expect(r?.classification).not.toBe("artistic");
+  it("頻度が低くても、損の無い手は最善(「!!」は相手の癖に合わせた手だけ)", () => {
+    const r = classifyDecision({ gtoActions: acts([["checkOrCall", 0.9, 0.5], ["bet100+", 0.1, 0.5]]), chosenBucket: "bet100+", isPreflop: false });
+    expect(r?.classification).toBe("best");
   });
 });
 

@@ -367,7 +367,9 @@ function judgeSqueeze(spot: SqueezeSpot | null, d: ReviewedDecision): CoachVerdi
   const kind = d.actionTaken.kind;
   const action = kind === "raise" || kind === "bet" || kind === "allIn" ? "squeeze" : kind === "call" ? "call" : kind === "fold" ? "fold" : null;
   if (!action) return null;
-  const correct = f.inTopHalf ? "squeeze" : f.inCallRange ? "call" : "fold";
+  // A5s・A4s は、A のブロッカーとして軽くスクイーズしてよい(レンジの画面の「b」と同じ)。
+  const blocker = action === "squeeze" && (spot.handClass === "A5s" || spot.handClass === "A4s");
+  const correct = f.inTopHalf || blocker ? "squeeze" : f.inCallRange ? "call" : "fold";
   const grade: NotionGrade =
     action === correct
       ? "best"

@@ -684,6 +684,23 @@ model ReviewBadge {
   @@id([tournamentId, userId])
 }
 
+/// プレイヤーごと・大会ごとの、均衡からのズレの集計(絶妙手「!!」の材料。leaks.ts)。何度でも作り直せる派生データ。
+/// ハンドの無かった大会は userId が空の1行だけを残す(数え終わった印)。
+model LeakStat {
+  id           String   @id @default(uuid())
+  tournamentId String
+  userId       String
+  /// その大会の最後のハンドの時刻。
+  playedAt     DateTime
+  hands        Int
+  version      Int
+  /// { [場面]: { n: 機会, act: した回数, exp: 正しい回数, ex: 証拠の手 } }
+  data         Json
+
+  @@index([userId, playedAt])
+  @@index([tournamentId])
+}
+
 /// heroの1意思決定ぶんの分析結果。
 model ReviewDecision {
   id               String     @id @default(uuid())

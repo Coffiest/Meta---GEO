@@ -14,7 +14,7 @@ import {
   type SngTier,
   type SngTierConfig,
 } from "@meta-geo/engine";
-import { prisma, setLiveHandFavorite, recordHand, recordBuyIn, recordPayout, refundBuyIn, getEliteFrames, invalidateRankedEntries, refreshPlayerProfile, getRatings, applyTournamentRating, animalKeyFromSeed } from "@meta-geo/db";
+import { prisma, setLiveHandFavorite, recordHand, recordBuyIn, recordPayout, refundBuyIn, getEliteFrames, invalidateRankedEntries, refreshPlayerProfile, saveTournamentLeaks, getRatings, applyTournamentRating, animalKeyFromSeed } from "@meta-geo/db";
 import { lastAggressorSeat } from "./bot.js";
 import { decideStrongBotAction, randomPersona, type BotPersona } from "./botStrategy/index.js";
 import { computeRevealedSeats, SHOWDOWN_REVEAL_STEP_MS, showdownOrder } from "./showdown.js";
@@ -1785,6 +1785,8 @@ export class TableSession implements GameSession {
       where: { id: this.dbTournamentId },
       data: { status: "finished", finishedAt: new Date() },
     });
+    // 棋譜解析の「!!」の材料(全員の癖)を、裏で数えておく。
+    saveTournamentLeaks(this.dbTournamentId).catch((err) => console.error("[leaks] count failed:", err));
 
     if (this.privateOptions) {
       const standings: PrivateStanding[] = seats.map((seat, index) => {
