@@ -900,21 +900,54 @@ export async function getReviewGeo(tournamentId: string, handId: string, heroUse
   return Object.fromEntries((review.hands[0]?.decisions ?? []).flatMap((d) => (d.geo ? [[d.sequenceNumber, d.geo]] : [])));
 }
 
-/** 履歴に出すバッジ。作り置きが無いトーナメントだけ、1つずつ解析して作る(重なった依頼は順番に待つ)。 */
-let badgeQueue: Promise<unknown> = Promise.resolve();
-export async function getTournamentBadges(userId: string, tournamentIds: readonly string[]): Promise<Record<string, TournamentBadges>> {
-  const run = async () => {
-    const got = await readTournamentBadges(userId, tournamentIds);
-    const missing = tournamentIds.filter((id) => !got.has(id));
-    for (const id of missing) await analyzeTournamentForHero(id, userId, { badgesOnly: true });
-    if (missing.length > 0) for (const [id, b] of await readTournamentBadges(userId, missing)) got.set(id, b);
-    return Object.fromEntries(got);
-  };
-  const cached = await readTournamentBadges(userId, tournamentIds);
-  if (cached.size === tournamentIds.length) return Object.fromEntries(cached);
-  const job = badgeQueue.then(run, run);
-  badgeQueue = job.catch(() => undefined);
-  return job;
+/** バッジを作る順番待ち。1つずつ解析する。作り置きの無いもの(urgent)を先に、古い規則のものは後でゆっくり作り直す。 */
+const badgeJobs = new Map<string, { urgent: boolean; run: () => Promise<unknown>; done: Promise<void>; finish: () => void }>();
+let badgeWorking = false;
+
+function makeBadges(tournamentId: string, userId: string, urgent: boolean): Promise<void> {
+  const key = `${tournamentId}:${userId}`;
+  const waiting = badgeJobs.get(key);
+  if (waiting) {
+    waiting.urgent ||= urgent;
+    return waiting.done;
+  }
+  let finish = () => {};
+  const done = new Promise<void>((r) => (finish = r));
+  badgeJobs.set(key, { urgent, run: () => analyzeTournamentForHero(tournamentId, userId, { badgesOnly: true }), done, finish });
+  void workBadges();
+  return done;
+}
+
+async function workBadges(): Promise<void> {
+  if (badgeWorking) return;
+  badgeWorking = true;
+  while (badgeJobs.size > 0) {
+    const [key, job] = [...badgeJobs].find(([, j]) => j.urgent) ?? [...badgeJobs][0]!;
+    const started = Date.now();
+    await job.run().catch((err) => console.error("[review] badges failed:", err));
+    badgeJobs.delete(key);
+    job.finish();
+    // 急がない作り直しは、かかった時間の5倍休む(同じサーバーで卓が動いている)。急ぐものが来たらすぐ始める。
+    const rest = job.urgent ? 0 : Math.min(10_000, (Date.now() - started) * 5);
+    for (let t = 0; t < rest && ![...badgeJobs.values()].some((j) => j.urgent); t += 50) await new Promise((r) => setTimeout(r, 50).unref());
+  }
+  badgeWorking = false;
+}
+
+/**
+ * 履歴に出すバッジ。作り置きがあれば、古い規則のものでもすぐ返し、裏で作り直す。
+ * 無いものは解析して作る。`waitMs` を過ぎたら、できた分だけ返す(残りは裏で続けるので、もう一度頼めば届く)。
+ */
+export async function getTournamentBadges(userId: string, tournamentIds: readonly string[], waitMs = Infinity): Promise<Record<string, TournamentBadges>> {
+  const got = await readTournamentBadges(userId, tournamentIds);
+  const missing = tournamentIds.filter((id) => !got.has(id));
+  if (missing.length > 0) {
+    const all = Promise.all(missing.map((id) => makeBadges(id, userId, true)));
+    await (waitMs === Infinity ? all : Promise.race([all, new Promise((r) => setTimeout(r, waitMs))]));
+    for (const [id, b] of await readTournamentBadges(userId, missing)) got.set(id, b);
+  }
+  for (const [id, b] of got) if (b.stale) void makeBadges(id, userId, false);
+  return Object.fromEntries([...got].map(([id, { badge, hands }]) => [id, { badge, hands }]));
 }
 
 /** 9段階分類ごとの件数を集計する(広告付き無料要約画面の「最善が何個」表示に使う)。 */

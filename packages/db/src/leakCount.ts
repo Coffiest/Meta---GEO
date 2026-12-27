@@ -99,8 +99,16 @@ const LEAK_SELECT = {
   actions: REVIEW_HAND_SELECT.actions,
 } satisfies Prisma.HandSelect;
 
+/** 1ハンド数えるたびに呼ぶ休み。`spentMs` は、いまのハンドにかかった時間。 */
+type Pause = (spentMs: number) => Promise<unknown>;
+/**
+ * かかった時間の `times` 倍休む。本番のサーバーは共有の CPU で、使い続けると全体(対局・履歴)が遅くなるので、
+ * 集計が使うのは数%までに抑える。
+ */
+const restFor = (times: number): Pause => (spentMs) => new Promise((r) => setTimeout(r, Math.max(20, spentMs * times)).unref());
+
 /** 1つの大会の、全員分のズレを数えて残す。 */
-export async function saveTournamentLeaks(tournamentId: string, pause: () => Promise<unknown> = () => new Promise((r) => setImmediate(r))): Promise<void> {
+export async function saveTournamentLeaks(tournamentId: string, pause: Pause = restFor(10)): Promise<void> {
   const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId }, select: { gameType: true } });
   if (!tournament || tournament.gameType === PRIVATE_GAME_TYPE) return;
   const ids = await prisma.hand.findMany({ where: { tournamentId }, orderBy: { handNumber: "asc" }, select: { id: true, createdAt: true } });
@@ -112,8 +120,9 @@ export async function saveTournamentLeaks(tournamentId: string, pause: () => Pro
       select: LEAK_SELECT,
     });
     for (const h of hands) {
-      await pause();
+      const started = performance.now();
       countHand(extractHandOf(h), new Map(h.seats.map((s) => [s.seatIndex, s.resultStackDelta])), totals);
+      await pause(performance.now() - started);
     }
   }
   const playedAt = ids.at(-1)?.createdAt ?? new Date();
@@ -138,23 +147,29 @@ export async function saveTournamentLeaks(tournamentId: string, pause: () => Pro
 }
 
 /**
- * まだ数えていない大会(終わったものと、1日以上たって中断したもの)を、古い順に1つずつ数える。サーバーの起動後に裏で動かす。
- * 全部終わったら、途中で作られた履歴のバッジの作り置きを古い扱いにする(次に見たときに作り直す)。数えた大会の数を返す。
+ * まだ数えていない大会(終わったものと、1日以上たって中断したもの)を、新しい順に1つずつ数える。サーバーの起動後に裏で動かす。
+ * 全部終わったら、数えた大会より後の、履歴のバッジの作り置きを古い扱いにする(次に見たときに裏で作り直す)。数えた大会の数を返す。
  */
-export async function backfillLeaks(idle: () => Promise<unknown>): Promise<number> {
-  const todo = await prisma.$queryRaw<{ id: string }[]>`
-    SELECT t."id" FROM "Tournament" t
+export async function backfillLeaks(pause: Pause = restFor(30)): Promise<number> {
+  const todo = await prisma.$queryRaw<{ id: string; createdAt: Date }[]>`
+    SELECT t."id", t."createdAt" FROM "Tournament" t
     WHERE (t."status" = 'finished' OR t."createdAt" < now() - interval '1 day') AND t."gameType" <> ${PRIVATE_GAME_TYPE}
       AND NOT EXISTS (SELECT 1 FROM "LeakStat" l WHERE l."tournamentId" = t."id" AND l."version" = ${LEAK_VERSION})
-    ORDER BY t."createdAt" ASC`;
+    ORDER BY t."createdAt" DESC`;
   let made = 0;
-  for (const { id } of todo) {
-    await idle();
-    await saveTournamentLeaks(id, idle).then(
-      () => made++,
+  let oldest: Date | null = null;
+  for (const { id, createdAt } of todo) {
+    await saveTournamentLeaks(id, pause).then(
+      () => {
+        made++;
+        oldest = createdAt;
+      },
       (err) => console.error("[leaks] backfill failed:", err),
     );
   }
-  if (made > 0) await prisma.reviewBadge.updateMany({ where: { computedAt: { lt: new Date() } }, data: { version: 0 } });
+  if (oldest) {
+    await prisma.$executeRaw`
+      UPDATE "ReviewBadge" b SET "version" = 0 FROM "Tournament" t WHERE t."id" = b."tournamentId" AND t."createdAt" >= ${oldest}`;
+  }
   return made;
 }
