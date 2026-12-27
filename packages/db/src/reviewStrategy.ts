@@ -12,6 +12,7 @@ import {
   judgePowerNumber,
   gradePowerNumber,
   judgeCoach,
+  readCallFacts,
   oddsCallGrade,
   type CoachVerdict,
   PN_MAX_STACK_BB,
@@ -158,6 +159,7 @@ export function attachArticles(hand: ExtractHand, decisions: ReviewedDecision[],
       effStackBb: d.effStackBb,
       potBb: d.potBb,
       facingSizeBb: d.facingSizeBb,
+      callOnly: d.callOnly != null,
       bucket: d.actionTaken.bucket,
       role: d.strategy?.role ?? null,
       boardChange,
@@ -203,6 +205,8 @@ export function attachStrategies(hand: ExtractHand, decisions: ReviewedDecision[
   });
 
   for (const d of decisions) {
+    const facts = readCallFacts({ bigBlind: hand.levelBigBlind, seats: hand.seats, actions: hand.actions }, d.sequenceNumber);
+    d.callOnly = facts && !facts.canRaise ? { callBb: facts.call / hand.levelBigBlind, potBb: facts.pot / hand.levelBigBlind } : null;
     const hole = holeBySeat.get(d.seatIndex) ?? [];
     const spr = d.potBb > 0 ? d.effStackBb / d.potBb : null;
     const spot = spots.get(d.sequenceNumber);
@@ -225,7 +229,8 @@ export function attachStrategies(hand: ExtractHand, decisions: ReviewedDecision[
       if (spot?.kind === "afterCheckRaise") v = judgeSpotDecision(spot, action, hole, hand.board, { potType, spr });
       const barrel = action === "check" ? barrelChecks.get(d.sequenceNumber) : undefined;
       if (!v && barrel) v = judgeBarrelCheck(barrel, hole, hand.board, spr);
-      if (!v && spot) v = judgeSpotDecision(spot, action, hole, hand.board, { potType, spr });
+      // チェックレイズの表は「レイズすべき手をコールした」を咎めるので、レイズできない場面では見ない。
+      if (!v && spot && !(spot.kind === "checkRaise" && d.callOnly)) v = judgeSpotDecision(spot, action, hole, hand.board, { potType, spr });
     }
     d.strategy = v ? toStrategy(null, v) : null;
   }
@@ -325,7 +330,8 @@ interface SqueezeSpot {
 
 /** スクイーズできる場面(オープン1回 + コール1人以上のあとに自分の番。自分はまだ動いていない)か。 */
 function squeezeSpotOf(hand: ExtractHand, d: ReviewedDecision): SqueezeSpot | null {
-  if (d.street !== "preflop") return null;
+  // レイズできない場面(オープンが自分の残り以上)では、スクイーズという選択が無い。
+  if (d.street !== "preflop" || d.callOnly) return null;
   let opener: number | null = null;
   let openerAllIn = false;
   let caller: number | null = null;

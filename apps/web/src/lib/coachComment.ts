@@ -81,9 +81,12 @@ export function coachComment(c: CoachData): CoachNote {
       const ok = (c.equity ?? 0) >= (c.requiredEquity ?? 1);
       const formula = `${bb(c.callBb)} ÷(${bb(c.potBb)} + ${bb(c.callBb)})= ${pct(c.requiredEquity)}`;
       const raise = c.raiseOption ?? c.checkRaiseOk ?? false;
-      const raiseWord = c.checkRaiseOk || c.raiseOption ? "チェックレイズ" : "レイズ";
+      // 「チェックレイズ」と言うのは、自分が先にチェックしていたときだけ。
+      const raiseWord = c.checkRaiseOk ? "チェックレイズ" : "レイズ";
       // まずレイズの判定、次にオッズ(オーナー指示)。
-      const first = raise
+      const first = c.callOnly
+        ? "レイズはできない場面だから、コールかフォールドの二択。"
+        : raise
         ? `${c.handLabel ? `${c.handLabel}は` : "この手は"}${raiseWord}する手だよ。コールではなく${raiseWord}で大きくしにいこう。`
         : `${c.handLabel ? `${c.handLabel}は` : "この手は"}${raiseWord}する手ではないから、コールかフォールドの二択。`;
       const second = ok
@@ -93,7 +96,7 @@ export function coachComment(c: CoachData): CoachNote {
         title: "レイズの判定とオッズ",
         summary: first + second,
         points: [
-          { label: "レイズ", text: raise ? `${raiseWord}する手(コールより${raiseWord})` : `${raiseWord}しない手 → コールかフォールド` },
+          { label: "レイズ", text: c.callOnly ? "できない(コールかフォールドだけ)" : raise ? `${raiseWord}する手(コールより${raiseWord})` : `${raiseWord}しない手 → コールかフォールド` },
           { label: "オッズの式", text: `コール額 ÷(ポット + コール額)= ${formula}` },
           { label: "推定勝率", text: `${pct(c.equity)}(相手のアクションから見積もったレンジに対して)` },
           ...(c.mdf != null ? [{ label: "MDF", text: `${pct(c.mdf)} 以上は守る(コールかレイズ)` }] : []),

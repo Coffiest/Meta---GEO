@@ -69,6 +69,8 @@ export interface ArticleWhen {
   squeezeSpot?: boolean;
   /** 相手のオールイン(または残り全部を賭けるベット)に直面している。 */
   facingAllIn?: boolean;
+  /** ベットに直面して、規則上レイズできないか(`readCallFacts`)。レイズできない決定には、これを true にしたルールしか当たらない。 */
+  callOnly?: boolean;
   potType?: PotType[];
   blindVsBlind?: boolean;
   heroPreflopAggressor?: boolean;
@@ -128,6 +130,7 @@ const WHEN_KEYS: Record<keyof ArticleWhen, "list" | "bool" | "range"> = {
   heroFirstAction: "bool",
   squeezeSpot: "bool",
   facingAllIn: "bool",
+  callOnly: "bool",
   potType: "list",
   blindVsBlind: "bool",
   heroPreflopAggressor: "bool",
@@ -432,6 +435,7 @@ export interface ArticleFacts {
   /** プリフロップでオープン1回+コーラーがいる所で決めるか。ポストフロップは null。 */
   squeezeSpot: boolean | null;
   facingAllIn: boolean;
+  callOnly: boolean;
   potType: PotType;
   blindVsBlind: boolean;
   heroPreflopAggressor: boolean;
@@ -468,6 +472,8 @@ export interface ArticleDecisionInput {
   effStackBb: number;
   potBb: number;
   facingSizeBb: number | null;
+  /** 規則上レイズできないか。渡さなければ、できるものとして読む。 */
+  callOnly?: boolean;
   bucket: string;
   role: BetRole | null;
   boardChange: BoardChange | null;
@@ -570,6 +576,7 @@ export function readArticleFacts(hand: ArticleHandInput, d: ArticleDecisionInput
       facing !== null &&
       (facing >= d.effStackBb ||
         before.some((a) => a.street === d.street && a.seatIndex !== d.seatIndex && a.kind === "allIn")),
+    callOnly: d.callOnly ?? false,
     potType: shape.type,
     blindVsBlind: shape.isBlindVsBlind,
     heroPreflopAggressor: lastRaiser === d.seatIndex,
@@ -621,6 +628,8 @@ export function ruleMatches(rule: ArticleRule, f: ArticleFacts): boolean {
   if (!isBool(f.heroFirstAction, w.heroFirstAction)) return false;
   if (!isBool(f.squeezeSpot, w.squeezeSpot)) return false;
   if (!isBool(f.facingAllIn, w.facingAllIn)) return false;
+  // レイズできない場面に、レイズやオールインを勧める一般の解説を出さない(オーナー指摘 2026-12-27)。
+  if (f.callOnly !== (w.callOnly ?? false)) return false;
   if (!inList(f.potType, w.potType)) return false;
   if (!isBool(f.blindVsBlind, w.blindVsBlind)) return false;
   if (!isBool(f.heroPreflopAggressor, w.heroPreflopAggressor)) return false;
