@@ -122,7 +122,7 @@ describe("バッジと台詞の一致", () => {
         exploit: { play, seatIndex: 5, pos: "CO", base: "blunder", leak: { key, ratio, spots: 40, actual: 30, expected: 20.27, hands: 300, examples: [] } },
       });
       const { line, note } = selectReviewNote(d, { notation: "BB call" });
-      expect(line).toContain(`${Math.round(ratio * 100)}%`);
+      expect(line).toMatch(ratio > 1 ? /普段より 48% (広い|多い)/ : /普段より 30% (狭い|少ない)/);
       expect(line).toContain("CO");
       expect(line).toContain("絶妙手！");
       expect(line).not.toMatch(/悪手だ|損をし|マルチウェイ|undefined/);
