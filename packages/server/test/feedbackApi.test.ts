@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFeedbackImages, sniffImageMime } from "../src/feedbackApi.js";
+import { parseFeedbackImages, parseReviewContext, sniffImageMime } from "../src/feedbackApi.js";
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 1, 2, 3]);
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9]);
@@ -21,5 +21,13 @@ describe("ご意見フォームの写真の検証", () => {
     expect(parseFeedbackImages([{ data: JPEG.toString("base64") }, { data: "x" }, { data: "y" }, { data: "z" }])).toBe("too many images");
     expect(parseFeedbackImages([{ data: Buffer.from("hello").toString("base64") }])).toBe("unsupported image");
     expect(parseFeedbackImages([{ data: Buffer.alloc(1_400_000, 0xff).toString("base64") }])).toBe("image too large");
+  });
+});
+
+describe("棋譜解析の報告の中身", () => {
+  it("ハンドの記録の形をしていて、大きすぎないものだけを受け取る", () => {
+    expect(parseReviewContext({ handId: "h", moves: [{ line: "a\u0000b" }] })).toEqual({ handId: "h", moves: [{ line: "ab" }] });
+    for (const bad of [null, "x", [], {}, { handId: "h" }, { handId: 1, moves: [] }]) expect(parseReviewContext(bad)).toBeNull();
+    expect(parseReviewContext({ handId: "h", moves: ["x".repeat(200_001)] })).toBeNull();
   });
 });

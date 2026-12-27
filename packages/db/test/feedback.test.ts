@@ -3,6 +3,7 @@ import { prisma } from "../src/client.js";
 import {
   countRecentFeedback,
   createFeedback,
+  getFeedbackContext,
   getFeedbackImage,
   listFeedback,
   setFeedbackRead,
@@ -44,6 +45,17 @@ describe("feedback (integration, real Postgres)", () => {
     await setFeedbackRead(id, true);
     expect((await listFeedback({ unreadOnly: true })).some((f) => f.id === id)).toBe(false);
     expect(await countRecentFeedback(user.id, new Date(Date.now() - 60_000))).toBe(1);
+  });
+
+  it("棋譜解析の報告は、中身を一覧に載せずに保存し、連投の制限もほかの意見と分ける", async () => {
+    const user = await prisma.user.create({ data: { displayName: "FeedbackReview", isBot: false } });
+    userIds.push(user.id);
+    const context = { handId: "h1", moves: [{ seq: 4, line: "台詞" }] };
+    const { id } = await createFeedback({ userId: user.id, kind: "review", body: "Hand #1", context });
+    expect(await getFeedbackContext(id)).toEqual(context);
+    expect((await listFeedback()).find((f) => f.id === id)).not.toHaveProperty("context");
+    const since = new Date(Date.now() - 60_000);
+    expect([await countRecentFeedback(user.id, since), await countRecentFeedback(user.id, since, true)]).toEqual([0, 1]);
   });
 
   it("本文も写真も無い投稿は受け付けない", async () => {

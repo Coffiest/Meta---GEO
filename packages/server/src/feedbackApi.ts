@@ -8,6 +8,7 @@ import {
   getShareCampaignStatus,
   isFeedbackKind,
   prisma,
+  type FeedbackContext,
   type FeedbackImageInput,
 } from "@meta-geo/db";
 import { authAvailable, verifyAccessToken } from "./auth.js";
@@ -17,11 +18,16 @@ import { authAvailable, verifyAccessToken } from "./auth.js";
  *
  * 本文: { kind: "request" | "bug" | "other", body: string, appVersion?: string,
  *        images?: { mime: string, data: string(base64) }[] }
+ * 棋譜解析の「報告する」は kind: "review" で、context(ハンドの記録と台詞。`apps/web/src/lib/reviewReport.ts`)を付ける。
  * 写真は端末側で縮小・JPEG 化してから送ってくる。ここでは枚数・大きさ・中身の種類(先頭のバイト)を確かめる。
  * 連投の制限: 1人あたり1時間に FEEDBACK_PER_HOUR 件まで。
  */
 const MAX_BODY_BYTES = 6 * 1024 * 1024;
 const FEEDBACK_PER_HOUR = 10;
+/** 棋譜解析の報告は、見ながら続けて送ることがあるので多めに許す。 */
+const REVIEW_REPORTS_PER_HOUR = 40;
+/** 報告に付けるハンドの記録の上限(文字数。ふつうは 2〜3万字)。 */
+const MAX_CONTEXT_CHARS = 200_000;
 
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
@@ -85,6 +91,17 @@ export function parseFeedbackImages(raw: unknown): FeedbackImageInput[] | string
   return out;
 }
 
+/** 報告に付いてきたハンドの記録。形は画面が決めるので、入れ物と大きさだけを確かめる。 */
+export function parseReviewContext(raw: unknown): FeedbackContext | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const c = raw as Record<string, unknown>;
+  if (typeof c["handId"] !== "string" || !Array.isArray(c["moves"])) return null;
+  const text = JSON.stringify(c);
+  if (text.length > MAX_CONTEXT_CHARS) return null;
+  // 文字の終わりの印(NUL)は Postgres の JSON に入らず、保存が失敗する。
+  return JSON.parse(text, (_k, v: unknown) => (typeof v === "string" ? v.split("\0").join("") : v)) as FeedbackContext;
+}
+
 export async function handleFeedbackApiRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
   const url = new URL(req.url ?? "/", "http://localhost");
   if (url.pathname === "/api/feedback/share-status") return handleShareStatus(req, res);
@@ -117,11 +134,6 @@ export async function handleFeedbackApiRequest(req: IncomingMessage, res: Server
     send(res, 401, { error: "unauthorized" });
     return true;
   }
-  if ((await countRecentFeedback(user.id, new Date(Date.now() - 60 * 60_000))) >= FEEDBACK_PER_HOUR) {
-    send(res, 429, { error: "too many", code: "FEEDBACK_RATE" });
-    return true;
-  }
-
   const body = await readJsonBody(req);
   if (!body) {
     send(res, 400, { error: "invalid body" });
@@ -131,6 +143,16 @@ export async function handleFeedbackApiRequest(req: IncomingMessage, res: Server
   const text = typeof body["body"] === "string" ? body["body"] : "";
   if (!isFeedbackKind(kind)) {
     send(res, 400, { error: "invalid kind" });
+    return true;
+  }
+  const review = kind === "review";
+  if ((await countRecentFeedback(user.id, new Date(Date.now() - 60 * 60_000), review)) >= (review ? REVIEW_REPORTS_PER_HOUR : FEEDBACK_PER_HOUR)) {
+    send(res, 429, { error: "too many", code: "FEEDBACK_RATE" });
+    return true;
+  }
+  const context = review ? parseReviewContext(body["context"]) : null;
+  if (review && !context) {
+    send(res, 400, { error: "invalid context" });
     return true;
   }
   const images = parseFeedbackImages(body["images"]);
@@ -156,6 +178,7 @@ export async function handleFeedbackApiRequest(req: IncomingMessage, res: Server
     appVersion,
     userAgent: typeof ua === "string" ? ua : null,
     images,
+    context,
   });
   send(res, 201, { ok: true, id: created.id });
   return true;

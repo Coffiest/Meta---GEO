@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { adminHeaders } from "@/lib/adminApi";
+import { ReviewReportView } from "./ReviewReportView";
 
 const SERVER_URL = process.env["NEXT_PUBLIC_SERVER_URL"] ?? "http://localhost:4000";
 
@@ -19,7 +20,7 @@ interface FeedbackItem {
   images: { id: string; mime: string; bytes: number }[];
 }
 
-const KIND_LABEL: Record<string, string> = { request: "要望", bug: "不具合", other: "その他", shareX: "Xシェア" };
+const KIND_LABEL: Record<string, string> = { request: "要望", bug: "不具合", other: "その他", shareX: "Xシェア", review: "棋譜解析" };
 
 function fmt(iso: string): string {
   const d = new Date(iso);
@@ -149,6 +150,7 @@ export function FeedbackInbox({ passcode, accessToken }: { passcode: string; acc
                   <span className="text-[10px] tabular-nums text-fg-3">{fmt(f.createdAt)}</span>
                 </div>
                 {f.body && <p className="mt-2 whitespace-pre-wrap break-words text-[12px] leading-relaxed text-fg">{f.body}</p>}
+                {f.kind === "review" && <ReviewReportView id={f.id} body={f.body} passcode={passcode} accessToken={accessToken} />}
                 {f.images.length > 0 && (
                   <div className="mt-2 flex gap-2">
                     {f.images.map((img) => (
