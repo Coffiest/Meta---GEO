@@ -353,7 +353,16 @@ export async function fetchTournamentReviewSummary(tournamentId: string, accessT
   return { status: "ok", data: (await res.json()) as TournamentReviewSummary };
 }
 
-/** 1トーナメントの一括解析(局後検討=詳細)を取得。402(無料枠超過)は quota として区別する。 */
+/** 1ハンドの、自分の決定ごとの GEO の集計(「レンジを見る」)。一括解析には載らないので、見ているハンドだけ取る。 */
+export async function fetchReviewGeo(tournamentId: string, handId: string, accessToken: string): Promise<Record<number, GeoDecisionInfo> | null> {
+  const res = await fetch(`${SERVER_URL}/api/review/geo`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ tournamentId, handId }),
+  }).catch(() => null);
+  return res?.ok ? ((await res.json()) as Record<number, GeoDecisionInfo>) : null;
+}
+
 /** 履歴の一覧に出すバッジ。サーバーの `TournamentBadges` と同じ形。 */
 export interface TournamentBadges {
   badge: Classification | null;
@@ -369,11 +378,18 @@ export async function fetchReviewBadges(tournamentIds: string[], accessToken: st
   return res.ok ? ((await res.json()) as Record<string, TournamentBadges>) : null;
 }
 
-export async function fetchTournamentReview(tournamentId: string, accessToken: string, handId?: string | null): Promise<TournamentReviewResult> {
+/** 1トーナメントの一括解析(局後検討=詳細)を取得。402(無料枠超過)は quota として区別する。 */
+export async function fetchTournamentReview(
+  tournamentId: string,
+  accessToken: string,
+  handId?: string | null,
+  /** handId のハンドだけを解析する(全ハンドを待たずにすぐ見せるとき)。 */
+  only = false,
+): Promise<TournamentReviewResult> {
   const res = await fetch(`${SERVER_URL}/api/review/tournament`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify({ tournamentId, ...(handId ? { handId } : {}) }),
+    body: JSON.stringify({ tournamentId, light: true, ...(handId ? { handId, only } : {}) }),
     cache: "no-store",
   });
   if (res.status === 402) {

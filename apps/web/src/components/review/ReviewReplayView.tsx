@@ -6,7 +6,7 @@ import { SPRING_MOVE } from "@/lib/motion";
 import { RafuVoice } from "@/lib/speakerContext";
 import { RAFU_SPEAKER } from "@/data/reviewSpeaker";
 import { usePricingSheet } from "@/components/PricingSheet";
-import type { ReviewedDecision, ReviewHandTimeline, TournamentReviewHand } from "@/lib/reviewApi";
+import { fetchReviewGeo, type GeoDecisionInfo, type ReviewedDecision, type ReviewHandTimeline, type TournamentReviewHand } from "@/lib/reviewApi";
 import { CLASSIFICATION_META, type Classification } from "@/lib/classification";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { DecisionHeadline } from "@/components/review/DecisionHeadline";
@@ -159,7 +159,23 @@ function ReplayMoveStrip({
   );
 }
 
+/** 見ているハンドの GEO の集計。解析と一緒に待つと開くのが遅くなるので、止まったハンドの分だけあとから取る。 */
+function useHandGeo(tournamentId: string, handId: string | undefined, accessToken: string | undefined) {
+  const [byHand, setByHand] = useState<Record<string, Record<number, GeoDecisionInfo>>>({});
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!handId || !accessToken || asked.current.has(handId)) return;
+    const timer = setTimeout(() => {
+      asked.current.add(handId);
+      void fetchReviewGeo(tournamentId, handId, accessToken).then((geo) => geo && setByHand((m) => ({ ...m, [handId]: geo })));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [tournamentId, handId, accessToken]);
+  return handId ? byHand[handId] : undefined;
+}
+
 export function ReviewReplayView({
+  tournamentId,
   hands,
   replay,
   heroUserId,
@@ -168,6 +184,7 @@ export function ReviewReplayView({
   onBack,
   accessToken,
 }: {
+  tournamentId: string;
   hands: TournamentReviewHand[];
   replay: TournamentReplay;
   heroUserId: string;
@@ -186,6 +203,7 @@ export function ReviewReplayView({
     () => (step ? hands.find((h) => h.handId === step.handId) ?? null : null),
     [hands, step]
   );
+  const geo = useHandGeo(tournamentId, currentHand?.handId, accessToken);
   const heroSeat = currentHand?.timeline.seats.find((s) => s.userId === heroUserId);
   const heroSeatIndex = heroSeat?.seatIndex ?? null;
   const heroCards = useMemo(() => heroSeat?.holeCards ?? [], [heroSeat]);
@@ -286,7 +304,7 @@ export function ReviewReplayView({
             </div>
           ) : step.decision && step.actorIsHero ? (
             <DecisionPanel
-              d={step.decision}
+              d={{ ...step.decision, geo: step.decision.geo ?? geo?.[step.sequenceNumber] ?? null }}
               notation={stepNotation(step, currentHand.timeline)}
               info={decisionInfo(step.decision.street, step.decision.effStackBb, step.decision.potBb)}
               context={knowledgeContext}

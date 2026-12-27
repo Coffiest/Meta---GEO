@@ -6,10 +6,8 @@ import { motion, PresenceContext, useIsPresent, useReducedMotion } from "framer-
 import { SPRING_MOVE, SPRING_SHEET } from "@/lib/motion";
 import {
   fetchTournamentReview,
-  fetchTournamentReviewSummary,
   type ReviewQuotaInfo,
   type TournamentReview,
-  type TournamentReviewSummary,
 } from "@/lib/reviewApi";
 import { useSubscriptionStatus } from "@/lib/subscription";
 import { ReviewPaywall } from "@/components/review/ReviewPaywall";
@@ -116,24 +114,16 @@ export function TournamentReviewModal({
   const present = useIsPresent();
   const backdropStyle = present ? undefined : { pointerEvents: "none" as const };
 
-  // 無料の要約(広告つき画面)。分類件数のみで課金ゲート無し。開いた瞬間に取得する。
-  const [freeData, setFreeData] = useState<TournamentReviewSummary | null>(null);
-  const [freeLoading, setFreeLoading] = useState(true);
-  const [freeError, setFreeError] = useState<string | null>(null);
-
-  // 局後検討(詳細解析)。「局後検討」ボタンを押した時だけ取得を開始する(=課金ゲートが働くのは
-  // この時点)。detailRequestedがfalseのままなら、無料の要約画面だけが表示され続ける。
-  // 結果画面の「局後検討」から開いたら、間の「今回の結果」画面を挟まず、すぐ総括レポートを出す(オーナー指示)。
-  const [detailRequested, setDetailRequested] = useState(true);
   const [data, setData] = useState<TournamentReview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // 無料枠超過(402)時のペイウォール情報。
+  /** まだ1ハンド分しか届いていない(残りのハンドを取っている途中)。 */
+  const [partial, setPartial] = useState(false);
   const [quota, setQuota] = useState<ReviewQuotaInfo | null>(null);
-  const [view, setView] = useState<"free" | "detail" | "replay">("detail");
+  const [view, setView] = useState<"detail" | "replay">("detail");
   const [stepIndex, setStepIndex] = useState(0);
   const pollTries = useRef(0);
-  const freePollTries = useRef(0);
 
   // サブスク状態(残り無料枠・加入バッジ表示用)。
   const { status: subStatus, reload: reloadSubStatus } = useSubscriptionStatus(accessToken);
@@ -144,56 +134,9 @@ export function TournamentReviewModal({
   // 3.1.1対応)。表示側もこれに合わせて「使い放題」バッジを出さないようにする(実際は
   // 使い放題ではないのに出すと矛盾するため)。
 
-  // 無料要約の取得(常時・課金ゲート無し)。
+  // 解析の取得。履歴のハンドから開いたら、まずそのハンドだけを解析してすぐ見せ、残りは見ている間に取る。
   useEffect(() => {
     if (!tournamentId) return;
-    if (!accessToken) {
-      setFreeLoading(false);
-      setFreeError("ログインが必要です。");
-      return;
-    }
-    let cancelled = false;
-    setFreeLoading(true);
-    setFreeError(null);
-    fetchTournamentReviewSummary(tournamentId, accessToken)
-      .then((res) => {
-        if (cancelled) return;
-        if (res.status === "ok") setFreeData(res.data);
-        else setFreeError("このトーナメントの解析を取得できませんでした。");
-      })
-      .catch(() => {
-        // 通信失敗でも「解析中…」のまま固まらせない。原因を出して閉じられる状態にする。
-        if (!cancelled) setFreeError("通信エラーで解析を取得できませんでした。時間をおいて再度お試しください。");
-      })
-      .finally(() => !cancelled && setFreeLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [tournamentId, accessToken]);
-
-  // 無料要約側もソルバー解析が未完了の間はポーリングして件数を更新する(最大5分)。
-  useEffect(() => {
-    if (!freeData?.solving || !accessToken) return;
-    const timer = setInterval(() => {
-      freePollTries.current += 1;
-      if (freePollTries.current > 60) {
-        clearInterval(timer);
-        return;
-      }
-      fetchTournamentReviewSummary(tournamentId, accessToken)
-        .then((res) => {
-          if (res.status === "ok") setFreeData(res.data);
-        })
-        .catch(() => {
-          // ポーリングの一時的な失敗は無視して次のtickで再試行する(未処理rejectを出さない)。
-        });
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [freeData?.solving, accessToken, tournamentId]);
-
-  // 局後検討(詳細)の取得。「局後検討」ボタンが押された後にのみ発火する。
-  useEffect(() => {
-    if (!detailRequested || !tournamentId) return;
     if (!accessToken) {
       setLoading(false);
       setError("ログインが必要です。");
@@ -203,41 +146,54 @@ export function TournamentReviewModal({
     setLoading(true);
     setError(null);
     setQuota(null);
-    fetchTournamentReview(tournamentId, accessToken, initialHandId)
-      .then((res) => {
+    setPartial(false);
+    void (async () => {
+      let shown = false;
+      for (const only of initialHandId ? [true, false] : [false]) {
+        const res = await fetchTournamentReview(tournamentId, accessToken, initialHandId, only).catch(() => ({ status: "error" as const }));
         if (cancelled) return;
-        if (res.status === "ok") setData(res.data);
-        else if (res.status === "quota") setQuota(res.info);
-        else setError("このトーナメントの解析を取得できませんでした。");
-      })
-      .finally(() => !cancelled && setLoading(false));
+        if (res.status === "ok" && !(only && res.data.hands.length === 0)) {
+          // 新しいサーバーが出る前は、1ハンドだけの依頼にも全ハンドが返る。そのときは2回目を頼まない。
+          const whole = !only || res.data.hands.length > 1;
+          setPartial(!whole);
+          setData(res.data);
+          shown = true;
+          setLoading(false);
+          if (whole) return;
+        } else if (res.status === "quota") {
+          setQuota(res.info);
+          setLoading(false);
+          return;
+        } else if (!only) {
+          // 1ハンドはもう見えているなら、そのまま見せておく。
+          if (!shown) setError("このトーナメントの解析を取得できませんでした。");
+          setPartial(false);
+          setLoading(false);
+        }
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [detailRequested, tournamentId, accessToken, retryToken]);
+  }, [tournamentId, accessToken, retryToken, initialHandId]);
 
   // ソルバー解析が未完了の間は約5秒間隔でポーリングし、「解析中…」をあとから埋める(最大5分)。
   useEffect(() => {
-    if (!data?.solving || !accessToken) return;
+    if (!data?.solving || partial || !accessToken) return;
     const timer = setInterval(() => {
       pollTries.current += 1;
       if (pollTries.current > 60) {
         clearInterval(timer);
         return;
       }
-      fetchTournamentReview(tournamentId, accessToken, initialHandId).then((res) => {
-        if (res.status === "ok") setData(res.data);
-      });
+      fetchTournamentReview(tournamentId, accessToken, initialHandId)
+        .then((res) => {
+          if (res.status === "ok") setData(res.data);
+        })
+        .catch(() => undefined); // 一時的な失敗は、次の回で取り直す。
     }, 5000);
     return () => clearInterval(timer);
-  }, [data?.solving, accessToken, tournamentId]);
-
-  /** 「局後検討」ボタン: 初回クリックで詳細解析(課金ゲートあり)の取得を開始する。 */
-  function openReview() {
-    setDetailRequested(true);
-    setLoading(true); // フェッチ開始までの1フレームの空白を防ぐ
-    setView("detail");
-  }
+  }, [data?.solving, partial, accessToken, tournamentId, initialHandId]);
 
   const heroUserId = data?.hands[0]?.heroUserId ?? "";
   const replay = useMemo(
@@ -285,6 +241,16 @@ export function TournamentReviewModal({
 
   const steps = replay?.steps ?? [];
 
+  // 残りのハンドが届いて一覧が長くなっても、見ている手はそのまま。描く前に、同じ手の新しい番号へ直す。
+  const [placedIn, setPlacedIn] = useState(replay);
+  if (replay !== placedIn) {
+    const at = placedIn?.steps[stepIndex];
+    const start = at && placedIn ? placedIn.handStartIndices[at.handId] : undefined;
+    const next = at ? replay?.handStartIndices[at.handId] : undefined;
+    setPlacedIn(replay);
+    if (start !== undefined && next !== undefined) setStepIndex(next + stepIndex - start);
+  }
+
   const goTo = useCallback(
     (idx: number) => setStepIndex(Math.max(0, Math.min(steps.length - 1, idx))),
     [steps.length]
@@ -310,6 +276,7 @@ export function TournamentReviewModal({
     return (
       <PresenceContext.Provider value={null}>
         <ReviewReplayView
+          tournamentId={tournamentId}
           hands={data.hands}
           replay={replay}
           heroUserId={heroUserId}
@@ -319,110 +286,6 @@ export function TournamentReviewModal({
           accessToken={accessToken}
         />
       </PresenceContext.Provider>
-    );
-  }
-
-  // ================= 無料要約ビュー(広告つき・課金ゲート無し) =================
-  if (view === "free") {
-    const freeShown = freeData
-      ? DISPLAY_CLASSIFICATION_ORDER.map((c) => ({ c, n: displayCount(freeData.classificationCounts, c) })).filter((x) => x.n > 0)
-      : [];
-    const freeMax = Math.max(1, ...freeShown.map((x) => x.n));
-
-    return (
-      <Sheet size="large" onClose={onClose} label="棋譜解析" z="z-[70]">
-        <SheetBody className="px-4 pb-[calc(env(safe-area-inset-bottom)+20px)]">
-
-          <div className="mt-2 mb-4 flex items-start gap-2">
-            <div className="min-w-0">
-              <h2 className="text-[34px] font-black leading-[1.05] tracking-[-0.04em] text-fg">棋譜解析</h2>
-              <p className="mt-1 text-[13px] font-medium text-fg-2">今回の結果</p>
-            </div>
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              onClick={onClose}
-              className="glass-btn ml-auto mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-n-9"
-              aria-label="閉じる"
-            >
-              <Icon name="close" className="h-3.5 w-3.5" />
-            </motion.button>
-          </div>
-
-          {freeLoading ? (
-            <div className="flex items-center justify-center gap-2.5 rounded-[20px] bg-surface p-10 text-[14px] font-medium text-fg-2 shadow-e1">
-              <Loader size="sm" />
-              集計中…
-            </div>
-          ) : freeError ? (
-            <div className="rounded-[20px] bg-crimson-500/10 px-4 py-3.5 text-[14px] font-medium text-crimson-300">{freeError}</div>
-          ) : freeData ? (
-            <motion.div variants={stagger} initial="hidden" animate="show">
-              {/* 分類の件数(広告つき・誰でも無料で見られる範囲)。 */}
-              <motion.div variants={riseIn} className="mb-3 overflow-hidden rounded-[24px] bg-surface shadow-e1">
-                {freeShown.length > 0 ? (
-                  freeShown.map(({ c, n }, i) => (
-                    <div
-                      key={c}
-                      className="flex items-center gap-3 px-4 py-3"
-                      style={i > 0 ? { borderTop: `0.5px solid ${HAIRLINE}` } : undefined}
-                    >
-                      <ClassificationBadge classification={c} size={22} />
-                      <span className="w-[74px] shrink-0 text-[13px] font-semibold" style={{ color: CLASSIFICATION_META[c].color }}>
-                        {CLASSIFICATION_META[c].label}
-                      </span>
-                      <div className="h-[8px] flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-                        <motion.div
-                          className="h-full rounded-full"
-                          style={{ background: CLASSIFICATION_META[c].color, originX: 0 }}
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: n / freeMax }}
-                          transition={barSpring(i)}
-                        />
-                      </div>
-                      <span className="w-7 shrink-0 text-right text-[15px] font-bold text-fg tabular-nums">{n}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="px-4 py-5 text-center text-[13px] font-medium text-fg-3">解析対象のスポットがありませんでした。</p>
-                )}
-              </motion.div>
-
-              {freeData.solving && (
-                <motion.p variants={riseIn} className="mb-3 flex items-center gap-1.5 text-[12px] font-medium text-fg-2">
-                  <Loader size="sm" />
-                  ソルバー解析中… 件数は自動で更新されます
-                </motion.p>
-              )}
-
-              {/* 広告枠(広告ユニット未作成・有料プラン加入者には自動的に非表示)。 */}
-              <motion.div variants={riseIn} className="mb-4">
-                <AdSlot placement="reviewSummary" />
-              </motion.div>
-
-              {/* 局後検討へ(ここから先が課金ゲート: 1日1回無料→使い放題プラン)。 */}
-              <motion.div variants={riseIn}>
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  onClick={openReview}
-                  className="glass-btn pressable-lg flex h-[58px] w-full items-center justify-center gap-2 rounded-[20px] bg-accent text-[17px] font-black text-on-accent shadow-glow"
-                >
-                  <Icon name="refresh" className="h-4 w-4" />
-                  局後検討
-                  {subStatus?.active ? (
-                    <span className="ml-1 rounded-full bg-fg px-2 py-[2px] text-[10px] font-bold text-ink">
-                      {subStatus.status === "referral" ? "招待特典" : "使い放題"}
-                    </span>
-                  ) : subStatus ? (
-                    <span className="ml-1 rounded-full bg-surface/80 px-2 py-[2px] text-[10px] font-bold tabular-nums">
-                      残り無料{subStatus.reviewsRemaining}回
-                    </span>
-                  ) : null}
-                </motion.button>
-              </motion.div>
-            </motion.div>
-          ) : null}
-        </SheetBody>
-      </Sheet>
     );
   }
 
@@ -471,7 +334,7 @@ export function TournamentReviewModal({
           </motion.button>
         </div>
 
-        {loading ? (
+        {loading || partial ? (
           <div className="flex items-center justify-center gap-2.5 rounded-[20px] bg-surface p-10 text-[14px] font-medium text-fg-2 shadow-e1">
             <Loader size="sm" />
             全ハンドを解析中…

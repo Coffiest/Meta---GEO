@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HAND_CATEGORY, compareHandRank, evaluate5, evaluateBest } from "../src/handEvaluator.js";
+import { HAND_CATEGORY, compareHandRank, evaluate5, evaluateBest, type HandRank } from "../src/handEvaluator.js";
 import type { Card } from "../src/types/card.js";
 
 function c(spec: string): Card {
@@ -97,5 +97,47 @@ describe("evaluateBest", () => {
     const r = evaluateBest(cards);
     expect(r.category).toBe(HAND_CATEGORY.highCard);
     expect(r.ranks).toEqual([13, 11, 9, 5, 4]);
+  });
+});
+
+describe("evaluateBest は5枚の組み合わせの総当たりと同じ答えになる", () => {
+  /** 以前の実装: 全部の5枚を試す。 */
+  function bruteForce(cards: Card[]): HandRank {
+    let best: HandRank | null = null;
+    const pick = (from: number, got: Card[]): void => {
+      if (got.length === 5) {
+        const r = evaluate5(got);
+        if (!best || compareHandRank(r, best) > 0) best = r;
+        return;
+      }
+      for (let i = from; i < cards.length; i++) pick(i + 1, [...got, cards[i]!]);
+    };
+    pick(0, []);
+    return best!;
+  }
+  let a = 7;
+  const rand = () => (a = (Math.imul(a, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff;
+  const draw = (deck: Card[], n: number) => {
+    const d = [...deck];
+    return Array.from({ length: n }, () => d.splice(Math.floor(rand() * d.length), 1)[0]!);
+  };
+  const all = (["clubs", "diamonds", "hearts", "spades"] as const).flatMap((suit) => ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const).map((rank) => ({ rank, suit }) as Card));
+
+  it.each([
+    ["ふつうの山札", all],
+    ["2スートだけ(フラッシュ・ストレートフラッシュ)", all.filter((c) => c.suit === "clubs" || c.suit === "diamonds")],
+    ["6ランクだけ(フォーカード・フルハウス)", all.filter((c) => c.rank <= 6 || c.rank === 14)],
+  ])("%s", (_name, deck) => {
+    const seen = new Set<number>();
+    for (const n of [5, 6, 7]) {
+      for (let i = 0; i < 6000; i++) {
+        const cards = draw(deck, n);
+        const got = evaluateBest(cards);
+        seen.add(got.category);
+        const want = bruteForce(cards);
+        if (got.category !== want.category || got.ranks.join() !== want.ranks.join()) expect({ cards, got }).toEqual({ cards, got: want });
+      }
+    }
+    expect(seen.size).toBeGreaterThan(5);
   });
 });
