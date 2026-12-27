@@ -101,6 +101,8 @@ export const ptBR: Record<string, string> = {
   "play.enter": "Entrar",
   "friend.title": "Friend Match",
   "friend.sub": "Mesa privada · jogue com amigos por código",
+  "trainer.title": "Preflop Training",
+  "trainer.sub": "Treino · nota a cada jogada",
   "friend.create": "Criar sala",
   "friend.create.desc": "Defina as regras e envie o código aos amigos",
   "friend.join": "Entrar em uma sala",

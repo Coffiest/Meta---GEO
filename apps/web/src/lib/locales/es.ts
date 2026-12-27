@@ -101,6 +101,8 @@ export const es: Record<string, string> = {
   "play.enter": "Entrar",
   "friend.title": "Friend Match",
   "friend.sub": "Mesa privada · juega con amigos por código",
+  "trainer.title": "Preflop Training",
+  "trainer.sub": "Práctica · nota en cada jugada",
   "friend.create": "Crear sala",
   "friend.create.desc": "Elige las reglas y envía el código a tus amigos",
   "friend.join": "Unirse a una sala",

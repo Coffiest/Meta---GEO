@@ -66,7 +66,7 @@
     - **手番の席(全員共通)の名札はティールに明滅させる(`.turn-pulse`。オーナー指示 2026-12-23)。** 動かすのは不透明度だけ。
     - **発熱対策(オーナー指示 2026-12-23): ずっと続く動きを、CSS の `infinite`・framer-motion の `repeat: Infinity`・`requestAnimationFrame` の回しっぱなしで作らない。** 画面が毎秒60〜120回描き直される。続く動きは共通の時計 `lib/ticker.ts`(毎秒8回・裏では止まる)に乗せる(手番の明滅 `TurnPulse`・残り時間の輪・点滅カーソル `CursorBlink`)。framer-motion の `repeat: Infinity` は、画面を閉じたあとも裏で回り続ける不具合も起きた。音の装置(`lib/sfx.ts`)は鳴り終わったら止める。
     - `border border-line` だけのボタンを新しく作らない。
-  - **ホームに置くボタンは Play(主役)と Friend Match(`.hero-btn-plain`)だけ(オーナー指示 2026-12-23)。** High Roller / Super High Roller / 「シェアしてゴールドをゲット！」のボタンは削除した。戻さない(サーバーの仕組みとアイコンの枠は残っている)。
+  - **ホームに置くボタンは Play(主役)と、その下の Friend Match・Preflop Training(どちらも `.hero-btn-plain`)だけ(オーナー指示 2026-12-23・12-27)。** Preflop Training は押すと設定のシートが出て、そこから特訓を始める(`HomeTrainerButton`。設定の画面はレッスンの「特訓」と同じ `TrainerTab`)。 High Roller / Super High Roller / 「シェアしてゴールドをゲット！」のボタンは削除した。戻さない(サーバーの仕組みとアイコンの枠は残っている)。
   - アクセント面に乗せる文字は **Ink Black(`#031211`、約7:1)** にする。`#00AEBB` の上のアイボリーはコントラスト比 2.1:1 で不合格。
   - **背景は等高線の絵(`.aura`。オーナー支給の Uiverse「breezy-turkey-82」。クレジットは `globals.css` と `scripts/contour/source.html` に残す)。覆わない。** 元のコードは SVG フィルタで描くため重く、動かない絵なので `scripts/contour/`(`shot.js` → `bake.py`)で `public/bg/contour_v1.webp` に焼いて使う(発熱対策)。濃さは `--contour`。地の色は `html` だけに持たせ、`body` やページの一番外側の箱に不透明な `bg-canvas` を付けない(付けると z-index:-1 の絵が隠れる)。
   - アート性は「グラデーション/オーラ(発光)」「ガラス(半透明・blur)」「大胆なタイポグラフィ」「カードの意匠」で出す。
