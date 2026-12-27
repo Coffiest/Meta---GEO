@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptState } from "@/lib/keptState";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -208,7 +209,7 @@ function GeoDatabase({
   // 内部の分岐(GEO/GTOで別エンドポイントを叩く等)はそのまま残してあるが、常に"geo"側だけを通る。
   const [mode] = useState<"geo" | "gto">("geo");
   /** 画面の切り替え: GEO(集計)/ GTO(GTO Wizard の解をそのまま見る `GtowExplorer`)。 */
-  const [view, setView] = useState<"geo" | "gto">("geo");
+  const [view, setView] = useKeptState<"geo" | "gto">("geo.view", "geo");
   // ウィジェット・ショートカットから場面を指定して開く: /geo?tab=gto&stack=20&pa=F-F-F-F-F
   // (pa は手番までのアクション。オープンなら前の席の人数ぶんの F)。
   const [gtoLink, setGtoLink] = useState<{ stack?: number; pa?: string; mode?: "mtt" | "cash" } | null>(null);
@@ -225,10 +226,10 @@ function GeoDatabase({
     });
     setView("gto");
   }, []);
-  const [stackBucket, setStackBucket] = useState<StackBucket>("all");
+  const [stackBucket, setStackBucket] = useKeptState<StackBucket>("geo.stackBucket", "all");
   // GTOタブ専用のエフェクティブスタック(実スタック深度)。GEOタブの範囲バケットとは独立。
   const [gtoStackBb, setGtoStackBb] = useState<GtoStack>(100);
-  const [bubbleStage, setBubbleStage] = useState<BubbleStage>("normal");
+  const [bubbleStage, setBubbleStage] = useKeptState<BubbleStage>("geo.bubbleStage", "normal");
   /**
    * GEOタブ: 卓の参加人数。0 = 全人数をまとめる(既定)、2〜6 = その人数のハンドだけ。
    *
@@ -237,26 +238,26 @@ function GeoDatabase({
    * 展開して合算する。以前は既定が6人で固定され、2〜5人卓のハンド(トナメ後半の大半)が一切集計に
    * 入らず、データが極端に少なく見えていた。
    */
-  const [playerCount, setPlayerCount] = useState<number>(0);
+  const [playerCount, setPlayerCount] = useKeptState<number>("geo.playerCount", 0);
   /** GTOタブ: 人数(2〜6)。6未満はアーリーポジションの自動フォールド接頭辞で表現する。 */
   const [gtoPlayerCount, setGtoPlayerCount] = useState(6);
   // トナメ偏差値フィルタ範囲。全域(RATING_MIN〜RATING_MAX)のときはフィルタなし扱い。
-  const [ratingRange, setRatingRange] = useState({ min: RATING_MIN, max: RATING_MAX });
+  const [ratingRange, setRatingRange] = useKeptState("geo.ratingRange", { min: RATING_MIN, max: RATING_MAX });
   const ratingFilter =
     ratingRange.min > RATING_MIN || ratingRange.max < RATING_MAX ? ratingRange : undefined;
   const ratingActive = Boolean(ratingFilter);
 
-  const [street, setStreet] = useState<Street>("preflop");
-  const [preflopLine, setPreflopLine] = useState<LineStepWithMeta[]>([]);
-  const [board, setBoard] = useState<string[]>([]);
-  const [streetLines, setStreetLines] = useState<Record<Street, LineStepWithMeta[]>>({
+  const [street, setStreet] = useKeptState<Street>("geo.street", "preflop");
+  const [preflopLine, setPreflopLine] = useKeptState<LineStepWithMeta[]>("geo.preflopLine", []);
+  const [board, setBoard] = useKeptState<string[]>("geo.board", []);
+  const [streetLines, setStreetLines] = useKeptState<Record<Street, LineStepWithMeta[]>>("geo.streetLines", {
     preflop: [],
     flop: [],
     turn: [],
     river: [],
   });
-  const [pendingStreet, setPendingStreet] = useState<PostflopStreet | null>(null);
-  const [dismissedStreet, setDismissedStreet] = useState<PostflopStreet | null>(null);
+  const [pendingStreet, setPendingStreet] = useKeptState<PostflopStreet | null>("geo.pendingStreet", null);
+  const [dismissedStreet, setDismissedStreet] = useKeptState<PostflopStreet | null>("geo.dismissedStreet", null);
 
   const [node, setNode] = useState<TreeNode | null>(null);
   const [matrix, setMatrix] = useState<HandClassMatrixResult | null>(null);

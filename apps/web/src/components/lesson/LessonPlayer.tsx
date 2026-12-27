@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptState } from "@/lib/keptState";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
@@ -191,7 +192,7 @@ type Phase =
   | { kind: "done" };
 
 export function LessonPlayer({ lesson, accessToken, onClose }: { lesson: Lesson; accessToken: string; onClose: () => void }) {
-  const [phase, setPhase] = useState<Phase>(() => startOf(lesson, 0));
+  const [phase, setPhase] = useKeptState<Phase>(`lesson.phase:${lesson.id}`, () => startOf(lesson, 0));
 
   const next = useCallback(() => {
     setPhase((p) => {
@@ -213,7 +214,12 @@ export function LessonPlayer({ lesson, accessToken, onClose }: { lesson: Lesson;
   }, [prev]);
 
   // 一発で正解できなかった問題(星の計算に使う)。
-  const missed = useRef(new Set<number>());
+  const [missedSteps, setMissedSteps] = useKeptState<number[]>(`lesson.missed:${lesson.id}`, []);
+  const missed = useRef(new Set(missedSteps));
+  const miss = (step: number) => {
+    missed.current.add(step);
+    setMissedSteps([...missed.current]);
+  };
   const quizCount = lesson.steps.filter((s) => s.kind === "quiz" || s.kind === "spot").length;
 
   useEffect(() => {
@@ -229,8 +235,8 @@ export function LessonPlayer({ lesson, accessToken, onClose }: { lesson: Lesson;
   const guided = useGuidedHand(phase.kind === "guided", next);
   const practiceStep = phase.kind === "practice" ? lesson.steps[phase.step] : undefined;
   const practice = usePracticeTable(phase.kind === "practice", practiceStep?.kind === "practice" ? practiceStep.hands : 6, next);
-  const quiz = useQuizView(lesson, phase, setPhase, (step) => missed.current.add(step), next, prev ? back : null);
-  const spot = useSpotView(lesson, phase, setPhase, (step) => missed.current.add(step), next, prev ? back : null);
+  const quiz = useQuizView(lesson, phase, setPhase, miss, next, prev ? back : null);
+  const spot = useSpotView(lesson, phase, setPhase, miss, next, prev ? back : null);
   const view =
     phase.kind === "guided"
       ? guided

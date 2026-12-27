@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptState } from "@/lib/keptState";
 import { AlertDialog } from "@/components/ui/Modal";
 import { BlindLevelBanner } from "@/components/BlindLevelBanner";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -1435,12 +1436,12 @@ export default function Page() {
   const { profile, loading: profileLoading, error: profileError, reload } = useProfile(accessToken);
   const [editingProfile, setEditingProfile] = useState(false);
   const [gameKey, setGameKey] = useState<GameKey | null>(null);
-  const [watchTarget, setWatchTarget] = useState<WatchTarget | null>(null);
+  const [watchTarget, setWatchTarget] = useKeptState<WatchTarget | null>("watch", null);
   const startWatching = useCallback((target: WatchTarget) => {
     setWatchTarget(target);
     setGameRound((n) => n + 1);
     setGameKey("watch");
-  }, []);
+  }, [setWatchTarget]);
   // 自分の対局・待合の間は、フレンドの「プレイを始めました」の通知を出さない(押すと抜けてしまうため)。
   useWatchOpener(gameKey && gameKey !== "watch" ? null : startWatching);
   // 「もう一度プレイ」で卓を作り直すための番号(GameScreen の key。変えると接続ごと新しく入り直す)。
@@ -1457,6 +1458,11 @@ export default function Page() {
   // アプリ復帰/ログイン時に、進行中ゲームがあれば強制復帰、終了済みなら結果サジェストを表示する。
   const [resultSuggestion, setResultSuggestion] = useState<TournamentOverInfo | null>(null);
   const [resumeChecked, setResumeChecked] = useState(false);
+  // 一度でも確定したか。裏から戻ったときの再チェックの間は、いまの画面を出したままにする(捨てると、開いていた画面が全部閉じる)。
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    if (resumeChecked) setEntered(true);
+  }, [resumeChecked]);
   // 復帰チェックが数回失敗したら「読み込み中…」で固まらないよう脱出UI(再試行/ホームへ)を出す。
   const [resumeFailed, setResumeFailed] = useState(false);
   // 「再試行」で復帰チェックのeffectを即座に再起動するためのnonce。
@@ -1480,9 +1486,10 @@ export default function Page() {
   // ほかの画面で「プレイを見る」を押して来たとき。自分の対局が残っていなければ開く。
   useEffect(() => {
     if (!resumeChecked || gameKey) return;
-    const target = takePendingWatch();
+    // 見ている途中でページが読み込み直されたときも、続きから見る。
+    const target = takePendingWatch() ?? watchTarget;
     if (target) startWatching(target);
-  }, [resumeChecked, gameKey, startWatching]);
+  }, [resumeChecked, gameKey, startWatching, watchTarget]);
 
   // 初回ログイン時のみ一度だけ表示するチュートリアル。オンボーディング(名前+アバター設定)完了後、
   // 未読(localStorage未記録)なら出す。判定はマウント後(クライアントのみ)に行い、SSRとの不一致を避ける。
@@ -1729,7 +1736,10 @@ export default function Page() {
           unlockCode={unlockCode}
           privateIntent={gameKey === "private" ? privateIntent : undefined}
           watchTarget={gameKey === "watch" ? watchTarget ?? undefined : undefined}
-          onExit={() => setGameKey(null)}
+          onExit={() => {
+            setGameKey(null);
+            setWatchTarget(null);
+          }}
           onPlayAgain={() => setGameRound((n) => n + 1)}
         />
       </AdsAllowedProvider>
@@ -1739,7 +1749,7 @@ export default function Page() {
   // 進行中ゲームの有無が確定するまではホームを出さない。リフレッシュ直後にホームが一瞬見えたり、
   // 進行中ゲームがあるのに新規ゲームを開始できてしまうことを防ぐ(確定するまで check() が再試行し続ける)。
   // ただし数回失敗して確定できないときは「読み込み中…」で永久に固まらないよう、脱出UI(再試行/ホームへ)を出す。
-  if (!resumeChecked) {
+  if (!resumeChecked && !entered) {
     if (resumeFailed) {
       return (
         <ResumeErrorScreen
@@ -1806,7 +1816,7 @@ export default function Page() {
           }}
         />}
       {/* できるようになったことのお知らせ(1人1回だけ)。ほかの案内が出ている間は待つ。 */}
-      {accessToken && resumeChecked && tourChecked && !showTour && !resultSuggestion && <NoticeSheet profile={profile} accessToken={accessToken} />}
+      {accessToken && entered && tourChecked && !showTour && !resultSuggestion && <NoticeSheet profile={profile} accessToken={accessToken} />}
       {/* 離席中に終わったゲームの結果サジェスト(復帰時に1回だけ表示)。 */}
       <AnimatePresence>
         {resultSuggestion && (

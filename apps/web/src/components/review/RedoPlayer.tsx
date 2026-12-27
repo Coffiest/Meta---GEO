@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptState } from "@/lib/keptState";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
@@ -97,7 +98,7 @@ export function RedoPlayer({
   accessToken: string;
   onClose: () => void;
 }) {
-  const [order] = useState(() => {
+  const [order] = useKeptState<string[]>(`redo.order:${mode}`, () => {
     const list = [...handIds];
     for (let i = list.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -105,28 +106,31 @@ export function RedoPlayer({
     }
     return list;
   });
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useKeptState(`redo.index:${mode}`, 0);
   const [got, setGot] = useState<RedoHand | null>(null);
   const [at, setAt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [judged, setJudged] = useState<RedoResult | null>(null);
-  const [tally, setTally] = useState({ asked: 0, correct: 0 });
+  const [tally, setTally] = useKeptState(`redo.tally:${mode}`, { asked: 0, correct: 0 });
   const retrying = useRef(false);
   /** DM を開いている間は止める。 */
   const [held, setHeld] = useState(false);
   const handId = order[index];
 
+  // ログイン情報が新しくなっても、解いている途中のハンドを読み直さない。
+  const token = useRef(accessToken);
+  token.current = accessToken;
   const load = useCallback(async () => {
     if (!handId) return;
     setFailed(false);
-    const next = await fetchRedoHand(accessToken, mode, handId);
+    const next = await fetchRedoHand(token.current, mode, handId);
     if (!next) return setFailed(true);
     // 評価の付く判断が無いハンドは飛ばす。
     if (next.targets.length === 0) return setIndex((i) => i + 1);
     setAt(0);
     setGot(next);
-  }, [accessToken, mode, handId]);
+  }, [mode, handId, setIndex]);
   useEffect(() => {
     setGot(null);
     void load();

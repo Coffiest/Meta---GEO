@@ -1,5 +1,6 @@
 "use client";
 
+import { hasKept, useKeptState } from "@/lib/keptState";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -1056,10 +1057,11 @@ export function Lobby({
 }) {
   const { t } = useI18n();
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => tabFromQuery(searchParams.get("tab")) ?? "home");
+  const [keptTab] = useState(() => hasKept("lobby.tab"));
+  const [tab, setTab] = useKeptState<Tab>("lobby.tab", () => tabFromQuery(searchParams.get("tab")) ?? "home");
   // 途中の特訓が残っていれば Lesson を開いて続きから(iOS で裏に回して戻ると画面が作り直されることがある)。
   useEffect(() => {
-    if (!searchParams.get("tab") && loadTrainerSession()) setTab("lesson");
+    if (!keptTab && !searchParams.get("tab") && loadTrainerSession()) setTab("lesson");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1078,21 +1080,21 @@ export function Lobby({
   const [elite, setElite] = useState<{ frame: "silver" | "gold" | null } | null>(null);
   const [rrRating, setRRRating] = useState<RRRatingData | null>(null);
   const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryPoint[] | null>(null);
-  const [reviewTournamentId, setReviewTournamentId] = useState<string | null>(null);
-  const [reviewHandId, setReviewHandId] = useState<string | null>(null);
+  const [reviewTournamentId, setReviewTournamentId] = useKeptState<string | null>("lobby.review", null);
+  const [reviewHandId, setReviewHandId] = useKeptState<string | null>("lobby.reviewHand", null);
   // Historyタブの表示種別: ハンド履歴 / トーナメント履歴(過去トナメの棋譜解析への導線)。
-  const [historyView, setHistoryView] = useState<"hands" | "tournaments" | "drills">("hands");
+  const [historyView, setHistoryView] = useKeptState<"hands" | "tournaments" | "drills">("lobby.historyView", "hands");
   const [bankrollGraph, setBankrollGraph] = useState<BankrollGraphPoint[] | null>(null);
-  const [graphRangeKey, setGraphRangeKey] = useState<string>("all");
+  const [graphRangeKey, setGraphRangeKey] = useKeptState<string>("lobby.graphRangeKey", "all");
   const [infoKey, setInfoKey] = useState<StatInfoKey | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [leaderboards, setLeaderboards] = useState<Leaderboards | null>(null);
-  const [lbPeriod, setLbPeriod] = useState<LbPeriod>("allTime");
-  const [lbMetric, setLbMetric] = useState<LbMetric>("profit");
+  const [lbPeriod, setLbPeriod] = useKeptState<LbPeriod>("lobby.lbPeriod", "allTime");
+  const [lbMetric, setLbMetric] = useKeptState<LbMetric>("lobby.lbMetric", "profit");
   const [history, setHistory] = useState<HistoryRow[] | null>(null);
   /** お気に入りのハンド。「すべて」は新しい100件だけなので、古い分も出すために別に取る(オーナー指示)。 */
   const [favoriteHands, setFavoriteHands] = useState<HistoryRow[] | null>(null);
-  const [historySubTab, setHistorySubTab] = useState<"all" | "favorites">("all");
+  const [historySubTab, setHistorySubTab] = useKeptState<"all" | "favorites">("lobby.historySubTab", "all");
   // ホーム最上段の「復帰」バナー用: いま参加中のゲーム種別(サーバーが常時記録)。非破壊peekでポーリング。
   const [activeGameKey, setActiveGameKey] = useState<GameKey | null>(null);
   // GEO DATABASE 解放のお知らせトースト。ログイン済み & まだ database タブを開いていないときだけ出す。
