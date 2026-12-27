@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptState } from "@/lib/keptState";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useCallback, useEffect, useState } from "react";
@@ -22,7 +23,7 @@ import { loadTrainerSession } from "./trainerSession";
  */
 /** レッスンタブ: 上のタブで「学ぶ」(レッスン)と「特訓」(プリフロップの練習モード)を切り替える。 */
 export function LessonTab({ accessToken }: { accessToken: string | undefined }) {
-  const [sub, setSub] = useState<"learn" | "train">("learn");
+  const [sub, setSub] = useKeptState<"learn" | "train">("lesson.sub", "learn");
   // 途中の特訓が残っていれば「特訓」を開いて続きから(アプリを裏に回して戻ったとき)。
   useEffect(() => {
     if (loadTrainerSession()) setSub("train");
@@ -46,7 +47,8 @@ export function LessonTab({ accessToken }: { accessToken: string | undefined }) 
 
 function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
   const [overview, setOverview] = useState<LessonOverview | null>(null);
-  const [playing, setPlaying] = useState<Lesson | null>(null);
+  const [playingId, setPlayingId] = useKeptState<string | null>("lesson.playing", null);
+  const playing = playingId ? CURRICULUM.flatMap((s) => s.lessons).find((l) => l.id === playingId) : undefined;
   const [limitOpen, setLimitOpen] = useState(false);
   const { openPricing } = usePricingSheet();
 
@@ -67,7 +69,7 @@ function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
   const open = async (lesson: Lesson) => {
     const r = await startLesson(accessToken, lesson.id);
     if (r === "limit") setLimitOpen(true);
-    else if (r === "ok") setPlaying(lesson);
+    else if (r === "ok") setPlayingId(lesson.id);
   };
 
   return (
@@ -200,7 +202,7 @@ function LessonLearn({ accessToken }: { accessToken: string | undefined }) {
           lesson={playing}
           accessToken={accessToken}
           onClose={() => {
-            setPlaying(null);
+            setPlayingId(null);
             reload();
           }}
         />

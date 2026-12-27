@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useKeptState } from "@/lib/keptState";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
 import { Sheet } from "@/components/ui/Modal";
@@ -11,7 +11,7 @@ import { TrainerTab } from "./TrainerTab";
 /** ホームの「プリフロップ特訓」。押すと設定のシートが出て、そこからはじめる(オーナー指示 2026-12-27)。 */
 export function HomeTrainerButton({ accessToken }: { accessToken: string | undefined }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useKeptState("homeTrainer", false);
   return (
     <>
       <motion.div

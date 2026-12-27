@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface Profile {
   id: string;
@@ -123,9 +123,12 @@ export function useProfile(accessToken: string | undefined) {
   /** 直近の取得失敗の分類(成功時はnull)。page.tsxで原因の分かる文言を出すのに使う。 */
   const [error, setError] = useState<ProfileError | null>(null);
 
+  const have = useRef(false);
+  have.current = profile !== null;
   const reload = useCallback(async () => {
     if (!accessToken) return;
-    setLoading(true);
+    // もう読めているなら、取り直しの間も今の画面を出し続ける(ログイン情報は約1時間ごとに新しくなり、そのたびにここへ来る)。
+    if (!have.current) setLoading(true);
     setError(null);
     let last: ProfileError | null = null;
     // 一時的失敗のみ、指数バックオフで最大4回まで自動リトライ。恒久的失敗(401/404等)は即座に確定。
@@ -141,6 +144,8 @@ export function useProfile(accessToken: string | undefined) {
       last = result.error;
       if (!isTransientProfileError(result.error.reason)) break; // 恒久的失敗はリトライしても無駄
     }
+    // 取り直しに失敗しただけなら、前のものを使い続ける。
+    if (have.current) return;
     // ここに来たら全リトライが失敗。profile=nullのままエラーを確定し、page.tsxが失敗画面を出す。
     setProfile(null);
     setError(last);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptState } from "@/lib/keptState";
 import { AnimatePresence } from "framer-motion";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
@@ -78,16 +79,16 @@ export function GtowExplorer({
   initialStack,
   initialPa,
 }: { initialMode?: Mode | undefined; initialStack?: number | undefined; initialPa?: string | undefined } = {}) {
-  const [mode, setMode] = useState<Mode>(initialMode ?? "mtt");
-  const [stack, setStack] = useState<number>(
+  const [mode, setMode] = useKeptState<Mode>("gto.mode", initialMode ?? "mtt");
+  const [stack, setStack] = useKeptState<number>("gto.stack", 
     initialStack && (TRAINER_STACKS as readonly number[]).includes(initialStack) ? initialStack : 100,
   );
   const [data, setData] = useState<TrainerData | null | undefined>(undefined);
-  const [pa, setPa] = useState(initialPa ?? "");
-  const [hand, setHand] = useState<number | null>(null);
-  const [topTab, setTopTab] = useState("Overview");
+  const [pa, setPa] = useKeptState("gto.pa", initialPa ?? "");
+  const [hand, setHand] = useKeptState<number | null>("gto.hand", null);
+  const [topTab, setTopTab] = useKeptState("gto.topTab", "Overview");
   const [stackOpen, setStackOpen] = useState(false);
-  const [filter, setFilter] = useState<HandFilter>("all");
+  const [filter, setFilter] = useKeptState<HandFilter>("gto.filter", "all");
   const [eq, setEq] = useState<number[][] | null>(null);
   useEffect(() => {
     void loadEquity().then(setEq);

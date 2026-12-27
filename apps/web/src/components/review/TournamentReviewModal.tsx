@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptState } from "@/lib/keptState";
 import { Sheet, SheetBody } from "@/components/ui/Modal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, PresenceContext, useIsPresent, useReducedMotion } from "framer-motion";
@@ -126,6 +127,14 @@ export function TournamentReviewModal({
   const [preview, setPreview] = useState<ReviewPreview | null>(null);
   const [quota, setQuota] = useState<ReviewQuotaInfo | null>(null);
   const [view, setView] = useState<"detail" | "replay">("detail");
+  // いま見ている手。裏に回している間にページが捨てられても、同じ手から続ける。
+  const [keptAt, setKeptAt] = useKeptState<{ handId: string; offset: number } | null>(`review.at:${tournamentId}`, null);
+  const [resumeAt] = useState(keptAt);
+  const openHandId = resumeAt?.handId ?? initialHandId;
+  // ログイン情報は約1時間ごとに新しくなる。そのたびに解析を取り直して、見ている画面を消さない。
+  const token = useRef(accessToken);
+  token.current = accessToken;
+  const signedIn = Boolean(accessToken);
   const [stepIndex, setStepIndex] = useState(0);
   const pollTries = useRef(0);
 
@@ -141,7 +150,8 @@ export function TournamentReviewModal({
   // 解析の取得。履歴のハンドから開いたら、まずそのハンドだけを解析してすぐ見せ、残りは見ている間に取る。
   useEffect(() => {
     if (!tournamentId) return;
-    if (!accessToken) {
+    const accessToken = token.current;
+    if (!signedIn || !accessToken) {
       setLoading(false);
       setError("ログインが必要です。");
       return;
@@ -154,11 +164,11 @@ export function TournamentReviewModal({
     setPreview(null);
     void (async () => {
       let shown = false;
-      for (const only of initialHandId ? [true, false] : [false]) {
+      for (const only of openHandId ? [true, false] : [false]) {
         const res = await fetchTournamentReview(
           tournamentId,
           accessToken,
-          initialHandId,
+          openHandId,
           only,
           only ? undefined : (p) => !cancelled && setPreview(p),
         ).catch(() => ({ status: "error" as const }));
@@ -186,7 +196,7 @@ export function TournamentReviewModal({
     return () => {
       cancelled = true;
     };
-  }, [tournamentId, accessToken, retryToken, initialHandId]);
+  }, [tournamentId, signedIn, retryToken, openHandId]);
 
   // ソルバー解析が未完了の間は約5秒間隔でポーリングし、「解析中…」をあとから埋める(最大5分)。
   useEffect(() => {
@@ -197,14 +207,14 @@ export function TournamentReviewModal({
         clearInterval(timer);
         return;
       }
-      fetchTournamentReview(tournamentId, accessToken, initialHandId)
+      fetchTournamentReview(tournamentId, accessToken, openHandId)
         .then((res) => {
           if (res.status === "ok") setData(res.data);
         })
         .catch(() => undefined); // 一時的な失敗は、次の回で取り直す。
     }, 5000);
     return () => clearInterval(timer);
-  }, [data?.solving, partial, accessToken, tournamentId, initialHandId]);
+  }, [data?.solving, partial, accessToken, tournamentId, openHandId]);
 
   const heroUserId = data?.hands[0]?.heroUserId ?? "";
   const replay = useMemo(
@@ -215,16 +225,21 @@ export function TournamentReviewModal({
   // ヒストリーのハンドから開いたら、総括を挟まず、そのハンドの解析をすぐ見せる(オーナー指示 2026-12-23)。開いたときの1回だけ。
   const jumped = useRef(false);
   useEffect(() => {
-    const start = initialHandId ? replay?.handStartIndices[initialHandId] : undefined;
+    const start = openHandId ? replay?.handStartIndices[openHandId] : undefined;
     if (jumped.current || start === undefined) return;
     jumped.current = true;
+    if (resumeAt) {
+      setStepIndex(start + resumeAt.offset);
+      setView("replay");
+      return;
+    }
     // 一覧に出ていたバッジ(「!!」があればそれ、無ければいちばん悪いもの)が付いた場面を開く。
     const graded = (data?.hands.find((h) => h.handId === initialHandId)?.decisions ?? []).filter((d) => d.classification !== null);
     const rank = (d: (typeof graded)[number]) => (d.classification === "artistic" ? 99 : CLASSIFICATION_ORDER.indexOf(d.classification!));
     const shown = graded.length > 0 ? graded.reduce((x, y) => (rank(y) > rank(x) ? y : x)) : null;
     setStepIndex((shown && replay?.stepIndexByDecision[`${initialHandId}:${shown.sequenceNumber}`]) ?? start);
     setView("replay");
-  }, [replay, initialHandId, data]);
+  }, [replay, initialHandId, openHandId, resumeAt, data]);
 
   // 総括: 分類カウント / 総ロスEV。
   const summary = useMemo(() => {
@@ -261,6 +276,13 @@ export function TournamentReviewModal({
     setPlacedIn(replay);
     if (start !== undefined && next !== undefined) setStepIndex(next + stepIndex - start);
   }
+
+  useEffect(() => {
+    if (!data || !replay) return;
+    const at = view === "replay" ? replay.steps[stepIndex] : undefined;
+    if (at) setKeptAt({ handId: at.handId, offset: stepIndex - (replay.handStartIndices[at.handId] ?? stepIndex) });
+    else if (jumped.current || !resumeAt) setKeptAt(null);
+  }, [data, replay, view, stepIndex, resumeAt, setKeptAt]);
 
   const goTo = useCallback(
     (idx: number) => setStepIndex(Math.max(0, Math.min(steps.length - 1, idx))),

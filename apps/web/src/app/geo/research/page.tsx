@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptState } from "@/lib/keptState";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -45,11 +46,11 @@ export default function ResearchPage() {
     if (authAvailable && !loading && !accessToken) router.replace("/");
   }, [authAvailable, loading, accessToken, router]);
 
-  const [scope, setScope] = useState<ResearchScope>("all");
-  const [presetId, setPresetId] = useState<string | null>(RESEARCH_PRESETS[0]!.id);
-  const [dimension, setDimension] = useState<ResearchDimension>(RESEARCH_PRESETS[0]!.dimension);
-  const [metric, setMetric] = useState<ResearchMetric>(RESEARCH_PRESETS[0]!.metric);
-  const [filters, setFilters] = useState<ResearchFilters>({});
+  const [scope, setScope] = useKeptState<ResearchScope>("research.scope", "all");
+  const [presetId, setPresetId] = useKeptState<string | null>("research.presetId", RESEARCH_PRESETS[0]!.id);
+  const [dimension, setDimension] = useKeptState<ResearchDimension>("research.dimension", RESEARCH_PRESETS[0]!.dimension);
+  const [metric, setMetric] = useKeptState<ResearchMetric>("research.metric", RESEARCH_PRESETS[0]!.metric);
+  const [filters, setFilters] = useKeptState<ResearchFilters>("research.filters", {});
   const [result, setResult] = useState<ResearchCrosstabResult | null>(null);
   const [summary, setSummary] = useState<{ decisions: number; hands: number } | null>(null);
   const [busy, setBusy] = useState(false);

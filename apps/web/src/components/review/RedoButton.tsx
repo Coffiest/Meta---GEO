@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptState } from "@/lib/keptState";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { fetchRedoList, type RedoMode } from "@/lib/redo";
@@ -8,7 +9,7 @@ import { RedoPlayer } from "./RedoPlayer";
 /** 履歴の「ハンド」の一番上に置く、解き直しのボタン(オーナー指示 2026-12-26)。出すものが無ければ薄くする。 */
 export function RedoButton({ mode, accessToken, version }: { mode: RedoMode; accessToken: string; /** 変わったら数え直す(お気に入りの数など)。 */ version: number }) {
   const [list, setList] = useState<{ handIds: string[]; limited: boolean } | null | "failed">(null);
-  const [deck, setDeck] = useState<string[] | null>(null);
+  const [deck, setDeck] = useKeptState<string[] | null>(`redo.deck:${mode}`, null);
   const playing = deck !== null;
   useEffect(() => {
     if (playing) return;
