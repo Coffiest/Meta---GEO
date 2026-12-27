@@ -15,9 +15,9 @@ export function articleRuleById(id: string | null | undefined): ArticleRule | un
 /** 解説の文中の置き換え語(`{hand}` など)の値。分からないものは入れない(その語は「—」になる)。 */
 export type TemplateVars = Partial<Record<"hand" | "handCategory" | "pos" | "effBb" | "facingBb" | "potOdds" | "spr", string>>;
 
-/** `{hand}` などを決定ごとの値に置き換える。値が無い語は「—」にする(語そのものを画面に出さない)。 */
+/** `{hand}` などを決定ごとの値に置き換える。値が無い語は「—」、手札が伏せられている相手の手は「この手」にする(語そのものを画面に出さない)。 */
 export function fillTemplate(text: string, vars: TemplateVars): string {
-  return text.replace(/\{([A-Za-z]+)\}/g, (_, k: string) => vars[k as keyof TemplateVars] ?? "—");
+  return text.replace(/\{([A-Za-z]+)\}/g, (_, k: string) => vars[k as keyof TemplateVars] ?? (k === "hand" || k === "handCategory" ? "この手" : "—"));
 }
 
 /**

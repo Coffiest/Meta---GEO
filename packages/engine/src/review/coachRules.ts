@@ -7,6 +7,7 @@ import type { Card, Rank } from "../types/card.js";
 import { RANKS, SUITS, cardRankValue, parseCard } from "../types/card.js";
 import { HAND_CATEGORY, compareHandRank, evaluateBest, type HandRank } from "../handEvaluator.js";
 import { normalizeCallLikeAggression } from "./normalizeActions.js";
+import { readCallFacts } from "./callFacts.js";
 import type { NotionGrade } from "./strategyVerdict.js";
 
 /**
@@ -82,6 +83,8 @@ export interface CoachVerdict {
   checkRaiseOk?: boolean | undefined;
   /** ベットに直面したとき、レイズ(チェックレイズ)する手だったか。コールの判定の前に言う(オーナー指示)。 */
   raiseOption?: boolean | undefined;
+  /** 規則上レイズできず、コールかフォールドしか選べない。 */
+  callOnly?: boolean | undefined;
   /** A5s・A4s のライトな 3bet/4bet/5bet のレイズの段(3 = 3bet)。 */
   raiseLevel?: number | undefined;
   /** スクイーズの判定(db の `squeezeFacts`。オープンレンジの上位半分か・GTO のコールの手か)。 */
@@ -162,7 +165,10 @@ interface Replay {
   potBefore: number;
   heroStreet: number;
   heroRemaining: number;
+  /** 実際に払うコール額。 */
   facing: number;
+  /** 規則上レイズできるか(`readCallFacts`)。 */
+  canRaise: boolean;
   live: number[];
   opponents: { seat: number; street: number; remaining: number }[];
   preflopRaiser: number | null;
@@ -205,18 +211,19 @@ function replay(hand: CoachHand, seq: number): Replay | null {
   const hero = me.seatIndex;
   const remainingOf = (s: number) => (start.get(s) ?? 0) - (handC.get(s) ?? 0) - (streetC.get(s) ?? 0);
   const live = dealt.filter((s) => !folded.has(s));
-  let maxOther = 0;
-  for (const [s, v] of streetC) if (s !== hero && !folded.has(s)) maxOther = Math.max(maxOther, v);
+  // 払えない額・張り合えないポットを入れたまま必要勝率を計算しない(相手の方が多く賭けたとき)。
+  const facts = readCallFacts(hand, seq);
   const heroStreet = streetC.get(hero) ?? 0;
   return {
     street: me.street,
     hero,
     kind: me.kind,
     toAmount: me.toAmount,
-    potBefore: me.potBefore,
+    potBefore: facts?.pot ?? me.potBefore,
     heroStreet,
     heroRemaining: remainingOf(hero),
-    facing: Math.max(0, maxOther - heroStreet),
+    facing: facts?.call ?? 0,
+    canRaise: facts?.canRaise ?? true,
     live,
     opponents: live.filter((s) => s !== hero).map((s) => ({ seat: s, street: streetC.get(s) ?? 0, remaining: remainingOf(s) })),
     preflopRaiser,
@@ -854,7 +861,7 @@ export function judgeCoach(hand: CoachHand, sequenceNumber: number): CoachVerdic
     // リバーはオッズではなく MDF とブロッカーで考える(オーナー指示)。
     if (kind === "call" && blocked.length > 0) return { id: "riverCatch", grade: "artistic", ...base };
     if ((kind === "raise" || kind === "allIn") && candidate) return { id: "riverRaise", grade: "artistic", ...base };
-    if (kind === "fold" && candidate) return { id: "riverRaiseMissed", grade: "inaccuracy", ...base };
+    if (kind === "fold" && candidate && r.canRaise) return { id: "riverRaiseMissed", grade: "inaccuracy", ...base };
     if (kind === "fold" && blocked.length > 0) return { id: "riverFoldBlocker", grade: "inaccuracy", ...base };
     if (kind === "call") return { id: "riverCallNoBlock", grade: inMdf ? "best" : gapGrade(), ...base };
     if (kind === "fold") return { id: "riverFoldOk", grade: inMdf ? gapGrade() : "best", ...base };
@@ -896,7 +903,8 @@ export function judgeCoach(hand: CoachHand, sequenceNumber: number): CoachVerdic
     }
     const grade0 = oddsCallGrade(required, equity);
     // まずレイズの判定(オーナー指示): レイズする手(推定勝率 65% 以上)なのにコールしたら、オッズが合っていても緩手。
-    const raiseOption = equity >= RAISE_FOR_VALUE_EQUITY;
+    // 残り全部のコールになるなど、レイズできない場面では言わない。
+    const raiseOption = r.canRaise && equity >= RAISE_FOR_VALUE_EQUITY;
     const grade: NotionGrade = raiseOption && grade0 === "best" ? "inaccuracy" : grade0;
     const heroCheckedFirst = streetActs.some((a) => a.seat === r.hero && a.kind === "check");
     const p0 = r.potBefore - r.facing;
@@ -912,6 +920,7 @@ export function judgeCoach(hand: CoachHand, sequenceNumber: number): CoachVerdic
       handLabel: made?.label,
       checkRaiseOk: !ip && heroCheckedFirst && raiseOption,
       raiseOption,
+      callOnly: !r.canRaise,
     };
   }
 

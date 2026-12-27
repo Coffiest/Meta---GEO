@@ -197,11 +197,11 @@ function templateVarsOf(d: ReviewedDecision, context: KnowledgeContext | undefin
   const pos = notation.split(" ")[0];
   if (pos) v.pos = pos;
   v.effBb = d.effStackBb.toFixed(0);
-  const facing = d.facingSizeBb ?? 0;
+  const facing = d.callOnly?.callBb ?? d.facingSizeBb ?? 0;
   if (facing > 0) {
     v.facingBb = facing.toFixed(1);
     // potBb は相手のベット込みのポット。コール後のポット = potBb + コール額。
-    v.potOdds = String(Math.round((facing / (d.potBb + facing)) * 100));
+    v.potOdds = String(Math.round((facing / ((d.callOnly?.potBb ?? d.potBb) + facing)) * 100));
   }
   if (d.potBb > 0) v.spr = (d.effStackBb / d.potBb).toFixed(1);
   return v;

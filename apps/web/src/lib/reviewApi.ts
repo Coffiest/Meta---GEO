@@ -92,6 +92,8 @@ export interface ReviewedDecision {
     followed: boolean;
     grade: Classification;
   } | null;
+  /** 規則上レイズできず、コールかフォールドしか選べない決定だけに付く(本当に払う額と、勝てるポット)。 */
+  callOnly?: { callBb: number; potBb: number } | null;
   /**
    * コーチのルール(ポットコミット・オッズ・BMCB・ポラライズ・シンバリュー・ブロックベット・リバーの MDF/ブロッカー/ブラフレイズ)。
    * grade があれば格付けはこれで決まっている。文章は `lib/coachComment.ts` が id から組み立てる。古い解析には無い。
@@ -134,6 +136,7 @@ export interface ReviewedDecision {
     handLabel?: string;
     checkRaiseOk?: boolean;
     raiseOption?: boolean;
+    callOnly?: boolean;
     raiseLevel?: number;
     raisedPot?: {
       spot: "ip3bettor" | "oop3bettor" | "oop4betCaller" | "vsDonkJam";

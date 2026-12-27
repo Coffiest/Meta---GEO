@@ -241,6 +241,8 @@ export interface ReviewedDecision {
    * `grade` があれば、どの評価よりも優先して格付けを置き換える。文章は画面が id から組み立てる。
    */
   coach?: DecisionCoach | null;
+  /** 規則上レイズできず、コールかフォールドしか選べない決定だけに付く(本当に払う額と、勝てるポット)。 */
+  callOnly?: { callBb: number; potBb: number } | null;
   /** スクイーズできる場面の、自分・オープナー・コーラーのレンジ表。 */
   squeezeRange?: SqueezeRange | null;
 }
