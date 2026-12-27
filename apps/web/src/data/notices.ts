@@ -116,6 +116,38 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 3,
+    from: "2026-12-27",
+    items: [
+      {
+        icon: "cards",
+        title: ["ホームからすぐ特訓", "Train from Home", "홈에서 바로 특훈", "主页直接特训", "首頁直接特訓", "Treine direto do início", "Entrena desde el inicio"],
+        body: [
+          "ホームの「Preflop Training」から、設定してすぐ始められる。",
+          "Tap Preflop Training on Home, pick your settings and start.",
+          "홈의 Preflop Training에서 설정하고 바로 시작할 수 있어요.",
+          "在主页点 Preflop Training，设置后马上开始。",
+          "在首頁點 Preflop Training，設定後馬上開始。",
+          "Toque em Preflop Training no início, ajuste e comece.",
+          "Toca Preflop Training en el inicio, ajusta y empieza.",
+        ],
+      },
+      {
+        icon: "history",
+        title: ["履歴から復習", "Review from History", "기록에서 복습", "从历史复盘", "從紀錄復盤", "Revise pelo histórico", "Repasa desde el historial"],
+        body: [
+          "履歴の「タップで復習」を押すと、棋譜解析が開く。",
+          "Tap to review in History opens the hand analysis.",
+          "기록의 ‘탭해서 복습’을 누르면 기보 분석이 열려요.",
+          "点历史里的“点按复盘”，就会打开牌谱分析。",
+          "點紀錄裡的「點按復盤」，就會打開牌譜分析。",
+          "Toque em “Toque e revise” no histórico para abrir a análise.",
+          "Pulsa “Toca y repasa” en el historial para abrir el análisis.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */

@@ -101,6 +101,8 @@ export const zhHant: Record<string, string> = {
   "play.enter": "進入",
   "friend.title": "Friend Match",
   "friend.sub": "好友對戰 · 用房間碼和朋友玩",
+  "trainer.title": "Preflop Training",
+  "trainer.sub": "翻前特訓 · 每一步都評分",
   "friend.create": "建立房間",
   "friend.create.desc": "設定規則,把房間碼傳給朋友",
   "friend.join": "加入房間",

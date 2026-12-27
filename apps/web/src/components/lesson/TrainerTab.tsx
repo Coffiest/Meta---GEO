@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PresenceContext } from "framer-motion";
 import { Icon } from "@/components/Icon";
+import { SheetBody, SheetHeader } from "@/components/ui/Modal";
 import { useDrills, type DrillSpot } from "@/lib/drills";
 import { TRAINER_POSITIONS, TRAINER_STACKS, type TrainerPosition, type TrainerStack } from "@/lib/trainer";
 import { TrainerPlayer } from "./TrainerPlayer";
@@ -43,6 +45,9 @@ const MODES = [
   { v: "miss", label: "過去にミスしたハンド" },
   { v: "favorite", label: "お気に入りしたハンド" },
 ] as const;
+
+const TITLE = "プリフロップ特訓";
+const ABOUT = "8人卓のトーナメント(アンティあり)。ソルバーの解と比べて、1手ごとに判定し、得点と期待値の損を出す。";
 
 const KEY = "pokerart.trainer.settings.v1";
 
@@ -131,7 +136,11 @@ function Chips<T extends string | number>({
   );
 }
 
-export function TrainerTab({ accessToken }: { accessToken: string | undefined }) {
+/**
+ * 設定してからはじめる画面。レッスンの「特訓」と、ホームのボタンから出るシート(`sheet`)で同じものを使う。
+ * はじめるボタンは、どちらもスクロールせずに押せる場所に置く(タブは一番上、シートは下に固定)。
+ */
+export function TrainerTab({ accessToken, sheet = false }: { accessToken: string | undefined; sheet?: boolean }) {
   const [s, setS] = useState<TrainerSettings>(DEFAULT_TRAINER_SETTINGS);
   const [playing, setPlaying] = useState(false);
   const [deck, setDeck] = useState<DrillSpot[] | undefined>(undefined);
@@ -160,9 +169,7 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
     }
   };
 
-  return (
-    <div>
-      {/* はじめるボタンは一番上(スクロールせずに押せるように。オーナー指示)。 */}
+  const start = (
       <button
         type="button"
         disabled={!ready}
@@ -170,22 +177,16 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
           setDeck(listOf(s.mode) ?? undefined);
           setPlaying(true);
         }}
-        className={`glass-btn pressable-lg mb-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-black ${
+        className={`glass-btn pressable-lg flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-black ${
           ready ? "bg-accent text-on-accent shadow-glow" : "bg-white/[0.05] text-fg-3"
         }`}
       >
         <Icon name="play" className="h-5 w-5" />
         {ready ? "特訓をはじめる" : !accessToken ? "ログインすると使える" : listOf(s.mode) === null ? "読み込み中…" : "まだありません"}
       </button>
-
-      <div className="glass-panel mb-4 rounded-3xl px-4 py-3.5">
-        <p className="text-[16px] font-black tracking-tight text-fg">プリフロップ特訓</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-fg-2">
-          8人卓のトーナメント(アンティあり)。ソルバーの解と比べて、1手ごとに判定し、得点と期待値の損を出す。
-        </p>
-      </div>
-
-      <div className="mb-4 overflow-hidden rounded-2xl bg-surface shadow-e1 [&>*+*]:border-t [&>*+*]:border-white/[0.07]">
+  );
+  const settings = (
+      <div className="overflow-hidden rounded-2xl bg-surface shadow-e1 [&>*+*]:border-t [&>*+*]:border-white/[0.07]">
         <div role="radiogroup" aria-label="ゲームモード" className="px-3 py-2.5">
           <span className="text-[13px] font-bold text-fg-2">ゲームモード</span>
           <div className="mt-2 grid gap-1 rounded-xl bg-white/[0.05] p-0.5">
@@ -298,8 +299,8 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
         {normal && <Chips label="スタック(bb)" all={TRAINER_STACKS} value={s.stacks} onChange={(v) => update({ stacks: v })} fmt={(v) => `${v}`} />}
         {normal && <Chips label="自分のポジション" all={TRAINER_POSITIONS} value={s.positions} onChange={(v) => update({ positions: v })} fmt={(v) => v} />}
       </div>
-
-      {playing && (
+  );
+  const player = playing && (
         <TrainerPlayer
           settings={s}
           accessToken={accessToken}
@@ -310,7 +311,28 @@ export function TrainerTab({ accessToken }: { accessToken: string | undefined })
             setResume(null);
           }}
         />
-      )}
+  );
+
+  if (sheet) {
+    return (
+      <>
+        <SheetHeader title={TITLE} subtitle={ABOUT} />
+        <SheetBody className="px-5 pb-4">{settings}</SheetBody>
+        <div className="shrink-0 px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-3">{start}</div>
+        {/* 卓の中の動きを、シートの「消え終わった」の判定に混ぜない(すぐ閉じると、見えないシートが残った)。 */}
+        <PresenceContext.Provider value={null}>{player}</PresenceContext.Provider>
+      </>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      {start}
+      <div className="glass-panel rounded-3xl px-4 py-3.5">
+        <p className="text-[16px] font-black tracking-tight text-fg">{TITLE}</p>
+        <p className="mt-1 text-[12px] leading-relaxed text-fg-2">{ABOUT}</p>
+      </div>
+      {settings}
+      {player}
     </div>
   );
 }

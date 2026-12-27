@@ -37,6 +37,7 @@ import { PlayerDetailModal } from "./PlayerDetailModal";
 import { PushOptInCard } from "./PushOptInCard";
 import { FriendsButton } from "./friends/FriendsButton";
 import { FriendMatchButton } from "./friend/FriendMatch";
+import { HomeTrainerButton } from "./lesson/HomeTrainerButton";
 import type { PrivateIntent } from "@/lib/privateRoom";
 import { fetchGeoAccess } from "@/lib/geoApi";
 import { InstallAppCard } from "./InstallAppCard";
@@ -1312,6 +1313,7 @@ export function Lobby({
             <GameStartButton onJoin={onJoin} devMtt={searchParams.get("mtt") === "dev"} />
             {/* フレンド対戦(6桁のコードで友達と遊ぶ卓)。主役は Play なので、こちらは無彩色の面にする(オーナー指示)。 */}
             {onFriend && <FriendMatchButton onEnter={onFriend} />}
+            <HomeTrainerButton accessToken={accessToken} />
 
             <PassEndingCard accessToken={accessToken} />
 
