@@ -332,6 +332,7 @@ export const zhHant: Record<string, string> = {
   "lobby.favorites": "收藏",
   "lobby.batchAnalyze": "批次分析",
   "lobby.reviewRowHint": "點一下進行牌譜分析",
+  "lobby.tapToReview": "點按\n復盤",
   "lobby.reviewHand": "牌譜分析",
   "lobby.resume.title": "目前參加中的遊戲",
   "lobby.resume.away": "離座中",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Icon } from "@/components/Icon";
 import { PlayingCard } from "@/components/PlayingCard";
+import { ReviewDot, TapToReview } from "@/components/ReviewBadgeButton";
 import { SwipeFavoriteRow } from "@/components/SwipeFavoriteRow";
 import { spotStory, toggleDrillFavorite, useDrills, type DrillSpot } from "@/lib/drills";
 import { TrainerPlayer } from "./TrainerPlayer";
@@ -58,7 +59,9 @@ export function DrillFavorites({ accessToken }: { accessToken: string | undefine
                     </span>
                     <span className="mt-0.5 block truncate text-[12px] text-fg-2">{spotStory(s)}</span>
                   </span>
-                  <Icon name="chevron-right" className="h-4 w-4 shrink-0 text-fg-3" />
+                  <TapToReview>
+                    <ReviewDot play />
+                  </TapToReview>
                 </motion.button>
               </SwipeFavoriteRow>
             );
