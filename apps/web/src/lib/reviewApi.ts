@@ -378,6 +378,36 @@ export async function fetchReviewBadges(tournamentIds: string[], accessToken: st
   return res.ok ? ((await res.json()) as Record<string, TournamentBadges>) : null;
 }
 
+/** 解析を待っている間に見せるもの。badges は終わったハンドだけ(バッジの付かないハンドは null)。 */
+export interface ReviewPreview {
+  hands: { handNumber: number; cards: string[]; board: string[] }[];
+  badges: Record<number, Classification | null>;
+}
+
+/** 1行に1つの JSON で届く応答を読む(札 → 終わったハンドのバッジ → 結果)。結果の行まで届かなければ null。 */
+export async function readReviewStream(body: ReadableStream<Uint8Array>, onPreview: (p: ReviewPreview) => void): Promise<TournamentReview | null> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let rest = "";
+  let preview: ReviewPreview = { hands: [], badges: {} };
+  let review: TournamentReview | null = null;
+  for (;;) {
+    const { done, value } = await reader.read();
+    rest += done ? decoder.decode() : decoder.decode(value, { stream: true });
+    // 改行を含まない塊は、つなげるだけにする(大きい結果の行を何度も切り直さない)。
+    const lines = rest.includes("\n") ? rest.split("\n") : [rest];
+    rest = lines.pop()!;
+    for (const line of lines) {
+      const m = JSON.parse(line) as { hands?: ReviewPreview["hands"]; done?: number; badge?: Classification | null; review?: TournamentReview };
+      if (m.hands) preview = { hands: m.hands, badges: {} };
+      else if (m.done !== undefined) preview = { hands: preview.hands, badges: { ...preview.badges, [m.done]: m.badge ?? null } };
+      else if (m.review) review = m.review;
+    }
+    if (lines.length > 0 && !review) onPreview(preview);
+    if (done) return review;
+  }
+}
+
 /** 1トーナメントの一括解析(局後検討=詳細)を取得。402(無料枠超過)は quota として区別する。 */
 export async function fetchTournamentReview(
   tournamentId: string,
@@ -385,11 +415,13 @@ export async function fetchTournamentReview(
   handId?: string | null,
   /** handId のハンドだけを解析する(全ハンドを待たずにすぐ見せるとき)。 */
   only = false,
+  /** 渡すと、待っている間に見せる札と、終わったハンドのバッジが届くたびに呼ぶ。 */
+  onPreview?: (p: ReviewPreview) => void,
 ): Promise<TournamentReviewResult> {
   const res = await fetch(`${SERVER_URL}/api/review/tournament`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify({ tournamentId, light: true, ...(handId ? { handId, only } : {}) }),
+    body: JSON.stringify({ tournamentId, light: true, stream: !!onPreview, ...(handId ? { handId, only } : {}) }),
     cache: "no-store",
   });
   if (res.status === 402) {
@@ -400,5 +432,9 @@ export async function fetchTournamentReview(
     };
   }
   if (!res.ok) return { status: "error" };
+  if (onPreview && res.body && res.headers.get("content-type")?.includes("ndjson")) {
+    const data = await readReviewStream(res.body, onPreview);
+    return data ? { status: "ok", data } : { status: "error" };
+  }
   return { status: "ok", data: (await res.json()) as TournamentReview };
 }

@@ -84,6 +84,38 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 2,
+    from: "2026-12-27",
+    items: [
+      {
+        icon: "refresh",
+        title: ["棋譜解析がすぐ開く", "Reviews open right away", "분석이 바로 열려요", "复盘立即打开", "復盤立即打開", "Análises abrem na hora", "Los análisis se abren al instante"],
+        body: [
+          "ハンドを押すと、そのハンドの解析がすぐ見られる。",
+          "Tap a hand and its review shows up immediately.",
+          "핸드를 누르면 그 핸드의 분석이 바로 나와요.",
+          "点一下手牌，马上就能看到它的分析。",
+          "點一下手牌，馬上就能看到它的分析。",
+          "Toque em uma mão e veja a análise dela na hora.",
+          "Toca una mano y verás su análisis de inmediato.",
+        ],
+      },
+      {
+        icon: "play",
+        title: ["全ハンドを早送り", "Every hand, fast-forwarded", "모든 핸드 빨리 감기", "快进播放所有手牌", "快轉播放所有手牌", "Todas as mãos em avanço rápido", "Todas las manos a cámara rápida"],
+        body: [
+          "大会の解析を待つ間、打ったハンドが次々に流れる。",
+          "Your hands play back quickly while the tournament is analyzed.",
+          "대회를 분석하는 동안 플레이한 핸드가 차례로 지나가요.",
+          "等待赛事分析时，你打过的手牌会快速播放。",
+          "等待賽事分析時，你打過的手牌會快速播放。",
+          "Suas mãos passam rapidamente enquanto o torneio é analisado.",
+          "Tus manos pasan rápido mientras se analiza el torneo.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */
