@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "../src/client.js";
 import { backfillLeaks, saveTournamentLeaks } from "../src/leakCount.js";
 import { getLeaksBefore } from "../src/leaks.js";
@@ -81,6 +81,18 @@ describe("相手の癖の保存と読み出し(実 Postgres)", () => {
     const one = await analyzeTournamentForHero(target, users[2]!, { skipGeo: true, onlyHandId: review.hands[0]!.handId });
     expect(one.hands[0]!.decisions[0]!.classification).toBe("artistic");
     expect((await getTournamentBadges(users[2]!, [target]))[target]!.badge).toBe("artistic");
+
+    // 規則が変わる前の作り置きも、待たせずにすぐ返す(古い「!!」は最善と読む)。裏で新しいものに作り直す。
+    const handId = review.hands[0]!.handId;
+    const old = (hands: object) => prisma.reviewBadge.updateMany({ where: { tournamentId: target }, data: { version: 0, data: { badge: "artistic", hands } } });
+    await old({ [handId]: "artistic" });
+    expect(await getTournamentBadges(users[2]!, [target])).toEqual({ [target]: { badge: "best", hands: { [handId]: "best" } } });
+    await vi.waitFor(async () => expect((await getTournamentBadges(users[2]!, [target]))[target]!.badge).toBe("artistic"), 5000);
+
+    // 作り置きが無いときは、待つ時間を過ぎたらできた分だけ返し、もう一度頼めば届く。
+    await prisma.reviewBadge.deleteMany({ where: { tournamentId: target } });
+    expect(await getTournamentBadges(users[2]!, [target], 0)).toEqual({});
+    await vi.waitFor(async () => expect((await getTournamentBadges(users[2]!, [target], 0))[target]?.badge).toBe("artistic"), 5000);
     // 2回目は数え直さない。
     expect(await backfillLeaks(async () => {})).toBe(0);
   });

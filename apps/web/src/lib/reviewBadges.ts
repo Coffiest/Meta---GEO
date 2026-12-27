@@ -13,6 +13,9 @@ const listeners = new Set<() => void>();
 let queue: string[] = [];
 let busy = false;
 const BATCH = 4;
+/** まだできていない・通信に失敗したものを、もう一度頼む回数。 */
+const RETRIES = 20;
+const tries = new Map<string, number>();
 
 async function pump(accessToken: string): Promise<void> {
   if (busy) return;
@@ -24,8 +27,16 @@ async function pump(accessToken: string): Promise<void> {
     queue = queue.slice(BATCH);
     const got = await fetchReviewBadges(ids, accessToken).catch(() => null);
     if (got) for (const [id, b] of Object.entries(got)) store.set(id, b);
-    else ids.forEach((id) => asked.delete(id)); // 次に画面へ入ったときに取り直す
     listeners.forEach((f) => f());
+    // 届かなかったもの(サーバーで作っている途中・通信の失敗)は、少し待って後ろに並べ直す。
+    const left = ids.filter((id) => !got?.[id]);
+    for (const id of left) {
+      const n = (tries.get(id) ?? 0) + 1;
+      tries.set(id, n);
+      if (n < RETRIES) queue.push(id);
+      else asked.delete(id);
+    }
+    if (left.length > 0) await new Promise((r) => setTimeout(r, got ? 1000 : 3000));
   }
   busy = false;
 }
@@ -40,6 +51,7 @@ export function wantReviewBadges(tournamentId: string, accessToken: string): voi
 /** 棋譜解析を開いたあとは、新しい結果になっていることがあるので取り直す。 */
 export function refreshReviewBadges(tournamentId: string, accessToken: string): void {
   asked.delete(tournamentId);
+  tries.delete(tournamentId);
   wantReviewBadges(tournamentId, accessToken);
 }
 

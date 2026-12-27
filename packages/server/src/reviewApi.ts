@@ -120,7 +120,7 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
         sendJson(res, 400, { error: "tournamentIds required" });
         return true;
       }
-      sendJson(res, 200, await getTournamentBadges(user.id, [...new Set(ids)]));
+      sendJson(res, 200, await getTournamentBadges(user.id, [...new Set(ids)], 3000));
       return true;
     }
 

@@ -47,22 +47,32 @@ export async function saveTournamentBadges(tournamentId: string, userId: string,
   });
 }
 
-/** 作り置きのうち、そのまま使えるもの。続いているトーナメントは、ハンドが増えていたら使わない。 */
-export async function readTournamentBadges(userId: string, tournamentIds: readonly string[]): Promise<Map<string, TournamentBadges>> {
+/** 古い規則で付いた「!!」は、いまの意味(相手の癖に合わせた手)ではないので「最善」と読む。 */
+function withoutOldBrilliant(b: TournamentBadges): TournamentBadges {
+  const hands = Object.fromEntries(Object.entries(b.hands).map(([id, c]) => [id, c === "artistic" ? "best" : c])) as TournamentBadges["hands"];
+  return { badge: b.badge === "artistic" ? averageBadge(Object.values(hands)) ?? "best" : b.badge, hands };
+}
+
+/**
+ * 作り置き。続いているトーナメントは、ハンドが増えていたら使わない。
+ * 規則が変わる前のもの(`stale`)も返す。作り直しを待たせてバッジを消さず、先に見せて裏で作り直すため。
+ */
+export async function readTournamentBadges(userId: string, tournamentIds: readonly string[]): Promise<Map<string, TournamentBadges & { stale?: true }>> {
   const rows = await prisma.reviewBadge.findMany({
-    where: { userId, tournamentId: { in: [...tournamentIds] }, version: REVIEW_BADGE_VERSION },
-    select: { tournamentId: true, data: true, handCount: true },
+    where: { userId, tournamentId: { in: [...tournamentIds] } },
+    select: { tournamentId: true, data: true, handCount: true, version: true },
   });
   const running = new Set(
     (await prisma.tournament.findMany({ where: { id: { in: rows.map((r) => r.tournamentId) }, status: { not: "finished" } }, select: { id: true } })).map((t) => t.id),
   );
-  const out = new Map<string, TournamentBadges>();
+  const out = new Map<string, TournamentBadges & { stale?: true }>();
   for (const r of rows) {
     if (running.has(r.tournamentId)) {
       const n = await prisma.hand.count({ where: { tournamentId: r.tournamentId, seats: { some: { userId } } } });
       if (n !== r.handCount) continue;
     }
-    out.set(r.tournamentId, r.data as unknown as TournamentBadges);
+    const data = r.data as unknown as TournamentBadges;
+    out.set(r.tournamentId, r.version === REVIEW_BADGE_VERSION ? data : { ...withoutOldBrilliant(data), stale: true });
   }
   return out;
 }
