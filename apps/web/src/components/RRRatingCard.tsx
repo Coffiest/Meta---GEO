@@ -94,7 +94,7 @@ export function RRRatingCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-[20px] glass-panel shadow-e1 overflow-hidden"
+      className="rounded-[20px] glass-panel card-stone shadow-e1 overflow-hidden"
     >
       <div className="relative px-5 pt-4 pb-5">
         <div className="flex items-center justify-between mb-4">

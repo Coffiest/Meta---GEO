@@ -2,7 +2,7 @@
 
 import { useKeptState } from "@/lib/keptState";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Lobby";
@@ -31,9 +31,7 @@ import {
  * 記録した全アクション(思考時間・状況・その時点の優勝率/インマネ率・直前に大きいポットを取った/落とした …)
  * を、軸 × 指標で集計して見る。プリセットで代表的な問いを1タップで開け、自由集計で軸・指標・絞り込みを選べる。
  *
- * グラフは横棒(帯の名前が長い日本語でも読めるように)。1系列なので色はアクセント1色で、凡例は置かずに
- * 見出しで名前を示す。全体の値を縦の点線で重ね、各帯の値と件数を右に出す(表を兼ねる)。
- * 件数が足りない帯は値を伏せ、棒を描かない。
+ * 結果を先に見せ、絞り込みの条件は下に設定アプリと同じ並びで置く。
  */
 export default function ResearchPage() {
   const { authAvailable, loading, accessToken } = useAuth();
@@ -116,11 +114,6 @@ export default function ResearchPage() {
           <Icon name="chevron-left" className="h-4 w-4" />
         </Link>
         <p className="text-[16px] font-bold tracking-tight text-fg">データ研究</p>
-        {summary && (
-          <p className="ml-auto text-[11px] font-semibold tabular-nums text-fg-3">
-            {summary.hands.toLocaleString()}ハンド・{summary.decisions.toLocaleString()}アクション
-          </p>
-        )}
       </header>
 
       <main className="mx-auto max-w-3xl px-4">
@@ -137,8 +130,7 @@ export default function ResearchPage() {
         />
 
         {/* プリセット(代表的な問い) */}
-        <h2 className="mb-2 mt-6 px-1 text-[12px] font-black tracking-[0.08em] text-fg-3">よく見る問い</h2>
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {RESEARCH_PRESETS.map((p) => (
             <button
               key={p.id}
@@ -153,210 +145,200 @@ export default function ResearchPage() {
           ))}
         </div>
 
-        {/* 自由集計 */}
-        <section className="mt-4 rounded-2xl bg-surface p-3.5 shadow-e1" aria-label="自由集計">
-          <div className="grid grid-cols-2 gap-2.5">
-            <Field label="軸">
-              <select
-                value={dimension}
-                onChange={(e) => {
-                  setPresetId(null);
-                  setDimension(e.target.value as ResearchDimension);
-                }}
-                className={SELECT}
-              >
-                {(Object.keys(DIMENSION_LABELS) as ResearchDimension[]).map((d) => (
-                  <option key={d} value={d}>
-                    {DIMENSION_LABELS[d]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="指標">
-              <select
-                value={metric}
-                onChange={(e) => {
-                  setPresetId(null);
-                  setMetric(e.target.value as ResearchMetric);
-                }}
-                className={SELECT}
-              >
-                {(Object.keys(METRIC_META) as ResearchMetric[]).map((m) => (
-                  <option key={m} value={m}>
-                    {METRIC_META[m].label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="ストリート">
-              <select
-                value={filters.street ?? ""}
-                onChange={(e) => setFilters((f) => ({ ...f, street: e.target.value || undefined }))}
-                className={SELECT}
-              >
-                <option value="">すべて</option>
-                <option value="preflop">プリフロップ</option>
-                <option value="flop">フロップ</option>
-                <option value="turn">ターン</option>
-                <option value="river">リバー</option>
-              </select>
-            </Field>
-            <Field label="ベット">
-              <select
-                value={filters.facingBet === undefined ? "" : filters.facingBet ? "yes" : "no"}
-                onChange={(e) =>
-                  setFilters((f) => ({ ...f, facingBet: e.target.value === "" ? undefined : e.target.value === "yes" }))
-                }
-                className={SELECT}
-              >
-                <option value="">すべて</option>
-                <option value="yes">ベットに直面</option>
-                <option value="no">直面していない</option>
-              </select>
-            </Field>
-            <Field label="種類">
-              <select
-                value={filters.gameType ?? ""}
-                onChange={(e) => setFilters((f) => ({ ...f, gameType: e.target.value || undefined }))}
-                className={SELECT}
-              >
-                <option value="">すべて</option>
-                <option value="sng">SNG</option>
-                <option value="mtt">MTT</option>
-              </select>
-            </Field>
-            <Field label="期間">
-              <select
-                value={filters.days ?? ""}
-                onChange={(e) => setFilters((f) => ({ ...f, days: e.target.value ? Number(e.target.value) : undefined }))}
-                className={SELECT}
-              >
-                <option value="">全期間</option>
-                <option value="30">直近30日</option>
-                <option value="7">直近7日</option>
-              </select>
-            </Field>
-          </div>
-        </section>
-
-        {/* グラフ */}
-        <section className="mt-4 rounded-2xl bg-surface p-4 shadow-e1" aria-live="polite">
-          <p className="text-[15px] font-black tracking-tight text-fg">
-            {METRIC_META[metric].label} × {DIMENSION_LABELS[dimension]}
-          </p>
-          <p className="mt-0.5 text-[11px] text-fg-2">
-            {preset && presetId ? `${preset.question}。` : ""}
-            {METRIC_META[metric].unit}・{scope === "all" ? "全プレイヤー" : "自分"}
-          </p>
+        {/* 結果。何を・何で分けて見るかは、見出しをそのまま押して変える。 */}
+        <section className="glass-panel card-grid mt-4 rounded-[24px] p-5 shadow-e1" aria-live="polite">
+          <Menu
+            label="見る数字"
+            className="text-[17px] font-bold tracking-[-0.02em] text-fg"
+            value={metric}
+            options={Object.entries(METRIC_META).map(([k, m]) => [k, m.label])}
+            onChange={(v) => {
+              setPresetId(null);
+              setMetric(v as ResearchMetric);
+            }}
+          />
           {busy && !result ? (
             <div className="flex justify-center py-10">
               <Loader size="md" />
             </div>
           ) : error ? (
-            <p className="py-8 text-center text-[12px] text-crimson-300">{error}</p>
+            <p className="py-8 text-center text-[13px] text-crimson-300">{error}</p>
           ) : result ? (
-            <ResearchBars result={result} />
+            <>
+              <p className="mt-1 text-[44px] font-black leading-none tracking-[-0.05em] tabular-nums text-fg">{formatMetric(result.metric, result.overall.value)}</p>
+              <p className="mt-2 text-[13px] tabular-nums text-fg-2">
+                {result.scope === "all" ? "全プレイヤー" : "自分"}の{result.overall.n.toLocaleString()}
+                {METRIC_META[result.metric].unit.replace("単位", "")}
+              </p>
+              {preset && <p className="mt-5 text-[15px] font-semibold leading-snug text-fg">{preset.question}？</p>}
+              <div className="mt-5 border-t border-line pt-3">
+                <Menu
+                  label="分け方"
+                  className="text-[14px] font-semibold text-fg-2"
+                  value={dimension}
+                  options={Object.entries(DIMENSION_LABELS)}
+                  onChange={(v) => {
+                    setPresetId(null);
+                    setDimension(v as ResearchDimension);
+                  }}
+                />
+                <ResearchBars result={result} />
+              </div>
+            </>
           ) : null}
         </section>
 
-        <p className="mt-4 px-1 text-[11px] leading-relaxed text-fg-3">
-          件数が {result?.minSample ?? 30} 件未満の帯は、値がぶれやすいので表示しません。
-          優勝率はその時点のチップ比、インマネ率と期待賞金は ICM(Malmuth-Harville)で計算しています。
-          「大きいポット」は、そのハンドの開始時のスタックの半分以上か 20bb 以上を取った/落としたハンドです。
-          思考時間・優勝率・インマネ率は記録を始めたあとのハンドだけにあり、それ以前は「記録なし」「不明」に入ります。
-        </p>
+        <h2 className="mb-2.5 mt-7 px-1 text-[20px] font-bold leading-tight tracking-[-0.02em] text-fg">条件</h2>
+        <section className="glass-panel overflow-hidden rounded-[20px] shadow-e1" style={{ ["--row-inset" as string]: "16px" }}>
+          <FilterRow
+            label="ストリート"
+            value={filters.street ?? ""}
+            options={[
+              ["", "すべて"],
+              ["preflop", "プリフロップ"],
+              ["flop", "フロップ"],
+              ["turn", "ターン"],
+              ["river", "リバー"],
+            ]}
+            onChange={(v) => setFilters((f) => ({ ...f, street: v || undefined }))}
+          />
+          <FilterRow
+            label="ベット"
+            value={filters.facingBet === undefined ? "" : filters.facingBet ? "yes" : "no"}
+            options={[
+              ["", "すべて"],
+              ["yes", "ベットに直面"],
+              ["no", "直面していない"],
+            ]}
+            onChange={(v) => setFilters((f) => ({ ...f, facingBet: v === "" ? undefined : v === "yes" }))}
+          />
+          <FilterRow
+            label="大会の種類"
+            value={filters.gameType ?? ""}
+            options={[
+              ["", "すべて"],
+              ["sng", "SNG"],
+              ["mtt", "MTT"],
+            ]}
+            onChange={(v) => setFilters((f) => ({ ...f, gameType: v || undefined }))}
+          />
+          <FilterRow
+            label="期間"
+            value={String(filters.days ?? "")}
+            options={[
+              ["", "全期間"],
+              ["30", "直近30日"],
+              ["7", "直近7日"],
+            ]}
+            onChange={(v) => setFilters((f) => ({ ...f, days: v ? Number(v) : undefined }))}
+          />
+        </section>
+
+        {/* いま見ている数字に関係する注意だけを出す。 */}
+        <div className="mt-3 space-y-1.5 px-1 text-[12px] leading-relaxed text-fg-3">
+          {summary && (
+            <p>
+              {summary.hands.toLocaleString()}ハンド、{summary.decisions.toLocaleString()}アクションの記録から集計。{result?.minSample ?? 30}件に満たない所は数字を出さない。
+            </p>
+          )}
+          {NOTES.filter((n) => n.on.includes(dimension) || n.on.includes(metric)).map((n) => (
+            <p key={n.text}>{n.text}</p>
+          ))}
+        </div>
       </main>
     </div>
   );
 }
 
-const SELECT =
-  "pressable w-full appearance-none rounded-lg bg-surface-2 px-2.5 py-2 text-[12px] font-bold text-fg";
+const NOTES: { on: (ResearchDimension | ResearchMetric)[]; text: string }[] = [
+  { on: ["winProbBucket"], text: "優勝率は、その時点のチップの割合。" },
+  { on: ["itmProbBucket"], text: "インマネ率は、ICM(Malmuth-Harville)で計算した値。" },
+  { on: ["prevBigPot", "sinceBigPot"], text: "大きいポットは、ハンド開始時のスタックの半分以上か、20bb以上が動いたハンド。" },
+  { on: ["thinkBucket", "winProbBucket", "itmProbBucket", "avgThinkSec", "medianThinkSec"], text: "記録を始める前のハンドは「記録なし」「不明」に入る。" },
+];
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+type Options = [value: string, label: string][];
+
+/** 端末の選ぶ画面をそのまま使う。見えない select を上に重ね、見た目は中身に任せる。 */
+function NativeSelect({ label, value, options, onChange }: { label: string; value: string; options: Options; onChange: (v: string) => void }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-[10px] font-black tracking-[0.06em] text-fg-3">{label}</span>
-      {children}
-    </label>
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-[16px] opacity-0">
+      {options.map(([v, l]) => (
+        <option key={v} value={v}>
+          {l}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** 押すと選べる見出し。 */
+function Menu({ className, ...p }: { label: string; value: string; options: Options; onChange: (v: string) => void; className: string }) {
+  return (
+    <span className={`pressable relative inline-flex min-h-[36px] max-w-full items-center gap-1 rounded-md focus-within:underline ${className}`}>
+      <span className="truncate">{p.options.find(([v]) => v === p.value)?.[1]}</span>
+      <Icon name="up-down" className="h-4 w-4 shrink-0 text-accent" />
+      <NativeSelect {...p} />
+    </span>
+  );
+}
+
+/** 条件の1行(設定アプリと同じ。左に名前、右にいまの値)。 */
+function FilterRow(p: { label: string; value: string; options: Options; onChange: (v: string) => void }) {
+  return (
+    <div className="list-row flex min-h-[48px] items-center gap-3 px-4 focus-within:bg-white/[0.06]">
+      <span className="flex-1 text-[15px] text-fg">{p.label}</span>
+      <span className="text-[15px] text-fg-2">{p.options.find(([v]) => v === p.value)?.[1]}</span>
+      <Icon name="up-down" className="h-4 w-4 shrink-0 text-fg-3" />
+      <NativeSelect {...p} />
+    </div>
   );
 }
 
 /**
  * 横棒グラフ(兼・表)。値の範囲に 0 を含め、負の値(収支)は 0 から左へ伸ばす。
- * 全体の値を縦の点線で重ねる。タップした帯は件数を強調する。
+ * 全体の値を縦の線で重ねる。「不明」「記録なし」は比べる相手ではないので、色を付けない。
  */
 function ResearchBars({ result }: { result: ResearchCrosstabResult }) {
-  const [active, setActive] = useState<string | null>(null);
   const { buckets, overall, metric, dimension } = result;
-  const values = buckets.map((b) => b.value).filter((v): v is number => v !== null);
-  const scale = useMemo(() => {
-    const all = overall.value !== null ? [...values, overall.value] : values;
-    const min = Math.min(0, ...all);
-    const max = Math.max(0, ...all, 1e-9);
-    return { min, max, span: max - min || 1 };
-  }, [values, overall.value]);
-  const x = (v: number) => ((v - scale.min) / scale.span) * 100;
+  const all = [...buckets, overall].map((b) => b.value).filter((v): v is number => v !== null);
+  const min = Math.min(0, ...all);
+  const span = Math.max(0, ...all, 1e-9) - min;
+  const x = (v: number) => ((v - min) / span) * 100;
 
   if (buckets.length === 0) {
-    return <p className="py-8 text-center text-[12px] text-fg-2">まだ集計できるデータがありません。</p>;
+    return <p className="py-8 text-center text-[13px] text-fg-2">まだ集計できるデータがない。</p>;
   }
 
   return (
-    <div className="mt-3">
-      <p className="mb-2 text-[11px] font-semibold tabular-nums text-fg-2">
-        全体 <span className="font-black text-fg">{formatMetric(metric, overall.value)}</span>
-        <span className="text-fg-3">(n={overall.n.toLocaleString()})</span>
-      </p>
-      <ul className="space-y-1.5">
+    <>
+      <ul className="mt-2 space-y-4">
         {buckets.map((b) => {
-          const on = active === b.key;
           const v = b.value;
-          const left = v === null ? 0 : Math.min(x(0), x(v));
-          const width = v === null ? 0 : Math.abs(x(v) - x(0));
           return (
             <li key={b.key}>
-              <button
-                type="button"
-                onClick={() => setActive(on ? null : b.key)}
-                aria-pressed={on}
-                className={`pressable grid w-full grid-cols-[minmax(0,38%)_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-1.5 py-1 text-left ${
-                  on ? "bg-surface-2" : ""
-                }`}
-              >
-                <span className="truncate text-[11px] font-bold text-fg-2">{bucketLabel(dimension, b.key)}</span>
-                <span className="relative h-4">
-                  {/* 0 の線(負の値があるときだけ意味を持つ) */}
-                  {scale.min < 0 && <span className="absolute inset-y-0 w-px bg-line" style={{ left: `${x(0)}%` }} />}
-                  {v !== null && (
-                    <span
-                      className="absolute inset-y-0.5 rounded-[4px] bg-accent"
-                      style={{ left: `${left}%`, width: `max(${width}%, 2px)` }}
-                    />
-                  )}
-                  {overall.value !== null && (
-                    <span
-                      aria-hidden
-                      className="absolute -inset-y-0.5 border-l border-dashed border-fg-3"
-                      style={{ left: `${x(overall.value)}%` }}
-                    />
-                  )}
-                </span>
-                <span className="w-[5.6em] text-right text-[11px] font-black tabular-nums text-fg">
-                  {formatMetric(metric, v)}
-                  <span className={`block text-[9px] font-semibold ${on ? "text-fg-2" : "text-fg-3"}`}>
-                    n={b.n.toLocaleString()}
-                  </span>
-                </span>
-              </button>
+              <div className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 text-[14px] font-semibold leading-snug text-fg">{bucketLabel(dimension, b.key)}</span>
+                <span className="shrink-0 text-[12px] tabular-nums text-fg-3">{b.n.toLocaleString()}件</span>
+                <span className="min-w-[4em] shrink-0 text-right text-[16px] font-bold tabular-nums text-fg">{formatMetric(metric, v)}</span>
+              </div>
+              <div className="relative mt-1.5 h-2 rounded-full bg-white/[0.08]">
+                {v !== null && (
+                  <span
+                    className={`absolute inset-y-0 rounded-full ${b.key === "unknown" ? "bg-white/[0.28]" : "bg-accent"}`}
+                    style={{ left: `${Math.min(x(0), x(v))}%`, width: `max(${Math.abs(x(v) - x(0))}%, 4px)` }}
+                  />
+                )}
+                {overall.value !== null && <span aria-hidden className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-fg" style={{ left: `${x(overall.value)}%` }} />}
+              </div>
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 flex items-center gap-1.5 text-[10px] text-fg-3">
-        <span aria-hidden className="inline-block h-3 border-l border-dashed border-fg-3" />
-        点線は全体の値
+      <p className="mt-4 flex items-center gap-2 text-[12px] text-fg-3">
+        <span aria-hidden className="h-3 w-0.5 rounded-full bg-fg" />
+        全体
       </p>
-    </div>
+    </>
   );
 }

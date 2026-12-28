@@ -121,7 +121,7 @@ export function CouponWallet({
       className={
         compact
           ? "rounded-[20px] glass-panel p-3.5"
-          : "rounded-[20px] bg-surface shadow-e1 p-4"
+          : "rounded-[20px] glass-panel shadow-e1 p-4"
       }
     >
       <div className="flex items-center gap-2">

@@ -28,7 +28,7 @@ import { onHandFavorite } from "@/lib/handFavorites";
 import { RedoButton } from "./review/RedoButton";
 import { DrillFavorites } from "./lesson/DrillFavorites";
 import { loadTrainerSession } from "./lesson/trainerSession";
-import { GAME_TYPE_LABEL, RRRatingCard, RuleLabel, displayRating, type RRRatingData, type TournamentHistoryPoint } from "./RRRatingCard";
+import { GAME_TYPE_LABEL, RRRatingCard, displayRating, type RRRatingData, type TournamentHistoryPoint } from "./RRRatingCard";
 import { AppShareCard } from "./AppShareCard";
 import { FeedbackCard } from "./FeedbackCard";
 import { InviteCouponCard } from "./InviteCouponCard";
@@ -284,13 +284,13 @@ function TabHeader({ eyebrow, title, command }: { eyebrow: string; title: string
 }
 
 /** ホーム画面のRRRatingCardと同じカード意匠。フェードアップで順にstagger表示する。 */
-function AnimatedCard({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+function AnimatedCard({ children, delay = 0, className }: { children: React.ReactNode; delay?: number; className: string }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-[20px] glass-panel shadow-e1 p-4"
+      className={`rounded-[20px] glass-panel shadow-e1 ${className}`}
     >
       {children}
     </motion.div>
@@ -393,79 +393,27 @@ function TournamentHistoryRow({
   );
 }
 
-function InfoIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
+/** 0 → value へ数え上げる数字。 */
+function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+  return <>{format(useCountUp(0, value, 1100, 200))}</>;
+}
+
+/** 成績の1行(左に名前、右に数字)。押すとその数字の説明が開く。 */
+function StatRow({ label, value, format, valueClass = "text-fg", onInfo }: { label: string; value: number; format: (n: number) => string; valueClass?: string; onInfo: () => void }) {
+  const { t } = useI18n();
   return (
-    <Icon name="info" className={className} />
+    <button type="button" onClick={onInfo} aria-label={`${label} ${format(value)}。${t("stat.infoAria", { label })}`} className="list-row flex min-h-[48px] w-full items-center gap-2 px-4 text-left">
+      <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{label}</span>
+      <span className={`shrink-0 text-[16px] font-bold tabular-nums ${valueClass}`}>
+        <CountUp value={value} format={format} />
+      </span>
+      <Icon name="chevron-right" className="h-3.5 w-3.5 shrink-0 text-fg-faint" />
+    </button>
   );
 }
 
-/** ラベルの右に(i)ボタンが付いたスタッツタイル。押すと該当スタッツの説明モーダルが開く。 */
-function StatTile({
-  label,
-  value,
-  valueClass,
-  onInfo,
-  countTo,
-  format,
-  valueSize = "base",
-  captionLabel,
-  captionValue,
-  captionClass,
-  onCaptionInfo,
-}: {
-  label: string;
-  value: string;
-  valueClass?: string;
-  onInfo?: () => void;
-  /** 指定すると 0→countTo をカウントアップ表示する(表示は format で整形)。 */
-  countTo?: number;
-  format?: (n: number) => string;
-  /** 大きめの数字で強調したいとき用("base"は従来どおりの大きさ)。 */
-  valueSize?: "base" | "lg";
-  /** 値の下に添える小さな差分表記(出典: uiverse.io by Gidarxの「金額+増減率」表記を、
-   *  このアプリの各スタッツに合わせて置き換えたもの)。captionValueだけだと
-   *  「収支」「ROI」のどちらの数字か分からず紛らわしいため、captionLabelで明示する。 */
-  captionLabel?: string;
-  captionValue?: string;
-  captionClass?: string;
-  onCaptionInfo?: () => void;
-}) {
-  const { t } = useI18n();
-  const animated = useCountUp(0, countTo ?? 0, 1100, 200);
-  const display = countTo !== undefined && format ? format(animated) : value;
-  return (
-    <div>
-      <div className="flex items-center gap-1 text-[11px] text-n-9">
-        <span>{label}</span>
-        {onInfo && (
-          <button onClick={onInfo} className="pressable text-n-9 active:text-n-10" aria-label={t("stat.infoAria", { label })}>
-            <InfoIcon />
-          </button>
-        )}
-      </div>
-      <div
-        className={`${valueSize === "lg" ? "text-xl font-black" : "text-lg font-bold"} tabular-nums ${valueClass ?? "text-fg"}`}
-      >
-        {display}
-      </div>
-      {captionValue &&
-        (onCaptionInfo ? (
-          <button
-            onClick={onCaptionInfo}
-            className={`pressable mt-1 flex items-baseline gap-1 text-[11px] font-bold tabular-nums ${captionClass ?? "text-fg-3"}`}
-            aria-label={t("stat.infoAria", { label: captionLabel ?? label })}
-          >
-            {captionLabel && <span className="font-normal text-fg-3">{captionLabel}</span>}
-            <span>{captionValue}</span>
-          </button>
-        ) : (
-          <div className={`mt-1 flex items-baseline gap-1 text-[11px] font-bold tabular-nums ${captionClass ?? "text-fg-3"}`}>
-            {captionLabel && <span className="font-normal text-fg-3">{captionLabel}</span>}
-            <span>{captionValue}</span>
-          </div>
-        ))}
-    </div>
-  );
+function StatHeading({ children }: { children: React.ReactNode }) {
+  return <h2 className="!mt-7 px-1 text-[20px] font-bold leading-tight tracking-[-0.02em] text-fg">{children}</h2>;
 }
 
 interface StatInfoDef {
@@ -686,27 +634,24 @@ function SingleLineChart({
   /** タイトル横に出す期間内差分の整形(出典: uiverse.io by Gidarxの「金額+増減率」表記。
    *  未指定時は formatValue をそのまま使う)。 */
   deltaFormat?: (v: number) => string;
-  onInfo?: () => void;
+  onInfo: () => void;
 }) {
   const { t } = useI18n();
   const delta = points.length >= 2 ? points[points.length - 1]!.y - points[0]!.y : 0;
   const deltaClass = delta > 0 ? "text-mint-400" : delta < 0 ? "text-crimson-300" : "text-fg-3";
   const header = (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
-      <span className="text-xs font-semibold text-n-10">{title}</span>
+    <button type="button" onClick={onInfo} aria-label={t("stat.infoAria", { label: title })} className="pressable mb-2 block w-full text-left">
+      <span className="flex items-center gap-1 text-[13px] font-semibold text-fg-2">
+        {title}
+        <Icon name="chevron-right" className="h-3 w-3 text-fg-faint" />
+      </span>
       {points.length >= 2 && (
-        <span className="ml-auto flex items-baseline gap-1.5">
-          <span className="text-base font-black tabular-nums text-fg">{formatValue(points[points.length - 1]!.y)}</span>
-          <span className={`text-[10px] font-bold tabular-nums ${deltaClass}`}>{(deltaFormat ?? formatValue)(delta)}</span>
+        <span className="mt-0.5 flex items-baseline gap-2">
+          <span className="text-[24px] font-black leading-tight tracking-[-0.04em] tabular-nums text-fg">{formatValue(points[points.length - 1]!.y)}</span>
+          <span className={`text-[13px] font-bold tabular-nums ${deltaClass}`}>{(deltaFormat ?? formatValue)(delta)}</span>
         </span>
       )}
-      {onInfo && (
-        <button onClick={onInfo} className={`pressable text-n-9 active:text-n-10 ${points.length >= 2 ? "" : "ml-auto"}`} aria-label={t("stat.infoAria", { label: title })}>
-          <InfoIcon />
-        </button>
-      )}
-    </div>
+    </button>
   );
 
   if (points.length < 2) {
@@ -774,7 +719,7 @@ function SingleLineChart({
         </defs>
         {yTicks.map((tick) => (
           <g key={tick}>
-            <line x1={padLeft} y1={toY(tick)} x2={width - padRight} y2={toY(tick)} stroke="currentColor" strokeWidth={0.5} className="text-fg-3" />
+            <line x1={padLeft} y1={toY(tick)} x2={width - padRight} y2={toY(tick)} stroke="currentColor" strokeWidth={0.5} className="text-white/[0.16]" />
             <text x={padLeft - 6} y={toY(tick) + 3} textAnchor="end" className="fill-n-9" style={{ fontSize: 8 }}>
               {formatAxisValue(tick)}
             </text>
@@ -802,17 +747,7 @@ function SingleLineChart({
           </text>
         ))}
 
-        {/* 最新値の発光ドット(出典: uiverse.io by Gidarx)。常時ゆっくり脈打つ輪+芯の点。 */}
-        <circle cx={toX(points.length - 1)} cy={toY(points[points.length - 1]!.y)} r={5} fill={color} opacity={0.32} />
-        <circle
-          cx={toX(points.length - 1)}
-          cy={toY(points[points.length - 1]!.y)}
-          r={7}
-          fill={color}
-          opacity={0.25}
-          className="chart-pulse-ring"
-        />
-        <circle cx={toX(points.length - 1)} cy={toY(points[points.length - 1]!.y)} r={2.5} fill={color} />
+        <circle cx={toX(points.length - 1)} cy={toY(points[points.length - 1]!.y)} r={3.5} fill={color} />
       </svg>
     </div>
   );
@@ -1357,137 +1292,81 @@ export function Lobby({
             {accessToken ? (
               stats ? (
                 <>
-                  {/* 収支サマリー(出典: uiverse.io by Gidarxの「アイコン付き見出し+仕切り線で
-                      2分割された金額表記」)。左が収支・右が ROI(オーナー指定)。得た金額・かけた金額は
-                      各列の下の小さい補足に回し、タップで従来どおり説明モーダルを開ける。 */}
-                  <AnimatedCard delay={0.06}>
-                    <div className="flex items-center gap-3 border-b border-line pb-4">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.10]">
-                        <Icon name="coins" className="h-5 w-5 text-fg-2" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-bold text-fg">{t("lobby.sec.profit")}</p>
-                        <p className="text-[10px] text-fg-3">
-                          {t("stat.tournamentsPlayed")} {stats.tournamentsPlayed.toLocaleString()}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex divide-x divide-line pt-4">
-                      <div className="flex-1 pr-4">
-                        <StatTile
-                          label={t("stat.profit")}
-                          value={formatSigned(stats.profit)}
-                          valueClass={signedClass(stats.profit)}
-                          countTo={stats.profit}
-                          format={(n) => formatSigned(Math.round(n))}
-                          valueSize="lg"
-                          onInfo={() => setInfoKey("profit")}
-                          captionLabel={t("stat.payouts")}
-                          captionValue={stats.totalPayouts.toLocaleString()}
-                          captionClass="text-fg-2"
-                          onCaptionInfo={() => setInfoKey("payouts")}
-                        />
-                      </div>
-                      <div className="flex-1 pl-4">
-                        <StatTile
-                          label={t("stat.roi")}
-                          value={`${stats.roi * 100 - 100 >= 0 ? "+" : ""}${(stats.roi * 100 - 100).toFixed(1)}%`}
-                          valueClass={signedClass(stats.roi * 100 - 100)}
-                          countTo={stats.roi * 100 - 100}
-                          format={(n) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`}
-                          valueSize="lg"
-                          onInfo={() => setInfoKey("roi")}
-                          captionLabel={t("stat.buyIns")}
-                          captionValue={stats.totalBuyIns.toLocaleString()}
-                          captionClass="text-fg-2"
-                          onCaptionInfo={() => setInfoKey("buyIns")}
-                        />
-                      </div>
+                  {/* いちばん知りたい「収支」だけを大きく見せ、残りは設定アプリと同じ1行ずつにする。行を押すと説明が開く。 */}
+                  <AnimatedCard delay={0.06} className="card-stone overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setInfoKey("profit")}
+                      aria-label={`${t("stat.profit")} ${formatSigned(stats.profit)}。${t("stat.infoAria", { label: t("stat.profit") })}`}
+                      style={{ ["--row-inset" as string]: "16px" }}
+                      className="list-row block w-full px-4 pb-4 pt-4 text-left"
+                    >
+                      <span className="flex items-center gap-1 text-[15px] font-semibold text-fg-2">
+                        {t("stat.profit")}
+                        <Icon name="chevron-right" className="h-3 w-3 text-fg-faint" />
+                      </span>
+                      <span className={`mt-1 block text-[44px] font-black leading-none tracking-[-0.05em] tabular-nums ${signedClass(stats.profit)}`}>
+                        <CountUp value={stats.profit} format={(n) => formatSigned(Math.round(n))} />
+                      </span>
+                    </button>
+                    <div style={{ ["--row-inset" as string]: "16px" }}>
+                      <StatRow
+                        label={t("stat.roi")}
+                        value={stats.roi * 100 - 100}
+                        format={(n) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`}
+                        valueClass={signedClass(stats.roi * 100 - 100)}
+                        onInfo={() => setInfoKey("roi")}
+                      />
+                      <StatRow label={t("stat.payouts")} value={stats.totalPayouts} format={(n) => Math.round(n).toLocaleString()} onInfo={() => setInfoKey("payouts")} />
+                      <StatRow label={t("stat.buyIns")} value={stats.totalBuyIns} format={(n) => Math.round(n).toLocaleString()} onInfo={() => setInfoKey("buyIns")} />
                     </div>
                   </AnimatedCard>
 
-                  <AnimatedCard delay={0.1}>
-                    <div className="mb-3"><RuleLabel>{t("lobby.sec.tourneyResults")}</RuleLabel></div>
-                    <div className="grid grid-cols-3 gap-x-2 gap-y-4">
-                      <StatTile
-                        label={t("stat.tournamentsPlayed")}
-                        value={stats.tournamentsPlayed.toLocaleString()}
-                        countTo={stats.tournamentsPlayed}
-                        format={(n) => Math.round(n).toLocaleString()}
-                        onInfo={() => setInfoKey("tournamentsPlayed")}
-                      />
-                      <StatTile
-                        label={t("stat.itmCount")}
-                        value={stats.itmCount.toLocaleString()}
-                        countTo={stats.itmCount}
-                        format={(n) => Math.round(n).toLocaleString()}
-                        onInfo={() => setInfoKey("itmCount")}
-                      />
-                      <StatTile
-                        label={t("stat.itmRate")}
-                        value={`${(stats.itmRate * 100).toFixed(1)}%`}
-                        countTo={stats.itmRate * 100}
-                        format={(n) => `${n.toFixed(1)}%`}
-                        onInfo={() => setInfoKey("itmRate")}
-                      />
+                  <StatHeading>{t("lobby.sec.tourneyResults")}</StatHeading>
+                  <AnimatedCard delay={0.1} className="card-wave overflow-hidden">
+                    <div style={{ ["--row-inset" as string]: "16px" }}>
+                      <StatRow label={t("stat.tournamentsPlayed")} value={stats.tournamentsPlayed} format={(n) => Math.round(n).toLocaleString()} onInfo={() => setInfoKey("tournamentsPlayed")} />
+                      <StatRow label={t("stat.itmCount")} value={stats.itmCount} format={(n) => Math.round(n).toLocaleString()} onInfo={() => setInfoKey("itmCount")} />
+                      <StatRow label={t("stat.itmRate")} value={stats.itmRate * 100} format={(n) => `${n.toFixed(1)}%`} onInfo={() => setInfoKey("itmRate")} />
                     </div>
                   </AnimatedCard>
 
-                  {/* 収支推移グラフ(出典: uiverse.io by Gidarxの「アイコン付き見出し+背景オーラ+
-                      発光ドットの折れ線」を、既存のROI/収支2チャートへ適用。ホバー限定だった
-                      オーラは常時ごく薄く出す(タッチ端末にhoverは無いため)。 */}
-                  <AnimatedCard delay={0.18}>
-                    <div className="relative -m-4 overflow-hidden rounded-[20px] p-4">
-
-                      <div className="relative flex items-center gap-3 border-b border-line pb-4">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.10]">
-                          <Icon name="graph-up" className="h-5 w-5 text-fg-2" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[13px] font-bold text-fg">{t("lobby.sec.trend")}</p>
-                          <p className="text-[10px] text-fg-3">
-                            {t("lobby.recentTourneys")} · {TOURNEY_GRAPH_RANGES.find((r) => r.key === graphRangeKey)?.label}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="relative pt-4">
-                        {bankrollGraph === null ? (
-                          <div className="space-y-6">
-                            <ChartSkeleton />
-                            <ChartSkeleton />
-                          </div>
-                        ) : (
-                          <div className="space-y-6">
-                            <SingleLineChart
-                              title={t("stat.roi")}
-                              color="#00AEBB" /* テーマのアクセント。1画面に1つだけ置く「主役」の色 */
-                              points={bankrollGraph.map((p) => ({ x: p.tournamentIndex, y: Math.round(p.roi * 1000) / 10 }))}
-                              baseline={100}
-                              formatValue={(v) => `${v.toFixed(1)}%`}
-                              deltaFormat={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}pt`}
-                              onInfo={() => setInfoKey("graphRoi")}
-                            />
-                            <SingleLineChart
-                              title={t("stat.profit")}
-                              color="#E8E4D3"
-                              points={bankrollGraph.map((p) => ({ x: p.tournamentIndex, y: p.cumulativeProfit }))}
-                              baseline={0}
-                              formatValue={(v) => formatSigned(v)}
-                              onInfo={() => setInfoKey("graphProfit")}
-                            />
-                          </div>
-                        )}
-
-                        <div className="mt-4 flex justify-center">
-                          <SegmentedTabs
-                            ariaLabel={t("lobby.recentTourneys")}
-                            items={TOURNEY_GRAPH_RANGES.map((r) => ({ key: r.key, label: r.label }))}
-                            value={graphRangeKey}
-                            onChange={setGraphRangeKey}
+                  <StatHeading>{t("lobby.sec.trend")}</StatHeading>
+                  <AnimatedCard delay={0.14} className="card-grid p-4">
+                    <SegmentedTabs
+                      className="mb-5"
+                      ariaLabel={t("lobby.recentTourneys")}
+                      items={TOURNEY_GRAPH_RANGES.map((r) => ({ key: r.key, label: r.label }))}
+                      value={graphRangeKey}
+                      onChange={setGraphRangeKey}
+                    />
+                    <div className="space-y-7">
+                      {bankrollGraph === null ? (
+                        <>
+                          <ChartSkeleton />
+                          <ChartSkeleton />
+                        </>
+                      ) : (
+                        <>
+                          <SingleLineChart
+                            title={t("stat.roi")}
+                            color="#00AEBB" /* テーマのアクセント。1画面に1つだけ置く「主役」の色 */
+                            points={bankrollGraph.map((p) => ({ x: p.tournamentIndex, y: Math.round(p.roi * 1000) / 10 }))}
+                            baseline={100}
+                            formatValue={(v) => `${v.toFixed(1)}%`}
+                            deltaFormat={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}pt`}
+                            onInfo={() => setInfoKey("graphRoi")}
                           />
-                        </div>
-                      </div>
+                          <SingleLineChart
+                            title={t("stat.profit")}
+                            color="#E8E4D3"
+                            points={bankrollGraph.map((p) => ({ x: p.tournamentIndex, y: p.cumulativeProfit }))}
+                            baseline={0}
+                            formatValue={(v) => formatSigned(v)}
+                            onInfo={() => setInfoKey("graphProfit")}
+                          />
+                        </>
+                      )}
                     </div>
                   </AnimatedCard>
                 </>

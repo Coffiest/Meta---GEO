@@ -118,7 +118,7 @@ export function InviteCouponCard({ accessToken }: { accessToken: string }) {
   }
 
   return (
-    <div className="rounded-[20px] bg-surface shadow-e1 p-4">
+    <div className="rounded-[20px] glass-panel shadow-e1 p-4">
       <div className="flex items-center gap-2">
         <Icon name="user-plus" className="h-4 w-4 text-fg-2" />
         <h3 className="text-[15px] font-black text-fg">{t("inviteCard.title")}</h3>

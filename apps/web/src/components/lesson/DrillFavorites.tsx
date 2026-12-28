@@ -40,7 +40,7 @@ export function DrillFavorites({ accessToken }: { accessToken: string | undefine
       ) : count === 0 ? (
         <Note text="まだありません。特訓中に、自分の名札の横の星を押すと、ここに入ります。" />
       ) : (
-        <div className="overflow-hidden rounded-2xl bg-surface shadow-e1">
+        <div className="overflow-hidden rounded-2xl glass-panel shadow-e1">
           {favorites.map((s) => {
             const [stack, pos] = s.key.split("|");
             const cards = s.key.split("|")[3]!.match(/../g)!.sort((a, b) => RANKS.indexOf(a[0]!) - RANKS.indexOf(b[0]!));
