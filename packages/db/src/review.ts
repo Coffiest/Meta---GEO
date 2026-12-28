@@ -949,6 +949,8 @@ async function workBadges(): Promise<void> {
     badgeJobs.delete(key);
     job.finish();
     // 急がない作り直しは、かかった時間の5倍休む(同じサーバーで卓が動いている)。急ぐものが来たらすぐ始める。
+    // 履歴の絞り込みでは何十大会もまとめて頼まれる。待ちが多いときは、急ぐものでも1つごとに同じ時間だけ休む。
+    if (job.urgent && badgeJobs.size > 8) await new Promise((r) => setTimeout(r, Math.min(1000, Date.now() - started)).unref());
     const rest = job.urgent ? 0 : Math.min(10_000, (Date.now() - started) * 5);
     for (let t = 0; t < rest && ![...badgeJobs.values()].some((j) => j.urgent); t += 50) await new Promise((r) => setTimeout(r, 50).unref());
   }

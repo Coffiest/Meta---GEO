@@ -379,7 +379,9 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
       const favoritesOnly = url.searchParams.get("favorites") === "1";
       // tournamentId指定時はそのトーナメントのハンドだけを返す(プレイ中のハンド履歴詳細用)。
       const tournamentId = url.searchParams.get("tournamentId") ?? undefined;
-      sendJson(res, 200, user ? await getUserHandHistory(user.id, favoritesOnly ? 1000 : 100, favoritesOnly, tournamentId) : []);
+      // 絞り込み・並べ替えをしているときだけ、新しい1000件から選ぶ。
+      const limit = favoritesOnly || url.searchParams.get("all") === "1" ? 1000 : 100;
+      sendJson(res, 200, user ? await getUserHandHistory(user.id, limit, favoritesOnly, tournamentId) : []);
       return true;
     }
 

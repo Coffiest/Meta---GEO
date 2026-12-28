@@ -243,6 +243,25 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 9,
+    from: "2026-12-28",
+    items: [
+      {
+        icon: "filter",
+        title: ["ハンドの絞り込みと並べ替え", "Filter and sort your hands", "핸드 필터와 정렬", "手牌筛选与排序", "手牌篩選與排序", "Filtre e ordene suas mãos", "Filtra y ordena tus manos"],
+        body: [
+          "履歴のハンドを、バッジ・ポジション・勝ち負けで絞り込み、EVロスやポットの大きい順に並べ替えできる。",
+          "Filter your hand history by badge, position or result, and sort it by EV loss or pot size.",
+          "핸드 기록을 배지, 포지션, 승패로 걸러 보고 EV 손실이나 팟 크기순으로 정렬할 수 있어요.",
+          "手牌记录可按徽章、位置、输赢筛选，并按EV损失或底池大小排序。",
+          "手牌紀錄可依徽章、位置、輸贏篩選，並依EV損失或底池大小排序。",
+          "Filtre o histórico por selo, posição ou resultado e ordene por perda de EV ou tamanho do pote.",
+          "Filtra el historial por insignia, posición o resultado y ordénalo por pérdida de EV o tamaño del bote.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */
