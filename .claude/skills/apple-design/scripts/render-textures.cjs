@@ -63,6 +63,7 @@ const T = {
   // 紙(白いカード)・黒いボタン・黄色い面の粒
   paper: grain('#FBF9F0', { scale: 2.2, k: 0.8, mode: 'soft-light', op: 0.55 }),
   'grain-ink': grain('#12110c', { scale: 2, k: 0.8, mode: 'screen', op: 0.13 }),
+  'grain-ivory': grain('#F8F2D6', { scale: 2, k: 0.8, mode: 'soft-light', op: 0.8 }), // 画面の地
   'grain-yellow': grain('#F2A900', { scale: 2, k: 0.8, mode: 'soft-light', op: 0.5 }),
 }
 
