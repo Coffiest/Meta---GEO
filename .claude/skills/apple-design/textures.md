@@ -55,7 +55,7 @@ SVG フィルター(feTurbulence など)を画面で計算すると重い。`scr
 /* From Uiverse.io by chase2k25 - https://uiverse.io/chase2k25/modern-goat-58
  * MIT License, Copyright (c) chase2k25 (chandu.exe) */
 .tx-paper { background: url(/textures/paper.webp) 0 0 / 128px 128px #fff }
-.tx-yellow { background: url(/textures/grain-yellow.webp) 0 0 / 128px 128px #F0C701 }
+.tx-yellow { background: url(/textures/grain-yellow.webp) 0 0 / 128px 128px #F2A900 }
 
 /* From Uiverse.io by chase2k25 - https://uiverse.io/chase2k25/lovely-jellyfish-59 (pulse)
  * MIT License, Copyright (c) chase2k25 (chandu.exe) */
@@ -65,12 +65,12 @@ SVG フィルター(feTurbulence など)を画面で計算すると重い。`scr
 /* 明るい面の質感。元が黄色・白だった看板は、色を変えずに凹凸だけを付ける(オーナー確定 2026-12-28) */
 .tx-pulse-ivory { background: url(/textures/pulse-ivory.webp) 60% 30% / cover #FAF5DD }
 .tx-obsidian-ivory { background: url(/textures/obsidian-ivory.webp) 50% 40% / cover #FAF5DD }
-.tx-ripple-yellow { background: url(/textures/ripple-yellow.webp) 40% 30% / cover #E0B600 }
+.tx-ripple-yellow { background: url(/textures/ripple-yellow.webp) 40% 30% / cover #DE9A00 }
 
 /* From Uiverse.io by csemszepp - https://uiverse.io/csemszepp/neat-parrot-45
  * MIT License, Copyright (c) Temani Afif - https://css-pattern.com/, https://github.com/Afif13 */
 .tx-waves {
-  --s: 72px; --c1: #F0C701; --c2: #F7DC52;
+  --s: 72px; --c1: #F2A900; --c2: #FFC53D;
   --_g: var(--c2) 6% 14%, var(--c1) 16% 24%, var(--c2) 26% 34%, var(--c1) 36% 44%, var(--c2) 46% 54%,
     var(--c1) 56% 64%, var(--c2) 66% 74%, var(--c1) 76% 84%, var(--c2) 86% 94%;
   background:
@@ -104,7 +104,7 @@ SVG フィルター(feTurbulence など)を画面で計算すると重い。`scr
 /* 透明度を下げる・コントラストを上げる設定では、柄をやめて無地にする */
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .tx-obsidian { background: #000 }
-  .tx-ripple-yellow { background: #F0C701 }
+  .tx-ripple-yellow { background: #F2A900 }
   .tx-pulse-ivory, .tx-obsidian-ivory { background: #FCF7DD }
   .tx-paper, .section-card, .con-panel, .a-card, .a-list { background-image: none }
 }
