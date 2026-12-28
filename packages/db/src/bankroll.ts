@@ -549,6 +549,8 @@ export interface HandHistoryRow {
   /** トナメごとのグルーピング用の見出し(ゲーム種別+開始日時)。 */
   tournamentLabel: string;
   isFavorite: boolean;
+  /** プリフロップで自分からチップを入れたか(ブラインドだけ・BB のチェックは含めない)。履歴の絞り込みに使う。 */
+  joined: boolean;
 }
 
 const POSITION_TABLE_6MAX = ["BTN", "SB", "BB", "UTG", "HJ", "CO"];
@@ -572,7 +574,11 @@ export async function getUserHandHistory(
     },
     orderBy: { hand: { createdAt: "desc" } },
     take: limit,
-    include: {
+    select: {
+      seatIndex: true,
+      holeCards: true,
+      resultStackDelta: true,
+      isFavorite: true,
       hand: {
         select: {
           id: true,
@@ -587,6 +593,19 @@ export async function getUserHandHistory(
       },
     },
   });
+
+  // 全員の行動を運ばず、自分が参加したハンドの id だけを受け取る(転送量を増やさない)。
+  const joined = new Set(
+    seats.length === 0
+      ? []
+      : (
+          await prisma.$queryRaw<{ handId: string }[]>`
+            SELECT DISTINCT a."handId" FROM "HandAction" a
+            JOIN "HandSeat" s ON s."handId" = a."handId" AND s."seatIndex" = a."seatIndex"
+            WHERE a."handId" = ANY(${seats.map((s) => s.hand.id)}) AND s."userId" = ${userId}
+              AND a."street" = 'preflop' AND a."kind" IN ('call', 'bet', 'raise', 'allIn')`
+        ).map((r) => r.handId),
+  );
 
   return seats.map((s) => {
     const seatCount = s.hand.tournament.seatCount;
@@ -607,6 +626,7 @@ export async function getUserHandHistory(
       handNumber: s.hand.handNumber,
       tournamentLabel: `${gameLabel} ・ ${tournamentStart.toLocaleDateString("ja-JP", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}`,
       isFavorite: s.isFavorite,
+      joined: joined.has(s.hand.id),
     };
   });
 }

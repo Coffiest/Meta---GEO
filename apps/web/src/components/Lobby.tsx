@@ -19,13 +19,12 @@ import { HamburgerIcon, Header, HeaderIconButton, HeaderLogo, PremiumHeaderButto
 import { Footer } from "./Footer";
 import { TopNav, type SideNavItem } from "./SideNav";
 import { LessonTab } from "./lesson/LessonTab";
-import { ReviewBadgeButton, TournamentEvButton } from "./ReviewBadgeButton";
+import { TournamentEvButton } from "./ReviewBadgeButton";
+import { HandHistoryList, type HistoryRow } from "./HandHistoryList";
 import { refreshReviewBadges } from "@/lib/reviewBadges";
-import { SwipeFavoriteRow } from "./SwipeFavoriteRow";
 import { Icon } from "./Icon";
-import { PlayingCard } from "./PlayingCard";
 import { PasscodeModal } from "./PasscodeModal";
-import { onHandFavorite, saveHandFavorite } from "@/lib/handFavorites";
+import { onHandFavorite } from "@/lib/handFavorites";
 import { RedoButton } from "./review/RedoButton";
 import { DrillFavorites } from "./lesson/DrillFavorites";
 import { loadTrainerSession } from "./lesson/trainerSession";
@@ -131,19 +130,6 @@ function formatLbMetric(u: LeaderboardUser, metric: LbMetric): string {
     case "itmRate":
       return `${(u.itmRate * 100).toFixed(1)}%`;
   }
-}
-
-interface HistoryRow {
-  handId: string;
-  playedAt: string;
-  position: string;
-  holeCards: string[];
-  board: string[];
-  deltaChips: number;
-  bigBlind: number;
-  tournamentId: string;
-  tournamentLabel: string;
-  isFavorite: boolean;
 }
 
 const SERVER_URL = process.env["NEXT_PUBLIC_SERVER_URL"] ?? "http://localhost:4000";
@@ -1686,57 +1672,16 @@ export function Lobby({
                         />
                       );
                     }
-                    // トナメごとには区切らない。1手=1行、全行を細い線で区切る(Apple Music と同じ。オーナー指示)。
                     return (
-                      <div className="-mx-4">
-                        {rows.map((h) => {
-                          const deltaBb = h.bigBlind > 0 ? h.deltaChips / h.bigBlind : 0;
-                          const rounded = Math.round(deltaBb * 10) / 10;
-                          const label = rounded === 0 ? "±0bb" : `${rounded > 0 ? "+" : ""}${rounded}bb`;
-                          return (
-                            <SwipeFavoriteRow
-                              key={h.handId}
-                              favorite={h.isFavorite}
-                              onToggle={() => void saveHandFavorite(accessToken, h.handId, !h.isFavorite)}
-                              label={h.isFavorite ? t("lobby.unfavorite") : t("lobby.favorite")}
-                              style={{ ["--row-inset" as string]: "16px" }}
-                            >
-                              <div className="flex items-center gap-3 px-4 py-3">
-                                <div className="min-w-0 flex-1">
-                                  <div className="mb-1.5 flex items-center gap-2 text-[11px] text-n-9">
-                                    <span className="tabular-nums">
-                                      {new Date(h.playedAt).toLocaleString("ja-JP", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
-                                    </span>
-                                    <span className="rounded bg-white/[0.08] px-1.5 py-[1px] text-[11px] font-semibold text-fg">{h.position}</span>
-                                    {h.isFavorite && <Icon name="star" filled className="h-3 w-3 text-fg-2" />}
-                                    {/* 収支はカードと同じ段に置くと、7枚並んだとき狭い端末で重なる。日時の段の右端に置く。 */}
-                                    <span className={`ml-auto shrink-0 text-[13px] font-bold tabular-nums ${signedClass(h.deltaChips)}`}>{label}</span>
-                                  </div>
-                                  <div className="flex items-center gap-1">
-                                    {h.holeCards.map((c, i) => (
-                                      <PlayingCard key={i} card={c} size="sm" dealDelay={0} />
-                                    ))}
-                                    <span className="w-1.5" />
-                                    {h.board.map((c, i) => (
-                                      <PlayingCard key={`b-${i}`} card={c} size="sm" dealDelay={0} />
-                                    ))}
-                                  </div>
-                                </div>
-                                <ReviewBadgeButton
-                                  tournamentId={h.tournamentId}
-                                  handId={h.handId}
-                                  accessToken={accessToken}
-                                  label={t("lobby.reviewRowHint")}
-                                  onClick={() => {
-                                    setReviewHandId(h.handId);
-                                    setReviewTournamentId(h.tournamentId);
-                                  }}
-                                />
-                              </div>
-                            </SwipeFavoriteRow>
-                          );
-                        })}
-                      </div>
+                      <HandHistoryList
+                        rows={rows}
+                        accessToken={accessToken}
+                        favorites={historySubTab === "favorites"}
+                        onOpen={(h) => {
+                          setReviewHandId(h.handId);
+                          setReviewTournamentId(h.tournamentId);
+                        }}
+                      />
                     );
                   })()}
                 </>

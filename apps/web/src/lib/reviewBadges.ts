@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Classification } from "./classification";
 import { fetchReviewBadges, type TournamentBadges } from "./reviewApi";
 
@@ -12,6 +12,8 @@ const asked = new Set<string>();
 const listeners = new Set<() => void>();
 let queue: string[] = [];
 let busy = false;
+/** 届くたびに増える。 */
+let changed = 0;
 const BATCH = 4;
 /** まだできていない・通信に失敗したものを、もう一度頼む回数。 */
 const RETRIES = 20;
@@ -27,6 +29,7 @@ async function pump(accessToken: string): Promise<void> {
     queue = queue.slice(BATCH);
     const got = await fetchReviewBadges(ids, accessToken).catch(() => null);
     if (got) for (const [id, b] of Object.entries(got)) store.set(id, b);
+    changed++;
     listeners.forEach((f) => f());
     // 届かなかったもの(サーバーで作っている途中・通信の失敗)は、少し待って後ろに並べ直す。
     const left = ids.filter((id) => !got?.[id]?.ev);
@@ -35,6 +38,10 @@ async function pump(accessToken: string): Promise<void> {
       tries.set(id, n);
       if (n < RETRIES) queue.push(id);
       else asked.delete(id);
+    }
+    if (left.some((id) => !asked.has(id))) {
+      changed++; // 頼むのをやめたことも伝える(「計算中」のまま残さない)
+      listeners.forEach((f) => f());
     }
     if (left.length > 0) await new Promise((r) => setTimeout(r, got ? 1000 : 3000));
   }
@@ -53,6 +60,20 @@ export function refreshReviewBadges(tournamentId: string, accessToken: string): 
   asked.delete(tournamentId);
   tries.delete(tournamentId);
   wantReviewBadges(tournamentId, accessToken);
+}
+
+/** 絞り込み・並べ替えのために、一覧の全部の大会のバッジをそろえる。まだ届いていない大会の数も返す。 */
+export function useAllReviewBadges(tournamentIds: readonly string[], accessToken: string, wanted: boolean): { of: (id: string) => TournamentBadges | undefined; waiting: number } {
+  const version = useSyncExternalStore(subscribe, () => changed, () => 0);
+  useEffect(() => {
+    if (wanted) for (const id of tournamentIds) if (!store.get(id)?.ev) wantReviewBadges(id, accessToken);
+  }, [wanted, tournamentIds, accessToken]);
+  return useMemo(
+    () => ({ of: (id) => store.get(id), waiting: wanted ? tournamentIds.filter((id) => !store.get(id)?.ev && asked.has(id)).length : 0 }),
+    // store の中身が変わったら作り直す。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [version, wanted, tournamentIds],
+  );
 }
 
 const subscribe = (f: () => void) => {

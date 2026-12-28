@@ -88,6 +88,16 @@ describe("recordHand (integration, real Postgres)", () => {
     // 終わった直後(次のハンドの前)に押した分は、その場で付く。
     await setLiveHandFavorite(users[2]!.id, tournament.id, 1, true);
     expect((await getUserHandHistory(users[2]!.id, 1000, true)).map((h) => h.handId)).toEqual([handId]);
+    // 参加した = プリフロップで自分から払った。ブラインドだけ・ほかの席のコール・フロップ以降は数えない。
+    const joined = async () => (await getUserHandHistory(users[2]!.id, 1))[0]!.joined;
+    const act = (sequenceNumber: number, seatIndex: number, street: string) =>
+      prisma.handAction.create({ data: { handId, sequenceNumber, seatIndex, street, kind: "call", potBefore: 0 } });
+    await act(90, 0, "preflop");
+    await act(91, 2, "flop");
+    expect(await joined()).toBe(false);
+    await act(92, 2, "preflop");
+    expect(await joined()).toBe(true);
+    await prisma.handAction.deleteMany({ where: { handId, sequenceNumber: { gte: 90 } } });
 
     expect(stored.tournamentId).toBe(tournament.id);
     expect(stored.wonByFold).toBe(true);
