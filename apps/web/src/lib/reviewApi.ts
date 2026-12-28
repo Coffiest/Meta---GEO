@@ -88,6 +88,8 @@ export interface ReviewedDecision {
   /** オールインに直面した場面と、10bb 未満のオープンのレンジ(頻度を 0〜9 の169文字で。サーバーの `nashRange`)。 */
   nashRange?: { kind: "jam" | "call"; heroPos: string; stackBb: number; hero: string; opponents: { pos: string; range: string }[] };
   evLossBb: number | null;
+  /** この手で失った額(悪いバッジの手だけ。サーバーの `evCost.ts`)。 */
+  evCostBb?: number;
   classification: Classification | null;
   actionName: string;
   /** GEO母集団解(n≥5000のときのみ非null)。heroの決定にのみ付く。 */
@@ -391,6 +393,8 @@ export async function fetchReviewGeo(tournamentId: string, handId: string, acces
 export interface TournamentBadges {
   badge: Classification | null;
   hands: Record<string, Classification>;
+  /** ハンドの id → 失った額(bb)。損の無いハンドは入らない。作り直している間は無い。 */
+  ev?: Record<string, number>;
 }
 
 export async function fetchReviewBadges(tournamentIds: string[], accessToken: string): Promise<Record<string, TournamentBadges> | null> {

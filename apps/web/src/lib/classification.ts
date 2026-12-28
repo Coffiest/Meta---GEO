@@ -35,6 +35,17 @@ export const CLASSIFICATION_META: Record<Classification, ClassificationMeta> = {
   blunder: { label: "大悪手", glyph: "??", color: "#e5484d" },
 };
 
+/**
+ * トーナメント全体の EV ロス(bb)の色。バッジと同じ色で、少ないほど緑、多いほど赤(オーナー指示 2026-12-28)。
+ * 境目は、自動で打たせた約40ハンドの大会534件の広がり(下位10% 約1、25% 約3、真ん中 約6、75% 約11)から決めた。
+ * 赤だけは、文字にするとカードの上で読みにくいので少し明るくする。
+ */
+export function evLossColor(bb: number): string {
+  const grade = bb < 1.5 ? "best" : bb < 4 ? "excellent" : bb < 7 ? "inaccuracy" : bb < 12 ? "mistake" : null;
+  return grade ? CLASSIFICATION_META[grade].color : "#f06a6e";
+}
+export const evLossText = (bb: number) => (bb < 0.05 ? "0.0" : `-${bb.toFixed(1)}`);
+
 export const CLASSIFICATION_ORDER: Classification[] = [
   "artistic",
   "best",

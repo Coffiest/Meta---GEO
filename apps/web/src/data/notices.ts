@@ -224,6 +224,25 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 8,
+    from: "2026-12-28",
+    items: [
+      {
+        icon: "bar-chart",
+        title: ["トーナメントのEVロス", "EV loss per tournament", "토너먼트별 EV 손실", "每场锦标赛的EV损失", "每場錦標賽的EV損失", "Perda de EV por torneio", "Pérdida de EV por torneo"],
+        body: [
+          "履歴のトーナメントに、全体で何BB失ったかを表示。緑ほど良く、赤ほど失っている。フロップ以降は目安の数字。",
+          "Your tournament history now shows how many BB you lost overall. Greener is better, redder is worse. Postflop figures are estimates.",
+          "토너먼트 기록에 전체로 몇 BB를 잃었는지 표시돼요. 초록일수록 좋고 빨강일수록 손실이 커요. 플랍 이후는 추정치예요.",
+          "锦标赛记录会显示整场损失了多少BB。越绿越好，越红损失越多。翻后为估算值。",
+          "錦標賽紀錄會顯示整場損失了多少BB。越綠越好，越紅損失越多。翻後為估算值。",
+          "O histórico mostra quantos BB você perdeu em cada torneio. Mais verde é melhor, mais vermelho é pior. No pós-flop é uma estimativa.",
+          "El historial muestra cuántos BB perdiste en cada torneo. Más verde es mejor, más rojo es peor. En el postflop es una estimación.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */

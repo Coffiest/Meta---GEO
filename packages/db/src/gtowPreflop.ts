@@ -193,6 +193,24 @@ export function gtowSceneOfLine(line: readonly { position: string; bucket: strin
 
 type FreqWithEv = Freq & { ev?: Partial<Record<"raise" | "call" | "fold" | "allIn", number>> };
 
+/** EV を持つ解のスタック(70/50/25bb は画面の色から読み取ったもので、EV が無い)。 */
+const EV_STACKS = [100, 60, 40, 30, 20, 12] as const;
+
+/** 選んだ行動の EV と、解が打つ行動の最大の EV の差(bb)。その行動の EV が解に無ければ null。 */
+export function gtowEvLoss(scene: string, stack: number, handClass: string, chosenKind: string): number | null {
+  const act = chosenKind === "check" ? "call" : chosenKind === "bet" ? "raise" : chosenKind;
+  if (act !== "fold" && act !== "call" && act !== "raise" && act !== "allIn") return null;
+  const off = (s: number) => Math.abs(Math.log(s / stack));
+  for (const s of [...EV_STACKS].sort((a, b) => off(a) - off(b))) {
+    const f = loadScene(s, scene)?.[handClass] as FreqWithEv | undefined;
+    if (!f?.ev) continue;
+    const mine = f.ev[act];
+    const played = (["raise", "call", "fold", "allIn"] as const).flatMap((k) => (f[k] > 0 && f.ev![k] !== undefined ? [f.ev![k]!] : []));
+    return mine === undefined || played.length === 0 ? null : Math.max(0, Math.max(...played) - mine);
+  }
+  return null;
+}
+
 /**
  * Database タブの GTO のノードを GTO Wizard の解から作る(データが無ければ null。そのときは従来の自前の表)。
  * stack はデータのスタックそのもの(100/60/40/30/20/12 など。`packages/engine/data/gtow/<stack>/`)。

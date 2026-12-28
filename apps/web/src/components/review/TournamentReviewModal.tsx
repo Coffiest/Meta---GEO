@@ -21,6 +21,7 @@ import {
   type Classification,
 } from "@/lib/classification";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
+import { evLossColor, evLossText } from "@/lib/classification";
 import { ReviewReplayView, HAIRLINE, SHEET_BG } from "@/components/review/ReviewReplayView";
 import { HandsPreview } from "@/components/review/HandsPreview";
 import { buildTournamentReplay } from "@/lib/replay";
@@ -259,7 +260,7 @@ export function TournamentReviewModal({
       for (const d of h.decisions) {
         if (!d.classification) continue;
         counts[d.classification] += 1;
-        if (d.evLossBb !== null) totalEvLoss += d.evLossBb;
+        totalEvLoss += d.evCostBb ?? 0;
       }
     }
     return { counts, totalEvLoss };
@@ -402,10 +403,10 @@ export function TournamentReviewModal({
                 <ScoreRing score={data.gtoAccuracy} />
                 <div className="min-w-0 flex-1">
                   <div className="pb-3" style={{ borderBottom: `0.5px solid ${HAIRLINE}` }}>
-                    <p className="text-[11px] font-semibold text-fg-2">総ロスEV</p>
-                    <p className="text-[30px] font-black leading-tight tracking-[-0.04em] text-crimson-300 tabular-nums">
-                      −{summary.totalEvLoss.toFixed(1)}
-                      <span className="ml-0.5 text-[13px] font-semibold">bb</span>
+                    <p className="text-[11px] font-semibold text-fg-2">EVロス</p>
+                    <p className="text-[30px] font-black leading-tight tracking-[-0.04em] tabular-nums" style={{ color: evLossColor(summary.totalEvLoss) }}>
+                      {evLossText(summary.totalEvLoss)}
+                      <span className="ml-0.5 text-[13px] font-semibold">BB</span>
                     </p>
                   </div>
                   <div className="pt-3">

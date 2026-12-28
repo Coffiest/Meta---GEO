@@ -335,6 +335,7 @@ export const ptBR: Record<string, string> = {
   "lobby.batchAnalyze": "Análise em lote",
   "lobby.reviewRowHint": "Toque para analisar",
   "lobby.tapToReview": "Toque e\nrevise",
+  "lobby.evLoss": "Perda EV",
   "lobby.reviewHand": "Analisar",
   "lobby.resume.title": "Jogo em andamento",
   "lobby.resume.away": "Ausente",
