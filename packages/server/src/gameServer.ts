@@ -200,6 +200,37 @@ export function buildSeatAction(seatIndex: number, action: PlayerAction, pre: Pu
   }
 }
 
+/** ストリートを締めたアクション(チェックバック・コールなど)を見せてから、次のカード・ショーダウンへ進むまでの間。 */
+export const STREET_CLOSE_PAUSE_MS = 900;
+
+/**
+ * ストリートを締めたアクションの直後に見せる盤面。締めた人のチップは前に出し、ボードと手番はまだ進めない。
+ * 続きがあるときだけ返す(ストリートが続いている・全員降りた・オールインでボードを配り切る場合は null)。
+ * 締めのアクションと次のカードを同時に配ると、画面では「Check」「Call」が一度も見えずに消えていた。
+ */
+export function streetCloseState(pre: PublicHandState, hand: HandEngine, seatIndex: number): PublicHandState | null {
+  const post = hand.getPublicState();
+  if (post.isComplete ? post.board.length > pre.board.length || hand.getResult().wonByFold : post.street === pre.street) return null;
+  const after = post.seats.find((s) => s.seatIndex === seatIndex);
+  return {
+    ...pre,
+    actingSeatIndex: null,
+    potTotal: post.potTotal,
+    seats: pre.seats.map((s) => {
+      if (s.seatIndex !== seatIndex || !after) return s;
+      const paid = Math.max(0, after.handContribution - s.handContribution);
+      return {
+        ...s,
+        status: after.status,
+        stack: s.stack - paid,
+        streetContribution: s.streetContribution + paid,
+        handContribution: after.handContribution,
+        hasActedThisStreet: true,
+      };
+    }),
+  };
+}
+
 /**
  * "action" イベントのACKでクライアントへ返す処理結果コード。
  * 「タップしたのに何も起きない」フリーズの原因を、どの分岐で無視/失敗したかまで
@@ -480,6 +511,8 @@ export class TableSession implements GameSession {
   private chatLog: ChatMessage[] = [];
   private finished = false;
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
+  /** ストリートを締めたアクションを見せている間(この間は操作を受け付けない)。 */
+  private streetPause = false;
   /** 直近に配信した手番クロック。再接続(attachHuman)時に、まだ有効なら新ソケットへ再送して復帰後の時計を正しく動かす。 */
   private lastTurn: { seatIndex: number; endsAt: number; durationMs: number; timeBank: boolean } | null = null;
   private levelEndsAt = 0;
@@ -707,7 +740,7 @@ export class TableSession implements GameSession {
         this.io.to(this.roomId).emit("players", { players: this.playersPayload() });
       }
       // クライアントのフリーズ診断用ACK。どの分岐で処理が終わったかを必ず返す。
-      const code = this.handlePlayerAction(seatIndex, action);
+      const code = this.streetPause ? "NOT_YOUR_TURN" : this.handlePlayerAction(seatIndex, action);
       if (typeof ack === "function") {
         try {
           (ack as (res: { ok: boolean; code: ActionResultCode }) => void)({ ok: code === "OK", code });
@@ -1279,6 +1312,7 @@ export class TableSession implements GameSession {
     if (!this.isAccelerated()) {
       this.io.to(this.roomId).emit("seatAction", buildSeatAction(seatIndex, effectiveAction, preState));
     }
+    const closed = this.isAccelerated() ? null : streetCloseState(preState, hand, seatIndex);
     if (hand.isHandComplete()) {
       const boardGrew = hand.getPublicState().board.length > boardLenBefore;
       // ボードが自動展開された=オールインでベッティングが閉じたケース。ルール上の順序どおり
@@ -1294,14 +1328,31 @@ export class TableSession implements GameSession {
           onDone: () => void this.finishHand(),
         });
       } else {
-        this.broadcastState();
-        void this.finishHand();
+        this.afterStreetClose(closed, hand, () => {
+          this.broadcastState();
+          void this.finishHand();
+        });
       }
     } else {
-      this.broadcastState();
-      this.scheduleTurn();
+      this.afterStreetClose(closed, hand, () => {
+        this.broadcastState();
+        this.scheduleTurn();
+      });
     }
     return "OK";
+  }
+
+  /** ストリートが締まったなら、締めたアクションを見せてから `next`。締まっていなければすぐ `next`。 */
+  private afterStreetClose(closed: PublicHandState | null, hand: HandEngine, next: () => void): void {
+    if (this.turnTimer) clearTimeout(this.turnTimer);
+    this.turnTimer = null;
+    this.streetPause = closed !== null;
+    if (!closed) return next();
+    this.io.to(this.roomId).emit("state", closed);
+    this.turnTimer = setTimeout(() => {
+      this.streetPause = false;
+      if (this.hand === hand && !this.finished) next();
+    }, STREET_CLOSE_PAUSE_MS);
   }
 
   /**
@@ -1310,6 +1361,7 @@ export class TableSession implements GameSession {
    * 使えなければ自動チェック(不可ならフォールド)。
    */
   private scheduleTurn(): void {
+    this.streetPause = false;
     if (this.turnTimer) {
       clearTimeout(this.turnTimer);
       this.turnTimer = null;
