@@ -48,8 +48,9 @@ const ctx = (board: string[], hole: string[], actions: { seatIndex: number; stre
   seatCount: 6,
 });
 
+/** BTN(席0 = 既定の hero)のオープンに BB がコール。CB の節は「自分がオリジナルレイザー」のときだけ当たる。 */
 const SRP = [
-  { seatIndex: 3, street: "preflop", kind: "raise" },
+  { seatIndex: 0, street: "preflop", kind: "raise" },
   { seatIndex: 2, street: "preflop", kind: "call" },
 ];
 const THREE_BET = [
