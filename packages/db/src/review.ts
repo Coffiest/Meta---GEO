@@ -1,15 +1,15 @@
 import { applyExploits, hideUnshownExamples, type DecisionExploit } from "./exploit.js";
 import { getLeaksBefore, type Leaks } from "./leaks.js";
 import { averageBadge, readTournamentBadges, saveTournamentBadges, worstBadge, type TournamentBadges } from "./reviewBadges.js";
-import type { SqueezeRange } from "./reviewGto.js";
-import { gtowSceneOf, judgeGtow, type GtowJudgement } from "./gtowPreflop.js";
+import type { NashRange, SqueezeRange } from "./reviewGto.js";
+import { GTOW_MIN_STACK_BB, gtowSceneOf, judgeGtow, type GtowJudgement } from "./gtowPreflop.js";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./client.js";
 import { icmStageOf, normalizeCallLikeAggression, type IcmStage } from "@meta-geo/engine";
 import { SNG_PAYOUTS } from "./bankroll.js";
 import { extractHeroDecisions, strategyPositionsOf, type ExtractHand, type HeroDecision } from "./reviewExtract.js";
 import { handClassLabel } from "./preflopBaseline.js";
-import { openGtoActions, defenseGtoActions, vsJamGtoActions } from "./reviewGto.js";
+import { openGtoActions, defenseGtoActions, nashRange, vsJamGtoActions, withNashOpen } from "./reviewGto.js";
 import {
   prepareGtoPostflopSpot,
   deserializeGtoPostflopSpot,
@@ -248,6 +248,8 @@ export interface ReviewedDecision {
   exploit?: DecisionExploit;
   /** スクイーズできる場面の、自分・オープナー・コーラーのレンジ表。 */
   squeezeRange?: SqueezeRange | null;
+  /** オールインに直面した場面と、10bb 未満のオープンのレンジ(評価と同じ Nash の解)。 */
+  nashRange?: NashRange;
 }
 
 export interface ReviewResult {
@@ -293,6 +295,7 @@ function analyzeDecisions(hand: ExtractHand, heroSeat: number, decisions: HeroDe
     let outOfScopeReason: string | null = d.outOfScopeReason ?? null;
     let spot: PreflopSpot | null = null;
     let gtowResult: GtowJudgement | null = null;
+    let nash: NashRange | null = null;
 
     const handClass = handClassLabel(d.holeCards);
 
@@ -316,9 +319,14 @@ function analyzeDecisions(hand: ExtractHand, heroSeat: number, decisions: HeroDe
           outOfScopeReason = null;
         } else if (spot.kind === "open") {
           gtoActions = openGtoActions({ heroPos: d.heroPos, handClass, effStackBb: d.effStackBb });
+          if (d.effStackBb < GTOW_MIN_STACK_BB) {
+            nash = nashRange({ heroPos: d.heroPos, stackBb: d.effStackBb });
+            if (gtoActions && nash) gtoActions = withNashOpen(gtoActions, { heroPos: d.heroPos, stackBb: d.effStackBb, handClass });
+          }
         } else if (spot.kind === "vsJam") {
           const riskBb = Math.min(d.effStackBb, Math.max(1, d.facingSizeBb));
           gtoActions = vsJamGtoActions({ jammerPos: spot.jammerPos, heroPos: d.heroPos, riskBb, handClass });
+          nash = nashRange({ heroPos: d.heroPos, stackBb: riskBb, jammerPos: spot.jammerPos });
         } else if (spot.kind === "vsOpen") {
           gtoActions = defenseGtoActions({
             openerPos: spot.openerPos,
@@ -376,6 +384,7 @@ function analyzeDecisions(hand: ExtractHand, heroSeat: number, decisions: HeroDe
       potBb: d.potBb,
       gtowScene: gtowResult?.scene ?? null,
       gtowStack: gtowResult?.stack ?? null,
+      ...(nash ? { nashRange: nash } : {}),
       facingSizeBb: d.facingSizeBb,
       actionTaken: d.actionTaken,
       gtoActions,

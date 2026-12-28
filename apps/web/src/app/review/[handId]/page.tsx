@@ -116,6 +116,7 @@ export default function ReviewHandPage() {
             buttonFixedPos: timeline.buttonFixedPos,
             // 卓は常に6席(配られた人数ではない)。
             seatCount: 6,
+            seatIndexes: timeline.seats.map((s) => s.seatIndex),
           }
         : undefined,
     [timeline, heroSeat]

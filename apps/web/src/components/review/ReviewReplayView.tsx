@@ -236,6 +236,7 @@ export function ReviewReplayView({
             buttonFixedPos: currentHand.timeline.buttonFixedPos,
             // 卓は常に6席(配られた人数ではない。空席があるとポットの形・BvB の判定がずれていた)。
             seatCount: 6,
+            seatIndexes: currentHand.timeline.seats.map((s) => s.seatIndex),
           }
         : undefined,
     [currentHand, heroCards]

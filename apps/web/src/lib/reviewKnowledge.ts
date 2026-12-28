@@ -146,9 +146,11 @@ export interface KnowledgeWhen {
 export interface KnowledgeContext {
   board: readonly string[];
   heroHoleCards: readonly (string | null)[];
-  actions: readonly { seatIndex: number; street: string; kind: string; toAmount?: number | null }[];
+  actions: readonly { sequenceNumber?: number; seatIndex: number; street: string; kind: string; toAmount?: number | null }[];
   buttonFixedPos: number;
   seatCount: number;
+  /** 配られた席。手順が途中で切れている解き直しでだけ渡す(無ければ手順に出てくる席)。 */
+  seatIndexes?: readonly number[];
 }
 
 /** 文脈から、条件判定に使う3つの読み取り結果を作る。決定ごとに作り直さないよう外で1回作る。 */

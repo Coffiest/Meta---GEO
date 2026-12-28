@@ -89,6 +89,51 @@ export function vsJamGtoActions(params: {
   ];
 }
 
+/** 短いスタックの、オールインかフォールドかのレンジ。手ごとの頻度を 0〜9 の169文字で(行 = 1枚目、AA から 22 まで)。 */
+export interface NashRange {
+  /** jam = 自分がオールインするか / call = 相手のオールインにコールするか。 */
+  kind: "jam" | "call";
+  heroPos: string;
+  stackBb: number;
+  hero: string;
+  /** 先頭が最初に見せる相手。jam なら後ろの人のコール、call なら相手のオールインのレンジ。 */
+  opponents: { pos: string; range: string }[];
+}
+
+const digits = (r: Record<string, number>) => freqArrayOf(r).map((f) => String(Math.round(f * 9))).join("");
+
+/**
+ * オールインに直面した場面と、10bb 未満で誰も参加していない場面のレンジ(2026-12-28)。
+ * **評価(`vsJamGtoActions` / `openGtoActions`)と同じ Nash の解**から作る。12bb の解で代えると、
+ * 「1.6bb のオールインには何でもコール」のような短いスタックの正解と食い違うため。
+ */
+export function nashRange(params: { heroPos: string; stackBb: number; jammerPos?: string }): NashRange | null {
+  const { heroPos, jammerPos } = params;
+  const stackBb = Math.max(1, Math.min(25, params.stackBb));
+  if (jammerPos) {
+    const jam = getNashJamRange(jammerPos, stackBb);
+    const call = getNashVsJamCallRange(jammerPos, heroPos, stackBb);
+    return jam && call ? { kind: "call", heroPos, stackBb: Math.round(stackBb), hero: digits(call), opponents: [{ pos: jammerPos, range: digits(jam) }] } : null;
+  }
+  const jam = getNashJamRange(heroPos, stackBb);
+  if (!jam) return null;
+  const opponents = PREFLOP_ORDER.slice(PREFLOP_ORDER.indexOf(heroPos) + 1)
+    .reverse()
+    .flatMap((pos) => {
+      const call = getNashVsJamCallRange(heroPos, pos, stackBb);
+      return call ? [{ pos, range: digits(call) }] : [];
+    });
+  return { kind: "jam", heroPos, stackBb: Math.round(stackBb), hero: digits(jam), opponents };
+}
+
+/** 10bb 未満のオープンの頻度を、表示するレンジ(Nash の解)にそろえる。オールインかフォールドだけ。 */
+export function withNashOpen(actions: GtoActionEV[], params: { heroPos: string; stackBb: number; handClass: string }): GtoActionEV[] {
+  const jam = getNashJamRange(params.heroPos, Math.max(1, Math.min(25, params.stackBb)));
+  if (!jam) return actions;
+  const f = freqOfClass(freqArrayOf(jam), params.handClass);
+  return actions.map((a) => ({ ...a, frequency: a.bucket === "allIn" ? f : a.bucket === "fold" ? 1 - f : 0 }));
+}
+
 // ============================================================================
 // 2) オープン(RFI): 転記レンジ+EVモデル
 // ============================================================================

@@ -19,6 +19,7 @@ import { HAIRLINE, SHEET_BG } from "@/components/review/ReviewReplayView";
 import { CLASSIFICATION_META, type Classification } from "@/lib/classification";
 import { FADE, SPRING_MOVE } from "@/lib/motion";
 import type { SeatAction, SeatPlayerInfo } from "@/lib/socket";
+import { loadTrainerData } from "@/lib/trainerData";
 import {
   TRAINER_POSITIONS,
   actionLabel,
@@ -54,18 +55,6 @@ const GRADE_TO_CLASS: Record<TrainerGrade, Classification> = {
 const DELAY = { normal: { act: 700, end: 1400 }, fast: { act: 350, end: 800 }, turbo: { act: 120, end: 450 } };
 const NAMES = ["ミナト", "ソラ", "ハル", "リク", "ユイ", "カイ", "ナギ"];
 const AVATARS = ["animal:cat", "animal:shark", "animal:penguin", "animal:lion", "animal:parrot", "animal:cat", "animal:shark"];
-
-const dataCache = new Map<number, Promise<TrainerData | null>>();
-function loadData(stack: number): Promise<TrainerData | null> {
-  let p = dataCache.get(stack);
-  if (!p) {
-    p = fetch(`/trainer/${stack}.json`)
-      .then((r) => (r.ok ? (r.json() as Promise<TrainerData>) : null))
-      .catch(() => null);
-    dataCache.set(stack, p);
-  }
-  return p;
-}
 
 type Decision = DecisionResult & { hand: number; code: string; stack: number; pa: string };
 
@@ -199,7 +188,7 @@ export function TrainerPlayer({
   const [held, setHeld] = useState(false);
 
   useEffect(() => {
-    void Promise.all(stacks.map((s) => loadData(s).then((d) => [s, d] as const))).then((list) =>
+    void Promise.all(stacks.map((s) => loadTrainerData(s).then((d) => [s, d] as const))).then((list) =>
       setData(Object.fromEntries(list)),
     );
   }, [stacks]);
@@ -372,7 +361,7 @@ export function TrainerWatch({ v, name, note, dm, onClose }: { v: TrainerView; n
   useEffect(() => {
     if (stack === undefined) return;
     let alive = true;
-    void loadData(stack).then((d) => alive && setData((m) => ({ ...m, [stack]: d })));
+    void loadTrainerData(stack).then((d) => alive && setData((m) => ({ ...m, [stack]: d })));
     return () => {
       alive = false;
     };

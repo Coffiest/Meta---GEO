@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { DecisionInfoRow } from "@/components/review/DecisionInfoRow";
 import { PowerNumberTable } from "@/components/review/PowerNumberTable";
-import { GtowRangeTable, SqueezeRangeTable } from "@/components/review/GtowRangeTable";
+import { preflopRange } from "@/components/review/GtowRangeTable";
 import { GeoRange, reviewBucketLabel } from "@/components/review/GeoPopulation";
 import { ActionBand } from "@/components/range/ActionBand";
 import { bucketColor, bucketOrderIndex } from "@/components/geo/colors";
@@ -89,11 +89,9 @@ export function DecisionHeadline({
   const mineName = useSpeaker().speaker === RAFU_SPEAKER ? "この人" : "あなた";
   const heroHand = handLabel(context?.heroHoleCards ?? []) ?? undefined;
   // GTO Wizard の解で判定したプリフロップは、そのレンジの 13×13 の表を「詳しく見る」にも「レンジを見る」にも出す(オーナー指示)。
-  const gtowTable = decision.gtowScene ? (
-    <GtowRangeTable scene={decision.gtowScene} stack={decision.gtowStack ?? 70} hand={heroHand} mineName={mineName} />
-  ) : decision.squeezeRange ? (
-    <SqueezeRangeTable range={decision.squeezeRange} hand={heroHand} mineName={mineName} />
-  ) : undefined;
+  // プリフロップはどの場面でも必ずレンジがある(`preflopRange`)。
+  const range = preflopRange({ decision, context, hand: heroHand, mineName });
+  const gtowTable = range?.table;
   const report = useReviewReport();
   const [sheet, setSheet] = useState<"detail" | "range" | null>(null);
   const points = note?.points;
@@ -168,7 +166,7 @@ export function DecisionHeadline({
         <div className="space-y-6">
           {gtowTable && (
             <div className="space-y-2.5">
-              <GtoBand decision={decision} />
+              {!range?.ownBand && <GtoBand decision={decision} />}
               {gtowTable}
             </div>
           )}
