@@ -10,13 +10,15 @@ import { CLASSIFICATION_ORDER, type Classification } from "./reviewClassify.js";
  * 一覧を開くたびに解析すると重いので、結果を1トーナメント1行で保存しておく。棋譜解析を開くと最新の結果で上書きする。
  * **バッジの判定の規則を変えたら `REVIEW_BADGE_VERSION` を1つ上げる**(古い作り置きを、次に見たときに作り直す)。
  */
-export const REVIEW_BADGE_VERSION = 4;
+export const REVIEW_BADGE_VERSION = 5;
 
 export interface TournamentBadges {
   /** トーナメントの平均。バッジの付いた決定が無ければ null。 */
   badge: Classification | null;
   /** ハンドの id → バッジ。バッジの付いた決定が無いハンドは入らない。 */
   hands: Record<string, Classification>;
+  /** ハンドの id → 失った額(bb)。損の無いハンドは入らない。版 4 以前の作り置きには無い。 */
+  ev?: Record<string, number>;
 }
 
 const BY_ORDER = (Object.keys(CLASSIFICATION_ORDER) as Classification[]).sort((a, b) => CLASSIFICATION_ORDER[a] - CLASSIFICATION_ORDER[b]);
@@ -50,7 +52,7 @@ export async function saveTournamentBadges(tournamentId: string, userId: string,
 /** 古い規則で付いた「!!」は、いまの意味(相手の癖に合わせた手)ではないので「最善」と読む。 */
 function withoutOldBrilliant(b: TournamentBadges): TournamentBadges {
   const hands = Object.fromEntries(Object.entries(b.hands).map(([id, c]) => [id, c === "artistic" ? "best" : c])) as TournamentBadges["hands"];
-  return { badge: b.badge === "artistic" ? averageBadge(Object.values(hands)) ?? "best" : b.badge, hands };
+  return { badge: b.badge === "artistic" ? averageBadge(Object.values(hands)) ?? "best" : b.badge, hands, ...(b.ev ? { ev: b.ev } : {}) };
 }
 
 /**

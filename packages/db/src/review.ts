@@ -1,5 +1,6 @@
 import { applyExploits, hideUnshownExamples, type DecisionExploit } from "./exploit.js";
 import { getLeaksBefore, type Leaks } from "./leaks.js";
+import { evCostOf, roundBb } from "./evCost.js";
 import { averageBadge, readTournamentBadges, saveTournamentBadges, worstBadge, type TournamentBadges } from "./reviewBadges.js";
 import type { NashRange, SqueezeRange } from "./reviewGto.js";
 import { GTOW_MIN_STACK_BB, gtowSceneOf, judgeGtow, type GtowJudgement } from "./gtowPreflop.js";
@@ -217,6 +218,8 @@ export interface ReviewedDecision {
   gtowStack?: number | null;
   gtoActions: GtoActionEV[] | null;
   evLossBb: number | null;
+  /** この手で失った額(悪いバッジの手だけ。`evCost.ts`)。大会の合計が、履歴の「EVロス」になる。 */
+  evCostBb?: number;
   classification: Classification | null;
   actionName: string;
   /** GEO母集団解(n≥5000のときのみ非null)。頻度+169レンジ表。heroの決定にのみ付く。 */
@@ -841,6 +844,7 @@ export async function analyzeTournamentForHero(
   let anySolving = false;
   const handBadges: TournamentBadges["hands"] = {};
   const averaged: (Classification | null)[] = [];
+  const handEv: Record<string, number> = {};
   for (const [index, h] of hands.entries()) {
     // 解析は重いので、1ハンドごとに対局の処理へ順番を譲る(同じサーバーで卓が動いている)。
     await new Promise((r) => setImmediate(r));
@@ -856,6 +860,14 @@ export async function analyzeTournamentForHero(
     const grades = analyzed.decisions.map((d) => d.classification);
     const badge = worstBadge(grades);
     if (badge) handBadges[h.id] = badge;
+    const cards = handClassLabel(h.seats.find((s) => s.userId === heroUserId)?.holeCards ?? []);
+    for (const d of analyzed.decisions) {
+      const cost = evCostOf(d, cards);
+      if (cost > 0) {
+        d.evCostBb = cost;
+        handEv[h.id] = roundBb((handEv[h.id] ?? 0) + cost);
+      }
+    }
     opts.onHandDone?.(index, badge);
     if (!skip) averaged.push(...grades);
     if (opts.badgesOnly || (skip && h.id !== opts.includeHandId && h.id !== opts.onlyHandId)) continue;
@@ -879,7 +891,7 @@ export async function analyzeTournamentForHero(
 
   // 1ハンドだけの解析で作り置き(トーナメント全体の平均)を上書きしない。
   if (!opts.onlyHandId) {
-    await saveTournamentBadges(tournamentId, heroUserId, hands.length, { badge: averageBadge(averaged), hands: handBadges }).catch((err) =>
+    await saveTournamentBadges(tournamentId, heroUserId, hands.length, { badge: averageBadge(averaged), hands: handBadges, ev: handEv }).catch((err) =>
       console.error("[review] badge save failed:", err),
     );
   }
@@ -955,8 +967,8 @@ export async function getTournamentBadges(userId: string, tournamentIds: readonl
     await (waitMs === Infinity ? all : Promise.race([all, new Promise((r) => setTimeout(r, waitMs))]));
     for (const [id, b] of await readTournamentBadges(userId, missing)) got.set(id, b);
   }
-  for (const [id, b] of got) if (b.stale) void makeBadges(id, userId, false);
-  return Object.fromEntries([...got].map(([id, { badge, hands }]) => [id, { badge, hands }]));
+  for (const [id, b] of got) if (b.stale) void makeBadges(id, userId, !b.ev); // EV ロスがまだ無いものは、画面が待っているので急ぐ
+  return Object.fromEntries([...got].map(([id, { stale: _stale, ...b }]) => [id, b]));
 }
 
 /** 9段階分類ごとの件数を集計する(広告付き無料要約画面の「最善が何個」表示に使う)。 */

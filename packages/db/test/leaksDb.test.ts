@@ -87,7 +87,11 @@ describe("相手の癖の保存と読み出し(実 Postgres)", () => {
     const old = (hands: object) => prisma.reviewBadge.updateMany({ where: { tournamentId: target }, data: { version: 0, data: { badge: "artistic", hands } } });
     await old({ [handId]: "artistic" });
     expect(await getTournamentBadges(users[2]!, [target])).toEqual({ [target]: { badge: "best", hands: { [handId]: "best" } } });
-    await vi.waitFor(async () => expect((await getTournamentBadges(users[2]!, [target]))[target]!.badge).toBe("artistic"), 5000);
+    await vi.waitFor(async () => expect((await getTournamentBadges(users[2]!, [target]))[target]).toMatchObject({ badge: "artistic", ev: {} }), 5000);
+    // 広くオープンした人は、Q4o などのオープンの分だけ EV を失っている(AA のハンドは入らない)。
+    const lost = (await getTournamentBadges(users[3]!, [first]))[first]!.ev!;
+    expect(Object.keys(lost)).toHaveLength(20);
+    for (const bb of Object.values(lost)) expect(bb).toBeGreaterThan(0.05);
 
     // 作り置きが無いときは、待つ時間を過ぎたらできた分だけ返し、もう一度頼めば届く。
     await prisma.reviewBadge.deleteMany({ where: { tournamentId: target } });

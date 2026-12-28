@@ -19,7 +19,7 @@ import { HamburgerIcon, Header, HeaderIconButton, HeaderLogo, PremiumHeaderButto
 import { Footer } from "./Footer";
 import { TopNav, type SideNavItem } from "./SideNav";
 import { LessonTab } from "./lesson/LessonTab";
-import { ReviewBadgeButton } from "./ReviewBadgeButton";
+import { ReviewBadgeButton, TournamentEvButton } from "./ReviewBadgeButton";
 import { refreshReviewBadges } from "@/lib/reviewBadges";
 import { SwipeFavoriteRow } from "./SwipeFavoriteRow";
 import { Icon } from "./Icon";
@@ -373,7 +373,7 @@ function TournamentResultsSection({
   );
 }
 
-/** トーナメントの1行(Apple Music と同じ細い線の区切り。棋譜解析は右端のバッジから。オーナー指示)。 */
+/** トーナメントの1行(Apple Music と同じ細い線の区切り。棋譜解析は右端の EV ロスから。オーナー指示)。 */
 function TournamentHistoryRow({
   point,
   accessToken,
@@ -396,12 +396,12 @@ function TournamentHistoryRow({
           )}
         </p>
         <p className="mt-0.5 truncate text-[12px] text-fg-2 tabular-nums">
-          {date.toLocaleDateString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit" })} ・ {t("lobby.seats", { n: point.seatCount })} ・ {t("play.buyIn")} {point.buyIn.toLocaleString()}
+          {date.toLocaleDateString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit" })} ・ {t("lobby.seats", { n: point.seatCount })}
         </p>
       </div>
       <div className={`shrink-0 text-[14px] font-bold tabular-nums ${pnlClass}`}>{formatSigned(point.pnl)}</div>
       {point.tournamentId && (
-        <ReviewBadgeButton tournamentId={point.tournamentId} accessToken={accessToken} label={t("result.reviewCta")} onClick={() => onOpenReview(point.tournamentId)} />
+        <TournamentEvButton tournamentId={point.tournamentId} accessToken={accessToken} label={t("result.reviewCta")} onClick={() => onOpenReview(point.tournamentId)} />
       )}
     </div>
   );

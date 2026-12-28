@@ -29,7 +29,7 @@ async function pump(accessToken: string): Promise<void> {
     if (got) for (const [id, b] of Object.entries(got)) store.set(id, b);
     listeners.forEach((f) => f());
     // 届かなかったもの(サーバーで作っている途中・通信の失敗)は、少し待って後ろに並べ直す。
-    const left = ids.filter((id) => !got?.[id]);
+    const left = ids.filter((id) => !got?.[id]?.ev);
     for (const id of left) {
       const n = (tries.get(id) ?? 0) + 1;
       tries.set(id, n);
@@ -59,6 +59,15 @@ const subscribe = (f: () => void) => {
   listeners.add(f);
   return () => void listeners.delete(f);
 };
+
+/** トーナメント全体の EV ロス(bb)。undefined = まだ届いていない / null = 評価の付いた決定が無い。 */
+export function useTournamentEvLoss(tournamentId: string): number | null | undefined {
+  const get = () => {
+    const b = store.get(tournamentId);
+    return b?.ev && (b.badge === null ? null : Object.values(b.ev).reduce((s, n) => s + n, 0));
+  };
+  return useSyncExternalStore(subscribe, get, () => undefined);
+}
 
 /** undefined = まだ届いていない / null = バッジの付いた決定が無い。 */
 export function useReviewBadge(tournamentId: string, handId?: string): Classification | null | undefined {
