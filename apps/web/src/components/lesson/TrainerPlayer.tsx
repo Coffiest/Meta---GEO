@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { PokerTable } from "@/components/PokerTable";
 import { ACTION_EN, ActionButton } from "@/components/ActionBar";
 import { DrillDm } from "@/components/friends/DrillDm";
-import { JudgeButtons, WatcherNote } from "@/components/friends/DrillWatch";
+import { JudgeButtons, WatcherNote, type WatchPace } from "@/components/friends/DrillWatch";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { Sheet } from "@/components/ui/Modal";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
@@ -355,7 +355,7 @@ export function TrainerPlayer({
 }
 
 /** フレンドの特訓を見る。同じ画面を、触れない形で描く。 */
-export function TrainerWatch({ v, name, note, dm, onClose }: { v: TrainerView; name: string; note: ReactNode; dm: ReactNode; onClose: () => void }) {
+export function TrainerWatch({ v, name, note, dm, pace }: { v: TrainerView; name: string; note: ReactNode; dm: ReactNode; pace: WatchPace }) {
   const [data, setData] = useState<Record<number, TrainerData | null> | null>(null);
   const stack = v.hand?.stack;
   useEffect(() => {
@@ -366,7 +366,7 @@ export function TrainerWatch({ v, name, note, dm, onClose }: { v: TrainerView; n
       alive = false;
     };
   }, [stack]);
-  return <TrainerScreen v={v} name={name} data={data} usable onClose={onClose} play={null} note={note} dm={dm} />;
+  return <TrainerScreen v={v} name={name} data={data} usable onClose={pace.stop} play={null} pace={pace} note={note} dm={dm} />;
 }
 
 /** 特訓の画面。play が null のときは見ているだけ(押せない)。 */
@@ -377,6 +377,7 @@ function TrainerScreen({
   usable,
   onClose,
   play,
+  pace,
   note,
   dm,
 }: {
@@ -387,6 +388,8 @@ function TrainerScreen({
   usable: boolean;
   onClose: () => void;
   play: { act: (code: string) => void; next: () => void; retry: () => void; star: (props: { side?: "left" | "right"; size?: number }) => ReactNode } | null;
+  /** 見ている側の進み方(play が null のとき)。 */
+  pace?: WatchPace;
   note: ReactNode;
   dm: ReactNode;
 }) {
@@ -546,12 +549,13 @@ function TrainerScreen({
       <AnimatePresence>
         {paused && data?.[paused.stack] && (
           <PausePanel
-            key="pause"
+            key={`pause:${v.count}`}
             d={paused}
             name={name}
             star={play?.star({ side: "left", size: 34 })}
             data={data[paused.stack]!}
-            {...(play ? { play } : { onStop: onClose })}
+            {...(play ? { play } : {})}
+            {...(pace ? { watch: pace } : {})}
           />
         )}
       </AnimatePresence>
@@ -571,7 +575,7 @@ function PausePanel({
   data,
   star,
   play,
-  onStop,
+  watch,
 }: {
   d: Decision;
   name: string;
@@ -579,7 +583,7 @@ function PausePanel({
   star: ReactNode;
   /** 無いときは、フレンドの特訓を見ているだけ。 */
   play?: { next: () => void; retry: () => void };
-  onStop?: () => void;
+  watch?: WatchPace;
 }) {
   const node = data.nodes[d.pa]!;
   const rows = [...node.a].sort((a, b) => aggression(b.c) - aggression(a.c));
@@ -623,7 +627,7 @@ function PausePanel({
         )}
       </div>
 
-      <JudgeButtons {...(play ? { play } : {})} {...(onStop ? { onStop } : {})} />
+      <JudgeButtons {...(play ? { play } : {})} {...(watch ? { watch } : {})} />
     </Sheet>
   );
 }

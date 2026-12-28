@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import type { PlayerAction, PublicHandState } from "@meta-geo/engine";
-import type { DrillView } from "./drillView";
+import { EMPTY_PACE, latestDrill, nextDrill, receiveDrill, type DrillPace, type DrillView } from "./drillView";
 import {
   rememberRoomCode,
   type PrivateAck,
@@ -222,8 +222,8 @@ export interface SocketDiag {
 export interface PokerSocketState {
   /** 「プレイを見る」が終わった理由(サーバーの WatchEndReason)。 */
   watchEnded: string | null;
-  /** 見ているフレンドが特訓中のとき、その画面の状態。 */
-  drillView: DrillView | null;
+  /** 見ているフレンドが特訓中のとき、その画面の状態と、こちらの進み方。 */
+  drillPace: DrillPace;
   connected: boolean;
   spectating: boolean;
   state: PublicHandState | null;
@@ -372,7 +372,7 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
     spectatorCards: null,
     reentryWaitEndsAt: null,
     watchEnded: null,
-    drillView: null,
+    drillPace: EMPTY_PACE,
   });
 
   // ショウダウン後フリーズの監視タイマー。handEndedから一定時間ハンドが進まなければ
@@ -624,7 +624,7 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
     });
     socket.on("drillView", (view: DrillView) => {
       clearResyncFallback();
-      setData((d) => ({ ...d, drillView: view, watchEnded: null }));
+      setData((d) => ({ ...d, drillPace: receiveDrill(d.drillPace, view), watchEnded: null }));
     });
     socket.on("watchEnded", (payload: { reason?: string }) => setData((d) => ({ ...d, watchEnded: payload?.reason ?? "ENDED" })));
     socket.on("spectating", (payload: { canSeeCards?: boolean }) =>
@@ -975,6 +975,11 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
     setData((d) => ({ ...d, reentryWaitEndsAt: null }));
   }, []);
 
+  /** フレンドの特訓を見ているとき、手元に留めた判定から先へ進む。 */
+  const advanceDrill = useCallback((to: "next" | "latest") => {
+    setData((d) => ({ ...d, drillPace: (to === "next" ? nextDrill : latestDrill)(d.drillPace) }));
+  }, []);
+
   /** フレンド対戦の操作(ホストのスタート・キック・設定・もう一度・解散、全員の退室)。応答を待って返す。 */
   const privateEmit = useCallback((event: string, payload: Record<string, unknown> = {}) => {
     return new Promise<PrivateAck>((resolve) => {
@@ -1005,5 +1010,5 @@ export function usePokerSocket({ displayName, avatarKey, gameKey, accessToken, u
     [privateEmit],
   );
 
-  return { ...data, sendAction, leaveGame, armTimeBank, setAway, sendChat, showCards, favoriteHand, reEntry, declineReEntry, resync, privateActions };
+  return { ...data, sendAction, leaveGame, armTimeBank, setAway, sendChat, showCards, favoriteHand, reEntry, declineReEntry, advanceDrill, resync, privateActions };
 }
