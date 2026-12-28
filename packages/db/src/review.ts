@@ -450,6 +450,22 @@ export function analyzeExtractedHand(
   return { decisions, summary: summarize(decisions) };
 }
 
+/**
+ * その人の最後の決定だけを、棋譜解析と同じ規則で採点する(まだ終わっていないハンドでよい)。
+ * 手順の最後に「これから打つ手」を足して渡すと、打つ前にその手のバッジが分かる。採点の規則を別に作らないための入口。
+ */
+export function gradeLastDecision(rawHand: ExtractHand, userId: string, leaks?: ReadonlyMap<number, Leaks>): ReviewedDecision | null {
+  const hand: ExtractHand = { ...rawHand, actions: normalizeCallLikeAggression(rawHand.actions) };
+  const seat = hand.seats.find((s) => s.userId === userId);
+  const last = seat && extractHeroDecisions(hand, userId).at(-1);
+  if (!seat || !last) return null;
+  const decisions = analyzeDecisions(hand, seat.seatIndex, [last]);
+  attachStrategies(hand, decisions);
+  applyNotionGrades(decisions);
+  if (leaks) applyExploits(hand, decisions, leaks);
+  return decisions[0] ?? null;
+}
+
 /** プレイヤーごとの癖を、このハンドの席に割り当てる。 */
 export const leaksOfSeats = (book: ReadonlyMap<string, Leaks>, hand: ExtractHand): Map<number, Leaks> =>
   new Map(hand.seats.flatMap((s) => (book.has(s.userId) ? [[s.seatIndex, book.get(s.userId)!] as const] : [])));

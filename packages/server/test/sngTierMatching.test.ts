@@ -51,7 +51,7 @@ describe("タイムバンクの無い卓の自動プレイヤー", () => {
     let max = 0;
     for (let i = 0; i < 20_000; i++) {
       for (const street of ["turn", "river"]) {
-        max = Math.max(max, botDecisionMs(street, actions[i % actions.length]!, Math.random, false));
+        max = Math.max(max, botDecisionMs(street, { action: actions[i % actions.length]!, doubt: 1 }, 2, false));
       }
     }
     expect(max).toBeLessThanOrEqual(ACTION_CLOCK_MS);

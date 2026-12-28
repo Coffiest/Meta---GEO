@@ -1,13 +1,13 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HandEngine, createOrderedDeck, type Card } from "@meta-geo/engine";
-import { decideStrongBotAction, type BotPersona } from "../src/botStrategy/index.js";
-import { randomPersona } from "../src/botStrategy/persona.js";
-import type { PlayerTendencies } from "@meta-geo/db";
+import { HandEngine, cardToString, createOrderedDeck, type Card } from "@meta-geo/engine";
+import { analyzeExtractedHand, type ExtractHand } from "@meta-geo/db";
+import { buildBotContext, decideStrongBotAction, randomPersona } from "../src/botStrategy/index.js";
+import { gaussian, pickByDial } from "../src/botStrategy/persona.js";
+import { handSoFar } from "../src/botStrategy/reviewPick.js";
+import { buttonSizes } from "../src/botStrategy/sizes.js";
 
-/**
- * 打ち方の型と癖(オーナー指示 2026-11-05)。同じ型の6人で卓を回し、型ごとにプリフロップの参加率(VPIP)が
- * 期待どおりに分かれるか、最後まで打ち切れるか(エンジンが受け付けない手を出さないか)を確かめる。
- */
+/** 自動の席の個性と、「棋譜解析で最善になる手を打つ」こと(オーナー指示 2026-12-28)。 */
 function mulberry32(seed: number): () => number {
   let a = seed;
   return () => {
@@ -19,144 +19,118 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-function shuffled(rand: () => number): Card[] {
-  const d = createOrderedDeck();
-  for (let i = d.length - 1; i > 0; i--) {
+function newHand(rand: () => number, stackBb: number): HandEngine {
+  const deck = createOrderedDeck();
+  for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
-    [d[i], d[j]] = [d[j]!, d[i]!];
+    [deck[i], deck[j]] = [deck[j]!, deck[i]!];
   }
-  return d;
+  return new HandEngine({
+    seats: [0, 1, 2, 3, 4, 5].map((i) => ({ seatIndex: i, playerId: `P${i}`, stack: stackBb * 100 })),
+    seatCount: 6, buttonFixedPos: 0, smallBlindSeat: 1, bigBlindSeat: 2, smallBlind: 50, bigBlind: 100, bbAnte: 100,
+    deck: deck as Card[],
+  });
 }
 
-/** 1ハンドを最後まで打つ。各席がプリフロップで自分からチップを入れたか(VPIP)を返す。 */
-function playHand(persona: BotPersona, rand: () => number): boolean[] {
-  const hand = new HandEngine({
-    seats: [0, 1, 2, 3, 4, 5].map((i) => ({ seatIndex: i, playerId: `P${i}`, stack: 4000 })),
-    seatCount: 6,
-    buttonFixedPos: 0,
-    smallBlindSeat: 1,
-    bigBlindSeat: 2,
-    smallBlind: 50,
-    bigBlind: 100,
-    bbAnte: 100,
-    deck: shuffled(rand),
-  });
-  const vpip = [false, false, false, false, false, false];
+/** 全席が自動で1ハンドを打ち切る。打つたびに `onAct` を呼ぶ。 */
+function playHand(rand: () => number, stackBb: number, onAct?: (hand: HandEngine, seat: number, to: number | undefined, kind: string) => void): HandEngine {
+  const hand = newHand(rand, stackBb);
+  const personas = [0, 1, 2, 3, 4, 5].map(() => randomPersona(rand));
   for (let guard = 0; guard < 200; guard++) {
     const st = hand.getPublicState();
     if (st.isComplete || st.actingSeatIndex === null) break;
     const seat = st.actingSeatIndex;
     const s = st.seats.find((x) => x.seatIndex === seat)!;
-    const hole = hand.getSeatHoleCards(seat) as unknown as readonly [Card, Card];
-    const a = decideStrongBotAction({
-      hand,
-      seatIndex: seat,
-      seatCount: 6,
-      canRaise: !s.hasActedThisStreet,
-      random: rand,
-      persona,
+    const { action } = decideStrongBotAction({
+      hand, seatIndex: seat, seatCount: 6, canRaise: !s.hasActedThisStreet, random: rand, persona: personas[seat]!,
       legacy: {
-        street: st.street,
-        holeCards: hole,
-        board: st.board,
-        currentBetToMatch: st.currentBetToMatch,
-        streetContribution: s.streetContribution,
-        minRaiseToAmount: hand.getMinRaiseToAmount(),
-        potBefore: st.potTotal,
-        stack: s.stack,
-        canRaise: !s.hasActedThisStreet,
-        bigBlind: 100,
-        random: rand,
+        street: st.street, holeCards: hand.getSeatHoleCards(seat) as unknown as readonly [Card, Card], board: st.board,
+        currentBetToMatch: st.currentBetToMatch, streetContribution: s.streetContribution, minRaiseToAmount: hand.getMinRaiseToAmount(),
+        potBefore: st.potTotal, stack: s.stack, canRaise: !s.hasActedThisStreet, bigBlind: 100, random: rand,
       },
     });
-    if (st.street === "preflop" && (a.kind === "call" || a.kind === "raise" || a.kind === "allIn" || a.kind === "bet")) vpip[seat] = true;
-    hand.applyAction(seat, a); // 受け付けない手なら例外で落ちる
+    onAct?.(hand, seat, action.toAmount, action.kind);
+    hand.applyAction(seat, action); // 受け付けない手なら例外で落ちる
   }
-  return vpip;
+  return hand;
 }
 
-function vpipOf(persona: BotPersona, seed: number, hands = 120): number {
-  const rand = mulberry32(seed);
-  let n = 0;
-  let v = 0;
-  for (let i = 0; i < hands; i++) {
-    const r = playHand(persona, rand);
-    // BB(席2)はただで見られることがあるので数えない
-    for (const s of [0, 1, 3, 4, 5]) {
-      n++;
-      if (r[s]) v++;
-    }
-  }
-  return v / n;
-}
+describe("乱数の値(1〜100)", () => {
+  const three = [{ bucket: "allIn", frequency: 1 }, { bucket: "call", frequency: 1 }, { bucket: "raise2-5", frequency: 1 }];
+  it("大きいほど攻める手: 30 = コール、60 = レイズ、90 = オールイン", () => {
+    expect([30, 60, 90].map((d) => pickByDial(three, d)!.bucket)).toEqual(["call", "raise2-5", "allIn"]);
+  });
 
-const P = (style: BotPersona["style"], looseness: number, aggression: number, traits: BotPersona["traits"] = []): BotPersona => ({
-  style,
-  traits,
-  intensity: 0.8,
-  looseness,
-  aggression,
-});
+  it("全員を合わせると、元の頻度どおりになる", () => {
+    const mix = [{ bucket: "fold", frequency: 0.25 }, { bucket: "call", frequency: 0.6 }, { bucket: "raise5+", frequency: 0.15 }];
+    const got = Array.from({ length: 100 }, (_, i) => pickByDial(mix, i + 1)!.bucket);
+    expect(["fold", "call", "raise5+"].map((b) => got.filter((x) => x === b).length)).toEqual([25, 60, 15]);
+  });
 
-describe("自動の席の型と癖", () => {
-  it("ルースはタイトより参加率が高く、グラスキャノンはほぼ全部参加する", () => {
-    const loose = vpipOf(P("loosePassive", 0.25, -0.6, ["limper", "callingStation"]), 1, 60);
-    const tight = vpipOf(P("tightPassive", -0.08, -0.6, ["underRaiser"]), 2, 60);
-    const glass = vpipOf(P("glassCannon", 1, 1), 3, 20);
-    expect(loose).toBeGreaterThan(tight + 0.15);
-    expect(glass).toBeGreaterThan(0.95);
-  }, 120_000);
-
-  it("ランダムな型でも最後まで打ち切れる", () => {
-    const rand = mulberry32(9);
-    for (let i = 0; i < 40; i++) playHand(randomPersona(rand), rand);
-  }, 120_000);
-
-  it("型の割合: シャーク約30%・グラスキャノン約1%。シャークの癖は0〜2個、それ以外は2〜4個", () => {
-    const rand = mulberry32(11);
-    const counts: Record<string, number> = {};
-    for (let i = 0; i < 5000; i++) {
-      const p = randomPersona(rand);
-      counts[p.style] = (counts[p.style] ?? 0) + 1;
-      if (p.style === "shark") expect(p.traits.length).toBeLessThanOrEqual(2);
-      else if (p.style !== "glassCannon") {
-        expect(p.traits.length).toBeGreaterThanOrEqual(2);
-        expect(p.traits.length).toBeLessThanOrEqual(4);
-      }
-    }
-    expect(counts.shark! / 5000).toBeGreaterThan(0.27);
-    expect(counts.shark! / 5000).toBeLessThan(0.33);
-    expect((counts.glassCannon ?? 0) / 5000).toBeLessThan(0.02);
+  it("1〜100 の整数で、偏りなく引かれる", () => {
+    const rand = mulberry32(3);
+    const dials = Array.from({ length: 20_000 }, () => randomPersona(rand).dial);
+    expect(Math.min(...dials)).toBe(1);
+    expect(Math.max(...dials)).toBe(100);
+    expect(dials.reduce((a, b) => a + b, 0) / dials.length).toBeCloseTo(50.5, -0.3);
+    expect(Number.isFinite(gaussian(() => 0))).toBe(true);
   });
 });
 
-describe("シャークの相手読み", () => {
-  it("3ベットに降りすぎる相手のオープンには、3ベットを増やす", async () => {
-    const { applyPersona } = await import("../src/botStrategy/persona.js");
-    const { buildBotContext } = await import("../src/botStrategy/context.js");
-    const base: PlayerTendencies = {
-      hands: 500, vpipRate: 0.25, foldToBetRate: 0.4, foldTo3BetRate: 0.3, cbetRate: 0.6, foldToCbetRate: 0.4,
-      stealRate: 0.3, checkRaiseRate: 0.08, wtsdRate: 0.28, wsdRate: 0.5, titles: 0,
-    };
-    const shark: BotPersona = { style: "shark", traits: [], intensity: 0.8, looseness: 0, aggression: 0 };
-    const count = (foldTo3Bet: number) => {
-      const rand = mulberry32(21);
-      let n = 0;
-      for (let i = 0; i < 300; i++) {
-        const hand = new HandEngine({
-          seats: [0, 1, 2, 3, 4, 5].map((s) => ({ seatIndex: s, playerId: `P${s}`, stack: 4000 })),
-          seatCount: 6, buttonFixedPos: 0, smallBlindSeat: 1, bigBlindSeat: 2, smallBlind: 50, bigBlind: 100, bbAnte: 100,
-          deck: shuffled(rand),
-        });
-        hand.applyAction(3, { kind: "fold" });
-        hand.applyAction(4, { kind: "fold" });
-        hand.applyAction(5, { kind: "raise", toAmount: 250 });
-        const ctx = buildBotContext(hand, 0, 6, true)!;
-        const a = applyPersona(ctx, { kind: "fold" }, shark, rand, () => ({ ...base, foldTo3BetRate: foldTo3Bet }));
-        if (a.kind === "raise") n++;
+describe("打つ手", () => {
+  it("棋譜解析で、悪手・大悪手がほとんど付かず、バッジの付いたポストフロップの9割以上が最善級", () => {
+    const rand = mulberry32(5);
+    const post: string[] = [];
+    let bad = 0;
+    let all = 0;
+    for (let i = 0; i < 160; i++) {
+      const stackBb = [12, 20, 40, 70][i % 4]!;
+      const hand = playHand(rand, stackBb);
+      const holes = hand.getAllHoleCards();
+      const record = {
+        buttonFixedPos: 0, levelBigBlind: 100, board: hand.getResult().board.map(cardToString),
+        seats: [0, 1, 2, 3, 4, 5].map((s) => ({ seatIndex: s, userId: `P${s}`, startingStack: stackBb * 100, holeCards: (holes.get(s) ?? []).map(cardToString) })),
+        actions: hand.getEvents().filter((e) => typeof e["seatIndex"] === "number" && typeof e["street"] === "string").map((e) => ({
+          sequenceNumber: e["sequenceNumber"], seatIndex: e["seatIndex"], street: e["street"], kind: e["type"],
+          toAmount: e["toAmount"] ?? e["amount"] ?? null, potBefore: e["potBefore"] ?? 0,
+        })),
+      } as ExtractHand;
+      for (let s = 0; s < 6; s++) {
+        for (const d of analyzeExtractedHand(record, `P${s}`)?.decisions ?? []) {
+          if (!d.classification) continue;
+          all++;
+          if (d.classification === "mistake" || d.classification === "blunder") bad++;
+          if (d.street !== "preflop") post.push(d.classification);
+        }
       }
-      return n;
-    };
-    expect(count(0.8)).toBeGreaterThan(count(0.3) + 30);
+    }
+    expect(all).toBeGreaterThan(500);
+    expect(bad / all).toBeLessThan(0.01);
+    expect(post.filter((c) => c === "best" || c === "great" || c === "artistic").length / post.length).toBeGreaterThan(0.9);
+  }, 60_000);
+
+  it("額は、画面の操作バーのボタンにあるものだけ", () => {
+    const src = readFileSync(new URL("../../../apps/web/src/components/ActionBar.tsx", import.meta.url), "utf8");
+    // 操作バーのボタンを変えたら、botStrategy/sizes.ts も同じにする。
+    expect(src).toContain("const POT_PCT_PRESETS = [0.1, 0.2, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5];");
+    expect(src).toContain("[2, 2.3, 2.5, 3, 4, 5].map((mult) => clamp(Math.round(bigBlind * mult)))");
+    expect(src).toContain("for (const mult of [2, 2.5, 3, 4, 5, 6])");
+    const rand = mulberry32(8);
+    let seen = 0;
+    for (let i = 0; i < 60; i++) {
+      playHand(rand, 60, (hand, seat, to, kind) => {
+        if (kind !== "bet" && kind !== "raise") return;
+        seen++;
+        expect(buttonSizes(buildBotContext(hand, seat, 6, true)!)).toContain(to);
+      });
+    }
+    expect(seen).toBeGreaterThan(50);
+  }, 60_000);
+
+  it("採点に渡すのは自分の手札だけ(ほかの席の手札を見ない)", () => {
+    const hand = newHand(mulberry32(9), 40);
+    const ctx = buildBotContext(hand, 3, 6, true)!;
+    const seats = handSoFar(hand, ctx).seats;
+    expect(seats.filter((s) => s.holeCards.length > 0).map((s) => s.seatIndex)).toEqual([3]);
   });
 });

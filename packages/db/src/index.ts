@@ -51,5 +51,6 @@ export * from "./rankedGame.js";
 export * from "./lessons.js";
 export * from "./drills.js";
 export * from "./redo.js";
-export { buildGtowDbNode, gtowSceneOfLine, gtowOpenFrequencies } from "./gtowPreflop.js";
+export { buildGtowDbNode, gtowSceneOfLine, gtowSceneOf, judgeGtow, GTOW_BANDS } from "./gtowPreflop.js";
+export * from "./thinkPace.js";
 export * from "./chessRating.js";

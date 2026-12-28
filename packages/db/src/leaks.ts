@@ -92,11 +92,18 @@ export function leaksFrom(rows: readonly { hands: number; counts: LeakCounts }[]
 
 /** その大会が始まる前の、直近 LEAK_HANDS ハンドから読んだ、各プレイヤーの癖。 */
 export async function getLeaksBefore(tournamentId: string, userIds: readonly string[]): Promise<Map<string, Leaks>> {
-  const out = new Map<string, Leaks>();
-  if (userIds.length === 0) return out;
+  if (userIds.length === 0) return new Map();
   const first = await prisma.hand.aggregate({ where: { tournamentId }, _min: { createdAt: true } });
   const start = first._min.createdAt;
-  if (!start) return out;
+  return start ? readLeaks(userIds, start, tournamentId) : new Map();
+}
+
+/** いま時点の、直近 LEAK_HANDS ハンドから読んだ、各プレイヤーの癖(集計済みの行だけを読む)。 */
+export const getRecentLeaks = (userIds: readonly string[]): Promise<Map<string, Leaks>> =>
+  userIds.length === 0 ? Promise.resolve(new Map()) : readLeaks(userIds, new Date(), "");
+
+async function readLeaks(userIds: readonly string[], start: Date, tournamentId: string): Promise<Map<string, Leaks>> {
+  const out = new Map<string, Leaks>();
   // 新しい順に、足して LEAK_HANDS ハンドに届く所までの行だけを受け取る。
   const rows = await prisma.$queryRaw<{ userId: string; hands: number; data: unknown }[]>`
     SELECT "userId", "hands", "data" FROM (

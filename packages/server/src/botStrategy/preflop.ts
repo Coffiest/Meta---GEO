@@ -11,12 +11,13 @@ import {
   type GtoActionEV,
 } from "@meta-geo/db";
 import { handClassOf, type BotAction, type BotContext } from "./context.js";
-import { gtowOpenFrequencies } from "@meta-geo/db";
+import { GTOW_BANDS, gtowSceneOf, judgeGtow, type ExtractHand } from "@meta-geo/db";
+import { pickByDial } from "./persona.js";
 import { idxOf, jamRange, openRange, percentileRange, strengthOf, unionRange } from "./ranges.js";
 
 /**
  * プリフロップの意思決定。リポジトリにある計算済みの GTO の表(`@meta-geo/db` の reviewGto.ts と同じデータ)から、
- * **頻度どおりに**手を選ぶ。表の無い局面は null を返し、呼び出し側が従来の判断に任せる。
+ * 頻度と、その人の乱数の値(`persona.ts`)で手を選ぶ。表の無い局面は null を返し、呼び出し側が従来の判断に任せる。
  *
  * - 誰も参加していない(オープン): openGtoActions。15bb 未満の帯はジャムかフォールド(Nash)。BvB の SB も同じ表。
  * - オープンに直面(15bb 以上): defenseGtoActions(コール / 3ベット / ジャム / フォールド)。
@@ -30,17 +31,8 @@ import { idxOf, jamRange, openRange, percentileRange, strengthOf, unionRange } f
 const VOLUNTARY = new Set(["fold", "check", "call", "bet", "raise", "allIn"]);
 const AGGRESSIVE = new Set(["bet", "raise", "allIn"]);
 
-/** 頻度で1つ選ぶ。全部 0 なら null。 */
-function pickByFrequency(options: GtoActionEV[], rand: () => number): string | null {
-  const total = options.reduce((s, o) => s + Math.max(0, o.frequency), 0);
-  if (total <= 0.0001) return null;
-  let r = rand() * total;
-  for (const o of options) {
-    r -= Math.max(0, o.frequency);
-    if (r <= 0) return o.bucket;
-  }
-  return options[options.length - 1]!.bucket;
-}
+/** 頻度の混ざった選択肢から、その人の乱数の値(`dial`)で1つ選ぶ。全部 0 なら null。 */
+const pickByFrequency = (options: GtoActionEV[], dial: number): string | null => pickByDial(options, dial)?.bucket ?? null;
 
 function isRaiseBucket(b: string): boolean {
   return b.startsWith("raise");
@@ -98,25 +90,32 @@ function isAllInSeat(ctx: BotContext, seatIndex: number): boolean {
 }
 
 /**
- * 誰も参加していない局面のオープンを、GTO Wizard の解の頻度どおりに選ぶ(シャーク型だけが使う)。
- * データが無い・オープンの局面でないときは null(呼び出し側は従来の判断へ)。
+ * GTO Wizard の解がある場面(オープン・オープンへの対応・3ベット以降)は、解の頻度と `dial` で選ぶ。
+ * ごくまれにしか選ばれない手(20% 未満で最多でもない = 棋譜解析で定石手にならない手)は混ぜない。
+ * 解の無い場面は null(呼び出し側は計算済みの表へ)。`doubt` は、いちばん多い手の頻度が低いほど大きい。
  */
-export function decideGtowOpen(ctx: BotContext, rand: () => number): PlayerAction | null {
+export function decideFromSolution(ctx: BotContext, soFar: ExtractHand, dial: number): { action: PlayerAction; doubt: number } | null {
   if (ctx.street !== "preflop" || ctx.bb <= 0) return null;
-  const shape = shapeOf(ctx);
-  if (shape.raises.length > 0 || shape.limps.length > 0 || ctx.heroPos === "BB") return null;
-  const f = gtowOpenFrequencies({ heroPos: ctx.heroPos, handClass: handClassOf(ctx.hole), effStackBb: ctx.effStackBb });
-  if (!f) return null;
-  const total = f.raise + f.call + f.fold + f.allIn;
-  if (total <= 0) return null;
-  let r = rand() * total;
-  if ((r -= f.allIn) < 0) return allIn(ctx);
-  if ((r -= f.raise) < 0) return raiseTo(ctx, openSizeBb(ctx.heroPos, ctx.effStackBb) * ctx.bb);
-  if ((r -= f.call) < 0) return ctx.toCall > 0 ? { kind: "call" } : { kind: "check" };
-  return foldOrCheck(ctx);
+  const scene = gtowSceneOf(soFar, ctx.seatIndex, Infinity, ctx.positions);
+  const f = scene
+    ? judgeGtow({ scene, handClass: handClassOf(ctx.hole), effStackBb: ctx.effStackBb, chosenKind: "fold", chosenBucket: "fold" })?.gtoActions
+    : null;
+  if (!scene || !f) return null;
+  const max = Math.max(...f.map((o) => o.frequency));
+  const b = pickByFrequency(f.filter((o) => o.frequency >= GTOW_BANDS.book || o.frequency >= max - 1e-9), dial);
+  if (!b) return null;
+  const action = ((): PlayerAction => {
+    if (b === "fold") return foldOrCheck(ctx);
+    if (b === "allIn") return allIn(ctx);
+    if (b === "call") return ctx.toCall > 0 ? { kind: "call" } : { kind: "check" };
+    if (scene.startsWith("RFI_")) return raiseTo(ctx, openSizeBb(ctx.heroPos, ctx.effStackBb) * ctx.bb);
+    const ip = ctx.heroPos !== "SB" && ctx.heroPos !== "BB";
+    return raiseTo(ctx, ctx.currentBetToMatch * (scene.startsWith("vsOpen_") ? (ip ? 3 : 4) : 2.5));
+  })();
+  return { action, doubt: Math.min(1, (1 - max) * 2) };
 }
 
-export function decidePreflop(ctx: BotContext, rand: () => number): PlayerAction | null {
+export function decidePreflop(ctx: BotContext, rand: () => number, dial: number): PlayerAction | null {
   if (!eqMatrixAvailable() || ctx.bb <= 0) return null;
   const hand = handClassOf(ctx.hole);
   const h = idxOf(hand);
@@ -130,7 +129,7 @@ export function decidePreflop(ctx: BotContext, rand: () => number): PlayerAction
     if (pos === "BB") return { kind: "check" }; // 全員降りて BB まで来ることは無いが念のため
     const opts = openGtoActions({ heroPos: pos, handClass: hand, effStackBb: effBb });
     if (!opts) return null;
-    const b = pickByFrequency(opts, rand) ?? "fold";
+    const b = pickByFrequency(opts, dial) ?? "fold";
     if (b === "fold") return foldOrCheck(ctx);
     if (b === "allIn") return allIn(ctx);
     if (b === "call") return ctx.toCall > 0 ? { kind: "call" } : { kind: "check" }; // SB のリンプ
@@ -142,7 +141,7 @@ export function decidePreflop(ctx: BotContext, rand: () => number): PlayerAction
 
   // --- オールインに直面(直前の攻撃的な手が、残りを全部入れたもの) ---
   if (lastRaise && isAllInSeat(ctx, lastRaise.seatIndex) && ctx.toCall > 0) {
-    return decideVsAllIn(ctx, hand, h, lastRaise, shape, rand);
+    return decideVsAllIn(ctx, hand, h, lastRaise, shape, dial);
   }
 
   // --- オープン1回に直面(自分はまだ動いていない) ---
@@ -153,13 +152,13 @@ export function decidePreflop(ctx: BotContext, rand: () => number): PlayerAction
     if (effBb >= 15) {
       const opts = defenseGtoActions({ openerPos, heroPos: pos, handClass: hand, effStackBb: effBb });
       if (opts) {
-        const b = pickByFrequency(opts, rand) ?? "fold";
+        const b = pickByFrequency(opts, dial) ?? "fold";
         if (b === "fold") return { kind: "fold" };
         if (b === "call") return { kind: "call" };
         if (b === "allIn") return allIn(ctx);
         if (isRaiseBucket(b)) {
           const ip = pos !== "SB" && pos !== "BB";
-          return raiseTo(ctx, (lastRaise.toAmount ?? ctx.currentBetToMatch) * (ip ? 3 : 3.7));
+          return raiseTo(ctx, (lastRaise.toAmount ?? ctx.currentBetToMatch) * (ip ? 3 : 4));
         }
       }
     }
@@ -180,7 +179,7 @@ export function decidePreflop(ctx: BotContext, rand: () => number): PlayerAction
       const cell = node.matrix.cells.flat().find((c) => c.label === hand);
       if (cell && cell.count > 0) {
         const opts: GtoActionEV[] = Object.entries(cell.byBucket).map(([bucket, frequency]) => ({ bucket, frequency, evBb: 0 }));
-        const b = pickByFrequency(opts, rand) ?? "fold";
+        const b = pickByFrequency(opts, dial) ?? "fold";
         if (b === "allIn") return allIn(ctx);
         if (b === "call") return { kind: "call" };
         return { kind: "fold" };
@@ -217,7 +216,7 @@ function decideVsAllIn(
   h: number,
   jam: BotAction,
   shape: PreflopShape,
-  rand: () => number,
+  dial: number,
 ): PlayerAction {
   const jammerPos = ctx.positions.get(jam.seatIndex) ?? "BTN";
   const riskBb = Math.min(ctx.toCall, ctx.hero.stack) / ctx.bb;
@@ -228,7 +227,7 @@ function decideVsAllIn(
   if (riskBb <= 25 && firstAggression && !multiway) {
     const opts = vsJamGtoActions({ jammerPos, heroPos: ctx.heroPos, riskBb, handClass: hand });
     if (opts) {
-      const b = pickByFrequency(opts, rand) ?? "fold";
+      const b = pickByFrequency(opts, dial) ?? "fold";
       return b === "call" ? { kind: "call" } : { kind: "fold" };
     }
   }
