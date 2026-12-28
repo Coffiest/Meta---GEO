@@ -1,83 +1,44 @@
-import { describe, expect, it } from "vitest";
-import { ACTION_CLOCK_MS, botDecisionMs } from "../src/gameServer.js";
+import { afterEach, describe, expect, it } from "vitest";
 import type { PlayerAction } from "@meta-geo/engine";
+import { ACTION_CLOCK_MS, botDecisionMs } from "../src/gameServer.js";
+import { MIN_THINK_MS, setThinkPaceForTest } from "../src/botStrategy/thinkTime.js";
 
-/**
- * 自動プレイヤーの「考える時間」の分布テスト(オーナー指示の仕様):
- *  - チェック・コール・フォールドは 0.5〜1.5秒でランダム
- *  - ベット・レイズ・オールインは 2〜4秒でランダム
- *  - タイムバンクまで使う長考は、ターン/リバーのチェック以外でごく稀(200回に1回ほど)
- */
+/** 行動するまでの時間(オーナー指示 2026-12-28)。実際のプレイヤーの分布から引き、人ごとの速さと場面の迷いで動かす。 */
+const act = (kind: PlayerAction["kind"]) => ({ kind, ...(kind === "bet" || kind === "raise" ? { toAmount: 400 } : {}) }) as PlayerAction;
+const sample = (street: string, kind: PlayerAction["kind"], o: { doubt?: number; pace?: number; timeBank?: boolean; n?: number } = {}) =>
+  Array.from({ length: o.n ?? 4_000 }, () => botDecisionMs(street, { action: act(kind), doubt: o.doubt ?? 0.4 }, o.pace ?? 0, o.timeBank ?? false));
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 
-const CHECK: PlayerAction = { kind: "check" };
-const FOLD: PlayerAction = { kind: "fold" };
-const CALL: PlayerAction = { kind: "call" };
-const BET: PlayerAction = { kind: "bet", toAmount: 400 };
-const RAISE: PlayerAction = { kind: "raise", toAmount: 800 };
-const ALL_IN: PlayerAction = { kind: "allIn" };
+afterEach(() => setThinkPaceForTest(new Map()));
 
-const STREETS = ["preflop", "flop", "turn", "river"];
-const PASSIVE = [CHECK, CALL, FOLD];
-const AGGRESSIVE = [BET, RAISE, ALL_IN];
-
-/** 決定時間の分布を実際に引いて調べる(乱数はMath.randomをそのまま使う)。 */
-function sample(street: string, action: PlayerAction, n = 20_000, timeBank = true): number[] {
-  return Array.from({ length: n }, () => botDecisionMs(street, action, Math.random, timeBank));
-}
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-
-describe("botDecisionMs: アクションの種類ごとの時間", () => {
-  it("チェック・コール・フォールドは、どのストリートでも 0.5〜1.5秒", () => {
-    for (const street of STREETS) {
-      for (const action of PASSIVE) {
-        // タイムバンクの長考(ターン/リバーのごく稀な外れ値)は別のテストで見る。
-        const values = sample(street, action, 5_000).filter((v) => v <= ACTION_CLOCK_MS);
-        expect(Math.min(...values)).toBeGreaterThanOrEqual(500);
-        expect(Math.max(...values)).toBeLessThanOrEqual(1_500);
+describe("botDecisionMs", () => {
+  it("速すぎず、タイムバンクの無い卓では必ず持ち時間の中で動く", () => {
+    for (const street of ["preflop", "flop", "turn", "river"]) {
+      for (const kind of ["fold", "check", "call", "bet", "raise", "allIn"] as const) {
+        const xs = sample(street, kind, { doubt: 1, pace: 2.5 }).concat(sample(street, kind, { doubt: 0, pace: -2.5 }));
+        expect(Math.min(...xs)).toBeGreaterThanOrEqual(MIN_THINK_MS);
+        expect(Math.max(...xs)).toBeLessThan(ACTION_CLOCK_MS);
       }
     }
   });
 
-  it("ベット・レイズ・オールインは、どのストリートでも 2〜4秒", () => {
-    for (const street of STREETS) {
-      for (const action of AGGRESSIVE) {
-        const values = sample(street, action, 5_000).filter((v) => v <= ACTION_CLOCK_MS);
-        expect(Math.min(...values)).toBeGreaterThanOrEqual(2_000);
-        expect(Math.max(...values)).toBeLessThanOrEqual(4_000);
-      }
-    }
+  it("人によって速さが違い、迷う場面ほど長い", () => {
+    expect(median(sample("flop", "call", { pace: 1 }))).toBeGreaterThan(median(sample("flop", "call", { pace: -1 })) * 1.3);
+    expect(median(sample("flop", "call", { doubt: 1 }))).toBeGreaterThan(median(sample("flop", "call", { doubt: 0 })) * 1.2);
   });
 
-  it("範囲の中で偏らずにばらける(平均が真ん中あたり)", () => {
-    expect(mean(sample("flop", CALL))).toBeGreaterThan(900);
-    expect(mean(sample("flop", CALL))).toBeLessThan(1_100);
-    expect(mean(sample("flop", BET))).toBeGreaterThan(2_800);
-    expect(mean(sample("flop", BET))).toBeLessThan(3_200);
-  });
-});
-
-describe("botDecisionMs: タイムバンクはごく稀", () => {
-  it("プリフロップとフロップでは使わない", () => {
-    for (const street of ["preflop", "flop"]) {
-      for (const action of [...PASSIVE, ...AGGRESSIVE]) {
-        expect(Math.max(...sample(street, action, 5_000))).toBeLessThanOrEqual(ACTION_CLOCK_MS);
-      }
-    }
+  it("実測の分布があれば、それに従う", () => {
+    setThinkPaceForTest(new Map([["turn:call", [900, 1500, 3000, 4500, 6000, 7500, 10_000, 14_000, 16_500]]]));
+    const xs = Array.from({ length: 6_000 }, (_, i) => botDecisionMs("turn", { action: act("call"), doubt: 0.4 }, [-1.2, -0.4, 0.4, 1.2][i % 4]!, false));
+    expect(median(xs)).toBeGreaterThan(5_200);
+    expect(median(xs)).toBeLessThan(6_800);
   });
 
-  it("チェックでは使わない(リバーでも)", () => {
-    expect(Math.max(...sample("river", CHECK, 20_000))).toBeLessThanOrEqual(1_500);
-  });
-
-  it("タイムバンクの無い卓では使わない", () => {
-    for (const action of [CALL, BET]) {
-      expect(Math.max(...sample("river", action, 20_000, false))).toBeLessThanOrEqual(ACTION_CLOCK_MS);
-    }
-  });
-
-  it("ターン/リバーでも 1.5% 未満(以前は 2%)", () => {
-    const values = sample("turn", CALL, 40_000);
-    const rate = values.filter((v) => v > ACTION_CLOCK_MS).length / values.length;
+  it("タイムバンクは、ある卓のターン/リバーのチェック以外で、ごく稀", () => {
+    const over = (xs: number[]) => xs.filter((x) => x > ACTION_CLOCK_MS).length / xs.length;
+    expect(over(sample("flop", "call", { timeBank: true, n: 20_000 }))).toBe(0);
+    expect(over(sample("river", "check", { timeBank: true, n: 20_000 }))).toBe(0);
+    const rate = over(sample("river", "call", { timeBank: true, n: 40_000 }));
     expect(rate).toBeGreaterThan(0);
     expect(rate).toBeLessThan(0.015);
   });

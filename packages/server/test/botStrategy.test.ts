@@ -77,6 +77,7 @@ function decide(hand: HandEngine, seat: number, rand: () => number): PlayerActio
   const s = state.seats.find((x) => x.seatIndex === seat)!;
   const hole = hand.getSeatHoleCards(seat) as unknown as readonly [Card, Card];
   return decideStrongBotAction({
+    persona: { dial: 1 + Math.floor(rand() * 100), pace: 0 },
     hand,
     seatIndex: seat,
     seatCount: 6,
@@ -95,7 +96,7 @@ function decide(hand: HandEngine, seat: number, rand: () => number): PlayerActio
       bigBlind: 100,
       random: rand,
     },
-  });
+  }).action;
 }
 
 const foldTo = (hand: HandEngine, seats: number[]) => seats.forEach((s) => hand.applyAction(s, { kind: "fold" }));

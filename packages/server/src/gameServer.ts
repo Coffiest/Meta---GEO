@@ -16,7 +16,7 @@ import {
 } from "@meta-geo/engine";
 import { prisma, setLiveHandFavorite, recordHand, recordBuyIn, recordPayout, refundBuyIn, getEliteFrames, invalidateRankedEntries, refreshPlayerProfile, saveTournamentLeaks, getRatings, applyTournamentRating, animalKeyFromSeed } from "@meta-geo/db";
 import { lastAggressorSeat } from "./bot.js";
-import { decideStrongBotAction, randomPersona, type BotPersona } from "./botStrategy/index.js";
+import { decideStrongBotAction, randomPersona, thinkMs, type BotDecision, type BotPersona } from "./botStrategy/index.js";
 import { computeRevealedSeats, SHOWDOWN_REVEAL_STEP_MS, showdownOrder } from "./showdown.js";
 import { HandActionClock } from "./actionClock.js";
 import { RateLimiter } from "./rateLimiter.js";
@@ -146,29 +146,23 @@ export function pickBotProfiles(count: number): BotProfile[] {
 const TIME_BANK_CHANCE = 0.005;
 
 /**
- * 自動プレイヤーが「実際にアクションするまでの時間(ms)」を人間らしく決める。持ち時間そのものは
- * 人間と同じ20秒(ACTION_CLOCK_MS)固定で、その中の"どこで"動くかをアクションの種類でばらけさせる。
+ * 自動プレイヤーが実際にアクションするまでの時間(ms)。中身は `botStrategy/thinkTime.ts`(実際のプレイヤーの分布から引く)。
+ * ここではタイムバンクまで使う長考だけを足す。タイムバンクのある卓のターン/リバーの、チェック以外の手だけで、ごく稀。
  * 返り値が20秒を超えると、呼び出し側(scheduleBotTurn)がタイムバンクを使って延長する。
- *
- * オーナー指示(速すぎて何をしたか分からない、という指摘を受けて):
- * - チェック・コール・フォールド(受け身の手): どのストリートでも 0.5〜1.5秒でランダム。
- * - ベット・レイズ・オールイン(チップを出して攻める手): どのストリートでも 2〜4秒でランダム。
- * - タイムバンクまで使う長考は、タイムバンクのある卓のターン/リバーで、チェック以外の手だけ。
- *   頻度はごく稀(TIME_BANK_CHANCE)。
  */
 export function botDecisionMs(
   street: string,
-  action: PlayerAction,
-  rand: () => number = Math.random,
+  decision: BotDecision,
+  pace: number,
   /** タイムバンクの無い卓では、人間と同じく持ち時間の中で必ず動く(延長の演出をしない)。 */
   timeBank = true,
+  rand: () => number = Math.random,
 ): number {
   const lateStreet = street === "turn" || street === "river";
-  if (timeBank && lateStreet && action.kind !== "check" && rand() < TIME_BANK_CHANCE) {
+  if (timeBank && lateStreet && decision.action.kind !== "check" && rand() < TIME_BANK_CHANCE) {
     return ACTION_CLOCK_MS + 1500 + rand() * 8000; // 21.5〜約29.5秒(タイムバンク使用)
   }
-  const aggressive = action.kind === "bet" || action.kind === "raise" || action.kind === "allIn";
-  return aggressive ? 2000 + rand() * 2000 : 500 + rand() * 1000;
+  return thinkMs({ street, action: decision.action, doubt: decision.doubt, pace, rand });
 }
 
 /** クライアントの席バッジ表示用に、実行したアクションを表示種別+bb換算前の額に正規化する。 */
@@ -1329,8 +1323,8 @@ export class TableSession implements GameSession {
 
     if (!human) {
       // 実際に選ぶアクションを先に確定し、人間と同じ20秒のショットクロックの中で動かす。
-      const botAction = this.computeBotAction(actingSeat);
-      this.scheduleBotTurn(actingSeat, botAction);
+      const playerId = hand.getPublicState().seats.find((s) => s.seatIndex === actingSeat)!.playerId;
+      this.scheduleBotTurn(actingSeat, this.computeBotAction(actingSeat), this.botPersonaOf(playerId).pace);
       return;
     }
 
@@ -1364,17 +1358,17 @@ export class TableSession implements GameSession {
     this.io.to(this.roomId).emit("turnTimer", { seatIndex, endsAt, durationMs, timeBank });
   }
 
-  private scheduleBotTurn(actingSeat: number, botAction: PlayerAction): void {
+  private scheduleBotTurn(actingSeat: number, choice: BotDecision, pace: number): void {
     const act = () => {
       if (!this.hand || this.hand.isHandComplete() || this.hand.getActingSeatIndex() !== actingSeat) return;
-      this.handlePlayerAction(actingSeat, botAction);
+      this.handlePlayerAction(actingSeat, choice.action);
     };
     if (this.isAccelerated()) {
       this.turnTimer = setTimeout(act, FAST_BOT_DELAY_MS);
       return;
     }
     const street = this.hand?.getPublicState().street ?? "preflop";
-    const decision = botDecisionMs(street, botAction, Math.random, this.tierConfig.timeBank);
+    const decision = botDecisionMs(street, choice, pace, this.tierConfig.timeBank);
     // 人間と全く同じ20秒のショットクロックを表示する。
     this.emitTurnTimer(actingSeat, Date.now() + ACTION_CLOCK_MS, ACTION_CLOCK_MS);
     if (decision <= ACTION_CLOCK_MS) {
@@ -1419,7 +1413,7 @@ export class TableSession implements GameSession {
     }, durationMs);
   }
 
-  /** 自動の席の打ち方の型と癖。この大会の中では同じ人は同じ型(大会ごとに引き直す)。 */
+  /** 自動の席の個性(攻めやすさの乱数と、考える速さ)。この大会の中では変えない(大会ごとに引き直す)。 */
   private readonly botPersonas = new Map<string, BotPersona>();
   private botPersonaOf(playerId: string): BotPersona {
     let p = this.botPersonas.get(playerId);
@@ -1430,18 +1424,19 @@ export class TableSession implements GameSession {
     return p;
   }
 
-  private computeBotAction(seatIndex: number): PlayerAction {
+  private computeBotAction(seatIndex: number): BotDecision {
     const hand = this.hand!;
     const state = hand.getPublicState();
     const seat = state.seats.find((s) => s.seatIndex === seatIndex)!;
     const holeCards = hand.getSeatHoleCards(seatIndex);
-    if (holeCards.length !== 2) return { kind: "fold" };
+    if (holeCards.length !== 2) return { action: { kind: "fold" }, doubt: 0 };
     const activeOpponentCount = state.seats.filter(
       (s) => s.seatIndex !== seatIndex && (s.status === "active" || s.status === "allIn"),
     ).length;
     // GTO の表(プリフロップ)と相手のレンジに対する勝率(ポストフロップ)で決める。表の無い局面は従来の判断。
     return decideStrongBotAction({
-        persona: this.botPersonaOf(seat.playerId),
+      persona: this.botPersonaOf(seat.playerId),
+      quick: this.isAccelerated(),
       hand,
       seatIndex,
       seatCount: this.seatCount,

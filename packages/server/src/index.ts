@@ -15,6 +15,7 @@ import { handleFeedbackApiRequest } from "./feedbackApi.js";
 import { handleLessonApiRequest } from "./lessonApi.js";
 import { handleResearchApiRequest } from "./researchApi.js";
 import { checkAdminAccess, warnIfDefaultAdminPasscode } from "./adminAuth.js";
+import { startThinkPace } from "./botStrategy/index.js";
 import { startPrimeTimeNotifier } from "./primeTimeNotifier.js";
 import { pruneDirectMessages, pruneResolvedErrorReports, assignMissingAvatars, backfillPlayerProfiles, backfillLeaks } from "@meta-geo/db";
 import {
@@ -212,6 +213,8 @@ assignMissingAvatars()
 httpServer.listen(PORT, () => {
   console.log(`[server] listening on :${PORT}`);
   warnIfDefaultAdminPasscode();
+  // 考える時間の分布(実際のプレイヤーの記録)を読む。
+  startThinkPace();
   // Database の最初の画面のノードを先に計算しておく(起動直後の最初の人を待たせない)。
   setTimeout(() => void warmGeoTree(), 5_000);
   // プレイヤー詳細の作り置きが無い人の分を、裏で少しずつ作る。

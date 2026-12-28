@@ -4,6 +4,7 @@ import {
   createOrderedDeck,
   evaluateBest,
   type Card,
+  type HandRank,
   type PlayerAction,
 } from "@meta-geo/engine";
 import { EV_LABELS } from "@meta-geo/db";
@@ -78,7 +79,14 @@ interface Villain {
   weights: { label: string; w: number }[];
   total: number;
   aggression: number;
+  /** ポストフロップでコールした回数。 */
+  calls: number;
 }
+
+/** ベットにコールしてきた相手のレンジに、役もドローも無い手が残る割合。 */
+const CALL_AIR = 0.3;
+/** ベット・レイズしてきた相手のレンジに、役もドローも無い手(ブラフ)が残る割合。 */
+const BET_AIR = 0.3;
 
 function sampleFromVillain(v: Villain, dead: Set<string>, board: readonly Card[], rand: () => number): [Card, Card] | null {
   for (let tries = 0; tries < 30; tries++) {
@@ -95,10 +103,10 @@ function sampleFromVillain(v: Villain, dead: Set<string>, board: readonly Card[]
     if (combos.length === 0) continue;
     const pick = combos[Math.floor(rand() * combos.length)]!;
     // ベット・レイズしてきた相手は、役やドローのある手に寄せる(エアーは一部だけ残す = ブラフ)。
-    if (v.aggression > 0 && board.length >= 3) {
+    if (v.aggression + v.calls > 0 && board.length >= 3) {
       const cat = evaluateBest([...pick, ...board]).category;
       if (cat < HAND_CATEGORY.onePair && !hasDraw(pick, board)) {
-        if (rand() > Math.pow(0.4, v.aggression)) continue;
+        if (rand() > Math.pow(BET_AIR, v.aggression) * Math.pow(CALL_AIR, v.calls)) continue;
       }
     }
     return pick;
@@ -122,57 +130,83 @@ function hasDraw(hole: readonly Card[], board: readonly Card[]): boolean {
   return false;
 }
 
-/** 相手のレンジに対する勝率(モンテカルロ)。 */
-export function rangeEquity(ctx: BotContext, rand: () => number, samples = 320): number {
+/** 相手のレンジから引いた1回分: 自分の取り分(0〜1)と、いちばん強い相手のいまの役。 */
+export interface RangeSample {
+  share: number;
+  villain: HandRank;
+}
+
+/** 相手のレンジに対して最後まで配る(モンテカルロ)。 */
+export function sampleRange(ctx: BotContext, rand: () => number, samples = 320): RangeSample[] {
   const villains: Villain[] = ctx.opponents.map((o) => {
     const range = preflopRangeOf(ctx, o.seatIndex);
     const weights = EV_LABELS.map((label, i) => ({ label, w: range[i]! * (label.length === 2 ? 6 : label.endsWith("s") ? 4 : 12) })).filter(
       (x) => x.w > 0,
     );
-    return { weights, total: weights.reduce((s, x) => s + x.w, 0), aggression: postflopAggression(ctx.actions, o.seatIndex) };
+    return { weights, total: weights.reduce((s, x) => s + x.w, 0), aggression: postflopAggression(ctx.actions, o.seatIndex), calls: ctx.actions.filter((a) => a.street !== "preflop" && a.seatIndex === o.seatIndex && a.kind === "call").length };
   });
-  if (villains.length === 0 || villains.some((v) => v.total <= 0)) return 0.5;
+  const out: RangeSample[] = [];
+  if (villains.length === 0 || villains.some((v) => v.total <= 0)) return out;
   const known = [...ctx.hole, ...ctx.board];
-  const n = Math.max(120, Math.floor(samples / Math.max(1, villains.length)));
-  let share = 0;
-  let done = 0;
+  const n = Math.max(120, Math.floor(samples / villains.length));
   for (let s = 0; s < n; s++) {
     const dead = new Set(known.map(cardKey));
     const hands: [Card, Card][] = [];
-    let ok = true;
     for (const v of villains) {
       const pick = sampleFromVillain(v, dead, ctx.board, rand);
-      if (!pick) {
-        ok = false;
-        break;
-      }
+      if (!pick) break;
       dead.add(cardKey(pick[0]));
       dead.add(cardKey(pick[1]));
       hands.push(pick);
     }
-    if (!ok) continue;
+    if (hands.length < villains.length) continue;
     const deck = createOrderedDeck().filter((c) => !dead.has(cardKey(c)));
     const runout = [...ctx.board];
-    while (runout.length < 5) {
-      const i = Math.floor(rand() * deck.length);
-      runout.push(deck[i]!);
-      deck.splice(i, 1);
-    }
+    while (runout.length < 5) runout.push(...deck.splice(Math.floor(rand() * deck.length), 1));
     const mine = evaluateBest([...ctx.hole, ...runout]);
-    let winners = 1;
-    let lost = false;
-    for (const hh of hands) {
-      const cmp = compareHandRank(mine, evaluateBest([...hh, ...runout]));
-      if (cmp < 0) {
-        lost = true;
-        break;
-      }
-      if (cmp === 0) winners++;
-    }
-    if (!lost) share += 1 / winners;
-    done++;
+    const cmps = hands.map((hh) => compareHandRank(mine, evaluateBest([...hh, ...runout])));
+    const share = cmps.some((c) => c < 0) ? 0 : 1 / (1 + cmps.filter((c) => c === 0).length);
+    const villain = hands.map((hh) => evaluateBest([...hh, ...ctx.board])).reduce((x, y) => (compareHandRank(x, y) >= 0 ? x : y));
+    out.push({ share, villain });
   }
-  return done > 0 ? share / done : 0.5;
+  return out;
+}
+
+const meanShare = (list: readonly RangeSample[]) => (list.length > 0 ? list.reduce((s, x) => s + x.share, 0) / list.length : 0.5);
+
+/** ポストフロップで動く順番(2人だけの卓は SB がボタンなので後)。 */
+const POSTFLOP_ORDER = ["SB", "BB", "UTG", "HJ", "CO", "BTN"];
+const orderOf = (ctx: BotContext, seat: number) => {
+  const i = POSTFLOP_ORDER.indexOf(ctx.positions.get(seat) ?? "");
+  return ctx.seats.length === 2 && i === 0 ? 9 : i;
+};
+
+/**
+ * その手の期待値の見積もり(ポット=1)。バッジが同点の手を選び分けるためだけに使う。
+ *  - コール: 勝率 ×(ポット+コール額)− コール額。チェック: 勝率 × ポット(位置が悪い分だけ割り引く)。
+ *  - ベット・レイズ: 相手は、レンジの弱い方から降りるとみなす。
+ *    降りた分はポットを取り、残った分は強いレンジに対する勝率で計算する。
+ */
+export function valueOf(ctx: BotContext, a: PlayerAction, samples: readonly RangeSample[]): number {
+  const pot = Math.max(1, ctx.pot);
+  if (a.kind === "fold") return 0;
+  const call = Math.min(ctx.toCall, ctx.hero.stack);
+  const lastToAct = ctx.opponents.every((o) => orderOf(ctx, o.seatIndex) < orderOf(ctx, ctx.seatIndex));
+  const realize = ctx.street === "river" ? 1 : lastToAct ? 0.95 : 0.85;
+  if (a.kind === "check") return meanShare(samples) * realize;
+  if (a.kind === "call") return (meanShare(samples) * (pot + call) * (call >= ctx.hero.stack ? 1 : realize) - call) / pot;
+  const to = a.kind === "allIn" ? ctx.maxTo : (a.toAmount ?? ctx.minRaiseTo);
+  // 相手の残りを超えた分は戻ってくるので、争う額だけで見る。
+  const cover = Math.max(...ctx.opponents.map((o) => o.streetContribution + o.stack));
+  const put = Math.min(to, cover) - ctx.hero.streetContribution;
+  const more = Math.max(0, Math.min(to, cover) - Math.max(...ctx.opponents.map((o) => o.streetContribution)));
+  // 1人が残る割合。MDF どおりには降りてくれない(実戦の人も自動の席も、もっとコールする)ので、降りる側を割り引く。
+  // 相手が複数なら、全員が降りたときだけポットを取れる。ベットしてきた相手はさらに降りにくい。
+  const foldEach = (more / (pot + put)) * (ctx.toCall > 0 ? 0.55 : 0.75);
+  const stay = 1 - Math.pow(foldEach, ctx.opponents.length);
+  const strong = [...samples].sort((x, y) => compareHandRank(y.villain, x.villain)).slice(0, Math.max(1, Math.round(samples.length * stay)));
+  const allIn = to >= ctx.maxTo || to >= cover;
+  return ((1 - stay) * pot + stay * (meanShare(strong) * (pot + put + more) * (allIn ? 1 : realize) - put)) / pot;
 }
 
 interface Made {
@@ -249,9 +283,9 @@ function boardInfo(board: readonly Card[]) {
   return { high, maxSuit, paired, connected };
 }
 
-export function decidePostflop(ctx: BotContext, rand: () => number): PlayerAction | null {
+export function decidePostflop(ctx: BotContext, rand: () => number, samples: readonly RangeSample[]): PlayerAction | null {
   if (ctx.street === "preflop" || ctx.board.length < 3) return null;
-  const eq = rangeEquity(ctx, rand);
+  const eq = meanShare(samples);
   const made = madeOf(ctx.hole, ctx.board);
   const draw = hasDraw(ctx.hole, ctx.board);
   const heads = ctx.opponents.length === 1;

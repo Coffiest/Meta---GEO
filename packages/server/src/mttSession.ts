@@ -26,7 +26,7 @@ import {
   type PayoutPlace,
 } from "@meta-geo/db";
 import { lastAggressorSeat } from "./bot.js";
-import { decideStrongBotAction, randomPersona, type BotPersona } from "./botStrategy/index.js";
+import { decideStrongBotAction, randomPersona, thinkMs, type BotDecision, type BotPersona } from "./botStrategy/index.js";
 import {
   ACTION_CLOCK_MS,
   TIME_BANK_EXTENSION_MS,
@@ -959,7 +959,7 @@ export class MttSession implements GameSession {
       const playerId = hand.getPublicState().seats.find((s) => s.seatIndex === acting)?.playerId;
       const human = playerId ? this.humans.get(playerId) : undefined;
       try {
-        hand.applyAction(acting, human ? { kind: "fold" } : this.computeBotAction(rt, acting));
+        hand.applyAction(acting, human ? { kind: "fold" } : this.computeBotAction(rt, acting).action);
       } catch {
         hand.applyAction(acting, { kind: "fold" });
       }
@@ -1053,8 +1053,7 @@ export class MttSession implements GameSession {
 
     if (!human) {
       // 実際に選ぶアクションを先に確定し、人間と同じ20秒のショットクロックの中で動かす。
-      const botAction = this.computeBotAction(rt, actingSeat);
-      this.scheduleBotTurn(rt, actingSeat, botAction);
+      this.scheduleBotTurn(rt, actingSeat, this.computeBotAction(rt, actingSeat), this.botPersonaOf(playerId ?? "").pace);
       return;
     }
 
@@ -1093,18 +1092,18 @@ export class MttSession implements GameSession {
     this.io.to(this.tableRoom(rt.tableId)).emit("turnTimer", { seatIndex, endsAt, durationMs, timeBank });
   }
 
-  private scheduleBotTurn(rt: TableRuntime, actingSeat: number, botAction: PlayerAction): void {
+  private scheduleBotTurn(rt: TableRuntime, actingSeat: number, choice: BotDecision, pace: number): void {
     const room = this.tableRoom(rt.tableId);
     const act = () => {
       if (!rt.hand || rt.hand.isHandComplete() || rt.hand.getActingSeatIndex() !== actingSeat) return;
-      this.handleAction(rt, actingSeat, botAction);
+      this.handleAction(rt, actingSeat, choice.action);
     };
     if (!this.tableHasHuman(rt.tableId)) {
       rt.turnTimer = setTimeout(act, FAST_DELAY_MS);
       return;
     }
     const street = rt.hand?.getPublicState().street ?? "preflop";
-    const decision = botDecisionMs(street, botAction, Math.random, MTT_TIME_BANK);
+    const decision = botDecisionMs(street, choice, pace, MTT_TIME_BANK);
     this.emitTurnTimer(rt, actingSeat, Date.now() + ACTION_CLOCK_MS, ACTION_CLOCK_MS);
     if (decision <= ACTION_CLOCK_MS) {
       rt.turnTimer = setTimeout(act, decision);
@@ -1153,7 +1152,7 @@ export class MttSession implements GameSession {
     }, durationMs);
   }
 
-  /** 自動の席の打ち方の型と癖。この大会の中では同じ人は同じ型(大会ごとに引き直す)。 */
+  /** 自動の席の個性(攻めやすさの乱数と、考える速さ)。この大会の中では変えない(大会ごとに引き直す)。 */
   private readonly botPersonas = new Map<string, BotPersona>();
   private botPersonaOf(playerId: string): BotPersona {
     let p = this.botPersonas.get(playerId);
@@ -1164,13 +1163,13 @@ export class MttSession implements GameSession {
     return p;
   }
 
-  private computeBotAction(rt: TableRuntime, seatIndex: number): PlayerAction {
+  private computeBotAction(rt: TableRuntime, seatIndex: number): BotDecision {
     const hand = rt.hand!;
     const state = hand.getPublicState();
     const seat = state.seats.find((s) => s.seatIndex === seatIndex);
-    if (!seat) return { kind: "fold" };
+    if (!seat) return { action: { kind: "fold" }, doubt: 0 };
     const holeCards = hand.getSeatHoleCards(seatIndex);
-    if (holeCards.length !== 2) return { kind: "fold" };
+    if (holeCards.length !== 2) return { action: { kind: "fold" }, doubt: 0 };
     const activeOpponentCount = state.seats.filter(
       (s) => s.seatIndex !== seatIndex && (s.status === "active" || s.status === "allIn"),
     ).length;
@@ -1179,6 +1178,7 @@ export class MttSession implements GameSession {
       // GTO の表(プリフロップ)と相手のレンジに対する勝率(ポストフロップ)で決める。表の無い局面は従来の判断。
       return decideStrongBotAction({
         persona: this.botPersonaOf(seat.playerId),
+        quick: !this.tableHasHuman(rt.tableId),
         hand,
         seatIndex,
         seatCount: MTT_TABLE_SEAT_COUNT,
@@ -1200,7 +1200,7 @@ export class MttSession implements GameSession {
       });
     } catch (err) {
       console.error("[mtt] decideBotAction failed (fallback to check/fold):", err);
-      return state.currentBetToMatch - seat.streetContribution <= 0 ? { kind: "check" } : { kind: "fold" };
+      return { action: { kind: state.currentBetToMatch - seat.streetContribution <= 0 ? "check" : "fold" }, doubt: 0 };
     }
   }
 
