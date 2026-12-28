@@ -17,6 +17,7 @@ import { ActionBar } from "@/components/ActionBar";
 import { useAuth } from "@/lib/useAuth";
 import { useProfile, saveProfile } from "@/lib/profile";
 import { DrillWatchScreen } from "@/components/friends/DrillWatchScreen";
+import { canAdvance } from "@/lib/drillView";
 import { FriendWatchBar } from "@/components/friends/FriendWatchBar";
 import { takePendingWatch, useFriends, useWatchOpener, type WatchTarget } from "@/lib/friends";
 import { capturePendingReferralCode, redeemReferral, takePendingReferralCode } from "@/lib/referral";
@@ -417,8 +418,12 @@ function GameScreen({
     reentryWaitEndsAt,
     declineReEntry,
     watchEnded,
-    drillView,
+    drillPace,
+    advanceDrill,
   } = usePokerSocket({ displayName, avatarKey, gameKey, accessToken, unlockCode, privateIntent, watchUserId: watchTarget?.userId });
+  // 本人が特訓を終えても、見ている途中の判定は閉じない(見せるのをやめたときなどは、すぐ閉じる)。
+  const drillHeld = !!drillPace.held && (!watchEnded || watchEnded === "ENDED" || watchEnded === "NOT_PLAYING");
+  const drillView = drillHeld ? drillPace.held : watchEnded ? null : drillPace.live;
   const friends = useFriends(accessToken);
   const watchers = watchTarget ? [] : friends?.watchers ?? [];
   const [watchersOpen, setWatchersOpen] = useState(false);
@@ -1226,12 +1231,21 @@ function GameScreen({
         <PrivateClosedNotice reason="DISBANDED" message={joinError} onHome={onExit} />
       )}
 
-      {watchTarget && drillView && !watchEnded && (
-        <DrillWatchScreen view={drillView} name={watchTarget.displayName} accessToken={accessToken} onStop={onExit} />
+      {watchTarget && drillView && (
+        <DrillWatchScreen
+          view={drillView}
+          name={watchTarget.displayName}
+          accessToken={accessToken}
+          pace={{
+            stop: onExit,
+            next: watchEnded || canAdvance(drillPace) ? () => advanceDrill("next") : null,
+            latest: drillPace.queue.length > 0 ? () => advanceDrill("latest") : null,
+          }}
+        />
       )}
 
       <AnimatePresence>
-        {watchTarget && watchEnded && (
+        {watchTarget && watchEnded && !drillHeld && (
           <AlertDialog
             key="watchEnded"
             label={t("friends.watch")}

@@ -7,7 +7,7 @@ import { AnimatePresence } from "framer-motion";
 import type { PlayerAction, PublicHandState } from "@meta-geo/engine";
 import { ActionBar } from "@/components/ActionBar";
 import { DrillDm } from "@/components/friends/DrillDm";
-import { JudgeButtons, WatcherNote } from "@/components/friends/DrillWatch";
+import { JudgeButtons, WatcherNote, type WatchPace } from "@/components/friends/DrillWatch";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { Icon } from "@/components/Icon";
 import { PokerTable } from "@/components/PokerTable";
@@ -209,15 +209,18 @@ export function RedoPlayer({
 export function RedoScreen({
   v,
   name = "あなた",
-  onClose,
+  onClose: close,
   play,
+  pace,
   note,
   dm,
 }: {
   v: RedoView;
   /** 打っている人の呼び名。 */
   name?: string;
-  onClose: () => void;
+  onClose?: () => void;
+  /** 見ている側の進み方(play が null のとき)。 */
+  pace?: WatchPace;
   play: {
     answer: (a: PlayerAction) => void;
     next: () => void;
@@ -229,6 +232,7 @@ export function RedoScreen({
   note: ReactNode;
   dm: ReactNode;
 }) {
+  const onClose = close ?? pace?.stop;
   const { mode, got, at, judged, index, hands, tally, failed } = v;
   const finished = index >= hands;
   const frames = useMemo(() => (got ? framesOf(got) : []), [got]);
@@ -339,7 +343,7 @@ export function RedoScreen({
 
       <AnimatePresence>
         {judged && ask && got && (
-          <JudgeSheet key="judge" name={name} got={got} ask={ask} result={judged} star={play?.star({ side: "left", size: 34 })} {...(play ? { play } : { onStop: onClose })} />
+          <JudgeSheet key={`judge:${index}:${at}`} name={name} got={got} ask={ask} result={judged} star={play?.star({ side: "left", size: 34 })} {...(play ? { play } : {})} {...(pace ? { watch: pace } : {})} />
         )}
       </AnimatePresence>
     </div>,
@@ -354,7 +358,7 @@ function JudgeSheet({
   result,
   star,
   play,
-  onStop,
+  watch,
 }: {
   name: string;
   got: RedoShown;
@@ -362,7 +366,7 @@ function JudgeSheet({
   result: RedoResult;
   star: ReactNode;
   play?: { next: () => void; retry: () => void };
-  onStop?: () => void;
+  watch?: WatchPace;
 }) {
   const { decision: d, correct, cleared } = result;
   const t = got.hand.timeline;
@@ -435,7 +439,7 @@ function JudgeSheet({
         </div>
       )}
 
-      <JudgeButtons {...(play ? { play } : {})} {...(onStop ? { onStop } : {})} />
+      <JudgeButtons {...(play ? { play } : {})} {...(watch ? { watch } : {})} />
     </Sheet>
   );
 }

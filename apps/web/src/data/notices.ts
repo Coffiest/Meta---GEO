@@ -205,6 +205,25 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 7,
+    from: "2026-12-28",
+    items: [
+      {
+        icon: "eye",
+        title: ["フレンドの特訓を自分のペースで", "Watch drills at your own pace", "친구의 훈련을 내 속도로", "按自己的节奏看好友训练", "按自己的節奏看好友訓練", "Veja treinos no seu ritmo", "Mira entrenos a tu ritmo"],
+        body: [
+          "フレンドが先へ進んでも、見ている判定とレンジは閉じない。「次へ」で順番に、「最新へ」でいまの画面に追いつける。",
+          "When your friend moves on, the verdict and ranges you're viewing stay open. Step through in order, or jump to the latest.",
+          "친구가 먼저 넘어가도 보고 있는 판정과 레인지는 닫히지 않아요. 차례로 보거나 최신 화면으로 갈 수 있어요.",
+          "好友继续前进时，你正在看的判定和范围不会关闭。可以依次查看，也可以跳到最新画面。",
+          "好友繼續前進時，你正在看的判定和範圍不會關閉。可以依序查看，也可以跳到最新畫面。",
+          "Quando seu amigo avança, a avaliação e os ranges que você está vendo continuam abertos. Siga na ordem ou pule para o mais recente.",
+          "Si tu amigo avanza, la evaluación y los rangos que estás viendo siguen abiertos. Avanza en orden o salta a lo más reciente.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */

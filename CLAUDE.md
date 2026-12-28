@@ -228,7 +228,7 @@ Ten Four Poker(トーナメント版)— TenFourPoker(tenfour-poker.com)を参�
 
 ## 特訓・解き直し・お気に入り(オーナー確定 2026-12-26)
 
-- **特訓と解き直しの画面は「状態を作る部品」と「描くだけの部品」に分けてある**(`TrainerPlayer` → `TrainerScreen`、`RedoPlayer` → `RedoScreen`)。フレンドが見るときは、本人の端末から状態(`TrainerView` / `RedoView`)だけを送って同じ部品で描く(中継は `packages/server/src/drillWatch.ts`、サーバーには残さない)。**画面に項目を足すときは、必ず View に入れる**(入れないと見ている側だけ出ない)。
+- **特訓と解き直しの画面は「状態を作る部品」と「描くだけの部品」に分けてある**(`TrainerPlayer` → `TrainerScreen`、`RedoPlayer` → `RedoScreen`)。フレンドが見るときは、本人の端末から状態(`TrainerView` / `RedoView`)だけを送って同じ部品で描く(中継は `packages/server/src/drillWatch.ts`、サーバーには残さない)。**見ている側の判定は、本人が進んでも閉じない(自分のペースで「次へ」。`lib/drillView.ts`。オーナー指示 2026-12-28)。****画面に項目を足すときは、必ず View に入れる**(入れないと見ている側だけ出ない)。
 - **解き直しの採点は `packages/db/src/redo.ts` の1か所。** 実際の行動を答えに置き換えて、棋譜解析と同じ `analyzeExtractedHand` に通す。別の採点を作らない。
 - DM のボタン(`DrillDm`)は、判定やレンジのシートより上の、画面右上の決まった場所。DM を開いている間は特訓を止める。
 

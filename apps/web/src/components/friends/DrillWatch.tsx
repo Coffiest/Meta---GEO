@@ -18,18 +18,51 @@ export function WatcherNote({ names, watching = false }: { names: string[]; watc
   );
 }
 
-/** 判定のシートの一番下。本人は「もう一度・次へ」、見ている人は「見るのをやめる」。 */
-export function JudgeButtons({ play, onStop }: { play?: { next: () => void; retry: () => void }; onStop?: () => void }) {
-  return (
-    <div className="flex shrink-0 gap-2 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5">
-      <button type="button" onClick={play?.retry ?? onStop} className="glass-btn pressable h-12 flex-1 bg-white/[0.12] text-[15px] font-bold text-fg">
-        {play ? "もう一度" : "見るのをやめる"}
-      </button>
-      {play && (
-        <button type="button" onClick={play.next} className="glass-btn pressable h-12 flex-1 bg-accent text-[15px] font-bold text-on-accent">
+/** 見ている人の操作。next / latest は、進む先がまだ無いとき null。 */
+export interface WatchPace {
+  stop: () => void;
+  next: (() => void) | null;
+  latest: (() => void) | null;
+}
+
+/**
+ * 判定のシートの一番下。本人は「もう一度・次へ」。見ている人は自分のペースで進む。
+ * 見ている人のボタンは3つとも常に同じ場所に置く(本人が進んだ瞬間に並びが変わると、押し間違える)。
+ */
+export function JudgeButtons({ play, watch }: { play?: { next: () => void; retry: () => void }; watch?: WatchPace }) {
+  if (watch) {
+    return (
+      <div className="flex shrink-0 gap-2 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5">
+        <button type="button" onClick={watch.stop} aria-label="見るのをやめる" className="glass-btn pressable h-12 flex-1 bg-white/[0.12] text-[15px] font-bold text-fg">
+          やめる
+        </button>
+        <button
+          type="button"
+          disabled={!watch.latest}
+          onClick={watch.latest ?? undefined}
+          className="glass-btn pressable h-12 flex-1 bg-white/[0.12] text-[15px] font-bold text-fg disabled:opacity-40"
+        >
+          最新へ
+        </button>
+        <button
+          type="button"
+          disabled={!watch.next}
+          onClick={watch.next ?? undefined}
+          className="glass-btn pressable h-12 flex-1 bg-accent text-[15px] font-bold text-on-accent disabled:opacity-40"
+        >
           次へ
         </button>
-      )}
+      </div>
+    );
+  }
+  return (
+    <div className="flex shrink-0 gap-2 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5">
+      <button type="button" onClick={play?.retry} className="glass-btn pressable h-12 flex-1 bg-white/[0.12] text-[15px] font-bold text-fg">
+        もう一度
+      </button>
+      <button type="button" onClick={play?.next} className="glass-btn pressable h-12 flex-1 bg-accent text-[15px] font-bold text-on-accent">
+        次へ
+      </button>
     </div>
   );
 }
