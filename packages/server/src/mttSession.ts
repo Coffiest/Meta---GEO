@@ -8,6 +8,7 @@ import {
   type Card,
   type EliteFrame,
   type PlayerAction,
+  type PublicHandState,
 } from "@meta-geo/engine";
 import {
   prisma,
@@ -35,6 +36,8 @@ import {
   buildSeatAction,
   ensureBotUsers,
   scheduleStagedRunout,
+  STREET_CLOSE_PAUSE_MS,
+  streetCloseState,
   chatLimit,
   sanitizeChatText,
   safeStringify,
@@ -108,6 +111,8 @@ interface TableRuntime {
   readonly tableId: number;
   hand: HandEngine | null;
   turnTimer: ReturnType<typeof setTimeout> | null;
+  /** ストリートを締めたアクションを見せている間(この間は操作を受け付けない)。 */
+  streetPause: boolean;
   pumpScheduled: boolean;
   /** 直近に配信した手番クロック。再接続(attachHuman)時にまだ有効なら再送し、復帰後の時計を正しく動かす。 */
   lastTurn: { seatIndex: number; endsAt: number; durationMs: number; timeBank: boolean } | null;
@@ -465,7 +470,7 @@ export class MttSession implements GameSession {
   private runtime(tableId: number): TableRuntime {
     let rt = this.runtimes.get(tableId);
     if (!rt) {
-      rt = { tableId, hand: null, turnTimer: null, pumpScheduled: false, lastTurn: null, clock: null, settling: false };
+      rt = { tableId, hand: null, turnTimer: null, streetPause: false, pumpScheduled: false, lastTurn: null, clock: null, settling: false };
       this.runtimes.set(tableId, rt);
     }
     return rt;
@@ -476,9 +481,10 @@ export class MttSession implements GameSession {
     const s = new Set<number>();
     for (const [tid, rt] of this.runtimes) {
       if (tid === exclude) continue;
-      // ハンド進行中に加え、精算完了待ち(settling)の卓もbusy扱いにする。
+      // ハンド進行中に加え、精算完了待ち(settling)の卓もbusy扱いにする。rt.hand は精算を始めるときに null に
+      // なるので、残っている間は、終わったハンドの演出中(最後のアクション・残りのボードを見せている間)も含む。
       // 精算前に解体・座席変更されるとハンド結果が適用できなくなるため。
-      if ((rt.hand && !rt.hand.isHandComplete()) || rt.settling) s.add(tid);
+      if (rt.hand || rt.settling) s.add(tid);
     }
     return s;
   }
@@ -558,7 +564,7 @@ export class MttSession implements GameSession {
       if (seatIndex === null) return reply(false, "NO_SEAT");
       // ここで例外が漏れると uncaughtException でプロセスごと落ち、全卓・全ゲームが切断される。
       try {
-        const code = this.handleAction(rt, seatIndex, action);
+        const code = rt.streetPause ? "NOT_YOUR_TURN" : this.handleAction(rt, seatIndex, action);
         reply(code === "OK", code);
       } catch (err) {
         console.error("[mtt] action handler failed:", err);
@@ -633,7 +639,7 @@ export class MttSession implements GameSession {
     // まさに今ハンド進行中なら、そのハンドを安全に精算し終えた直後(finishHand側)で確実に処理する。
     // 進行中でなければ、その場で座席を解放して敗退確定できる(進行中の他卓は動かさない)。
     const rt = human.currentTableId !== null ? this.runtimes.get(human.currentTableId) : undefined;
-    const midHandOnTheirTable = Boolean(rt?.hand) && !rt!.hand!.isHandComplete();
+    const midHandOnTheirTable = Boolean(rt?.hand); // 終わったハンドの演出中も、精算(finishHand)で処理する
     if (midHandOnTheirTable && rt) {
       const seatIndex = this.seatIndexOf(userId);
       if (seatIndex !== null && rt.hand!.getActingSeatIndex() === seatIndex) {
@@ -817,7 +823,7 @@ export class MttSession implements GameSession {
     }
     for (const tableId of mtt.getTableIds()) {
       const rt = this.runtime(tableId);
-      if (rt.hand && !rt.hand.isHandComplete()) continue; // 進行中
+      if (rt.hand || rt.settling) continue; // 進行中・終わったハンドの演出中・精算中
       if (rt.pumpScheduled) continue; // 次ハンド予約済み
       if (mtt.getTableOccupancy(tableId).length < 2) continue; // リバランス待ち
       this.pumpTable(tableId);
@@ -1013,6 +1019,7 @@ export class MttSession implements GameSession {
     if (tableHasHuman) {
       this.io.to(this.tableRoom(tableId)).emit("seatAction", buildSeatAction(seatIndex, effectiveAction, preState));
     }
+    const closed = tableHasHuman ? streetCloseState(preState, hand, seatIndex) : null;
     if (hand.isHandComplete()) {
       const boardGrew = hand.getPublicState().board.length > boardLenBefore;
       // ボードが自動展開された=オールインでベッティングが閉じたケース。ルール上の順序どおり
@@ -1028,17 +1035,35 @@ export class MttSession implements GameSession {
           onDone: () => void this.finishHand(rt),
         });
       } else {
-        if (tableHasHuman) this.broadcastStateForTable(tableId);
-        void this.finishHand(rt);
+        this.afterStreetClose(rt, closed, hand, () => {
+          if (tableHasHuman) this.broadcastStateForTable(tableId);
+          void this.finishHand(rt);
+        });
       }
     } else {
-      if (tableHasHuman) this.broadcastStateForTable(tableId);
-      this.scheduleTurn(rt);
+      this.afterStreetClose(rt, closed, hand, () => {
+        if (tableHasHuman) this.broadcastStateForTable(tableId);
+        this.scheduleTurn(rt);
+      });
     }
     return "OK";
   }
 
+  /** ストリートが締まったなら、締めたアクションを見せてから `next`。締まっていなければすぐ `next`。 */
+  private afterStreetClose(rt: TableRuntime, closed: PublicHandState | null, hand: HandEngine, next: () => void): void {
+    if (rt.turnTimer) clearTimeout(rt.turnTimer);
+    rt.turnTimer = null;
+    rt.streetPause = closed !== null;
+    if (!closed) return next();
+    this.io.to(this.tableRoom(rt.tableId)).emit("state", closed);
+    rt.turnTimer = setTimeout(() => {
+      rt.streetPause = false;
+      if (rt.hand === hand && !this.finished) next();
+    }, STREET_CLOSE_PAUSE_MS);
+  }
+
   private scheduleTurn(rt: TableRuntime): void {
+    rt.streetPause = false;
     if (rt.turnTimer) {
       clearTimeout(rt.turnTimer);
       rt.turnTimer = null;
