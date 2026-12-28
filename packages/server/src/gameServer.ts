@@ -17,6 +17,7 @@ import {
 import { prisma, setLiveHandFavorite, recordHand, recordBuyIn, recordPayout, refundBuyIn, getEliteFrames, invalidateRankedEntries, refreshPlayerProfile, saveTournamentLeaks, getRatings, applyTournamentRating, animalKeyFromSeed } from "@meta-geo/db";
 import { lastAggressorSeat } from "./bot.js";
 import { decideStrongBotAction, randomPersona, thinkMs, type BotDecision, type BotPersona } from "./botStrategy/index.js";
+import { BOT_NAME_GROUPS } from "./seatNames.js";
 import { computeRevealedSeats, SHOWDOWN_REVEAL_STEP_MS, showdownOrder } from "./showdown.js";
 import { HandActionClock } from "./actionClock.js";
 import { RateLimiter } from "./rateLimiter.js";
@@ -44,50 +45,6 @@ export const SNG_SEAT_COUNT = 6;
 export const SHOWDOWN_TABLE_PAUSE_MS = 1400;
 /** オールインランアウト: ストリート1つ開くごとの待ち時間 */
 export const RUNOUT_STREET_PAUSE_MS = 1100;
-
-// 対戦相手として着席する自動プレイヤーの名前プール。人間と絶対に見分けがつかないよう、実在プレイヤーに
-// ありがちな「系統」を4つに分け、同卓時にどの系統も均等に混じるようにする(選出は下記 pickBotProfiles で
-// 系統ごとにシャッフル→ラウンドロビン)。avatarKey は名前から決まる動物の絵(人間と同じ10枚)。
-const BOT_NAME_GROUPS: readonly (readonly string[])[] = [
-  // A. ゆるいハンドル(食べ物・動物・かわいい造語)
-  [
-    "たこやき", "こんぶ", "あんこ", "きなこ", "おもち", "プリン", "メロンパン", "なっとう", "せんべい", "だんご",
-    "ずんだ", "らむね", "はちみつ", "みるく", "でどだむ", "ぷにぷに", "もふもふ", "ぽんず", "ぺんぎん", "くらげ",
-    "しろくま", "らっこ", "ぱんだ", "たぬき", "ふくろう", "きのこ",
-  ],
-  // B. テキトーに付けた風(雑・打ち間違い・未設定っぽさ)
-  [
-    "あああああ", "ああ", "あー", "てすと", "なまえ", "ゲスト", "ぬ", "ん", "ほげ", "ふが",
-    "aaaa", "asdf", "qwerty", "wwww", "zzz", "・・・", "123", "てきとう", "あいうえお", "うぇ",
-    "っっ", "ぽぽ", "なし", "aaの",
-  ],
-  // C. ネタ(ポーカー用語いじり・お笑い系)
-  [
-    "ホールデム侍", "全ツッパ", "降りない男", "とりまコール", "ぶっぱ太郎", "沼", "養分", "レイズしか勝たん",
-    "課金は正義", "ノールック", "フロップの妖精", "おりたくない", "万年ドベ", "初手オールイン", "チップは飾り",
-    "気合いでコール", "運だけ", "まくり最強", "リバー爆弾", "実質勝ち", "たぶん勝てる", "おっつけ番長",
-    "ベット魔", "全部乗せ",
-  ],
-  // D. ローマ字ハンドル/名前
-  [
-    "Akira", "ChanYasu", "Kenji", "Hiro", "Yuto", "Sho", "Kaz", "Ryo", "Taku", "NaoK",
-    "DaiG", "MasaP", "Shinji", "Tatsu", "koba", "yktk", "TKG", "aki_p", "Ken1", "Shun",
-    "Ryu", "Mao", "GotoH", "nabe",
-    "Yamato", "Sota", "Haruki", "Kaito", "Riku", "Yuma", "Naoto", "Kouta", "Tomoya", "Shoma",
-  ],
-  // E. 下の名前・あだ名(ひらがな・カタカナ)
-  [
-    "ゆうき", "けんた", "しょう", "たくや", "みさき", "あやか", "ゆい", "はるか", "りょうた", "だいき",
-    "ケンジ", "ユウタ", "ショウタ", "マサキ", "カズ", "タケシ", "ナオ", "ヒロシ", "トモ", "サトシ",
-    "まっちゃん", "よっしー", "たっくん", "ゆーと", "こーへい", "けいすけ",
-  ],
-  // F. 英数字のハンドル(ゲーム・SNS 風)
-  [
-    "poker_kid", "nuts4ever", "riverrat", "allin_jp", "bluffmaster", "k_suke07", "tsubasa99", "hrk_23",
-    "ace_high", "lucky7", "fishy_jp", "yuuu_p", "mk2", "dont_fold", "tilt_mode", "gtoish",
-    "c_bet", "ninja_88", "sushi_p", "momo_0w0", "x_tak_x", "hk1997", "ponpoko", "shark_jr",
-  ],
-];
 
 export interface BotProfile {
   readonly name: string;
