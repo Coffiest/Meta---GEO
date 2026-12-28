@@ -85,7 +85,7 @@ export function PushOptInCard({ accessToken }: { accessToken?: string }) {
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-[20px] bg-surface shadow-e1 px-4 py-3"
+      className="rounded-[20px] glass-panel shadow-e1 px-4 py-3"
     >
       {/* 文字を極力持たない1行構成: ベル図形 + 英字の小見出し + 右端のトグル型ボタン。 */}
       <div className="flex items-center gap-3">

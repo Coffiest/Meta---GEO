@@ -397,7 +397,7 @@ export function TournamentReviewModal({
             {/* ヒーローカード: リングゲージ + メトリクス */}
             <motion.div
               variants={riseIn}
-              className="mb-3 glass-panel relative overflow-hidden rounded-[28px] p-5 shadow-e3"
+              className="mb-3 glass-panel card-stone relative overflow-hidden rounded-[28px] p-5 shadow-e3"
             >
               <div className="flex items-center gap-5">
                 <ScoreRing score={data.gtoAccuracy} />
@@ -434,7 +434,7 @@ export function TournamentReviewModal({
             </motion.div>
 
             {/* 分類リスト(iOSインセットグループ+比率バー)。発生した評価のみ表示。 */}
-            <motion.div variants={riseIn} className="mb-3 overflow-hidden rounded-[24px] bg-surface shadow-e1">
+            <motion.div variants={riseIn} className="mb-3 overflow-hidden rounded-[24px] glass-panel shadow-e1">
               {shownClasses.length > 0 ? (
                 shownClasses.map(({ c, n }, i) => (
                   <div

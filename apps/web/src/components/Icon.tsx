@@ -30,6 +30,7 @@ import {
   CaretDown,
   CaretLeft,
   CaretRight,
+  CaretUpDown,
   ChartBar,
   ChatCircleDots,
   Check,
@@ -99,6 +100,7 @@ const REGISTRY = {
   "chevron-right": CaretRight,
   "chevron-left": CaretLeft,
   "chevron-down": CaretDown,
+  "up-down": CaretUpDown,
   "arrow-up": ArrowLineUp,
 
   // --- 操作 ---

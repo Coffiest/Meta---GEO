@@ -30,7 +30,7 @@ export function HandsPreview({ preview }: { preview: ReviewPreview }) {
   const badge = preview.badges[index];
   const done = Object.keys(preview.badges).length;
   return (
-    <div className="rounded-[20px] bg-surface p-5 shadow-e1" role="status" aria-label="全ハンドを解析中">
+    <div className="rounded-[20px] glass-panel p-5 shadow-e1" role="status" aria-label="全ハンドを解析中">
       <div className="flex h-7 items-center gap-2" aria-hidden>
         <p className="text-[15px] font-bold tabular-nums text-fg">Hand #{hand.handNumber}</p>
         <span className="ml-auto">{badge && <ClassificationBadge classification={badge} size={24} />}</span>

@@ -186,7 +186,7 @@ export function TrainerTab({ accessToken, sheet = false }: { accessToken: string
       </button>
   );
   const settings = (
-      <div className="overflow-hidden rounded-2xl bg-surface shadow-e1 [&>*+*]:border-t [&>*+*]:border-white/[0.07]">
+      <div className="overflow-hidden rounded-2xl glass-panel shadow-e1 [&>*+*]:border-t [&>*+*]:border-white/[0.07]">
         <div role="radiogroup" aria-label="ゲームモード" className="px-3 py-2.5">
           <span className="text-[13px] font-bold text-fg-2">ゲームモード</span>
           <div className="mt-2 grid gap-1 rounded-xl bg-white/[0.05] p-0.5">

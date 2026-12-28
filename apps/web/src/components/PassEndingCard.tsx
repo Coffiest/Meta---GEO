@@ -22,7 +22,7 @@ export function PassEndingCard({ accessToken }: { accessToken: string | undefine
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={SPRING_MOVE}
-      className="pressable-lg flex w-full items-center gap-3 rounded-[20px] bg-surface px-4 py-3 text-left shadow-e1"
+      className="pressable-lg flex w-full items-center gap-3 rounded-[20px] glass-panel px-4 py-3 text-left shadow-e1"
     >
       <Icon name="clock" className="h-6 w-6 shrink-0 text-fg" />
       <span className="min-w-0 flex-1">

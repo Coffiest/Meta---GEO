@@ -63,7 +63,7 @@ export function InstallAppCard() {
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-[20px] bg-surface shadow-e1 px-4 py-3"
+      className="rounded-[20px] glass-panel shadow-e1 px-4 py-3"
     >
       <div className="flex items-center gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.10] text-fg">
