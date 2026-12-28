@@ -280,3 +280,7 @@ Tactical rules that serve these:
 | Translucent chrome | `backdrop-filter` layer | content scrolls under |
 | Type tracking | Size-specific, never fixed | tighten large text (`-0.02em`), body near `0` |
 | Reduced motion | Cross-fade, not slide/spring | `@media (prefers-reduced-motion)` |
+
+## 付録: 質感の素材集
+
+「ただの一色のカード」をやめたい・作り物っぽさを消したいときは [textures.md](textures.md) を読む(軽くする方法・素材 7 つ・クレジット)。
