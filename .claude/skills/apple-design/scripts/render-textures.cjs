@@ -3,7 +3,7 @@
  *
  * 元は Uiverse.io の SVG フィルターの模様(下のクレジット)。そのまま画面に置くと、
  * スクロールのたびに端末がノイズと光の計算をやり直して電池を減らす(docs/BATTERY.md の 12)。
- * そこで、色をアプリの 3 色(黄 #F0C701・黒 #000000・アイボリー #FCF7DD)に合わせて
+ * そこで、色をアプリの 3 色(黄 #F2A900・黒 #000000・アイボリー #FCF7DD)に合わせて
  * ここで 1 回だけ描き、軽い画像にして使う。色や濃さを変えたらこのスクリプトを実行し直す。
  *   node render-textures.cjs 出力先   (playwright と Python の Pillow が要る)
  *
@@ -57,13 +57,13 @@ const T = {
       <feBlend in="SourceGraphic" in2="lit" mode="screen"/>`,
   },
   // 明るい面の質感。元の色(黄色・アイボリー)は変えず、光の当たり方だけで凹凸を出す
-  'ripple-yellow': relief('0.0022 0.0062', 1, 5, 'turbulence', 120, ['#C79C00', '#DDB200', '#EFC600', '#FFE880'], 120),
+  'ripple-yellow': relief('0.0022 0.0062', 1, 5, 'turbulence', 120, ['#C98600', '#DE9900', '#F2A900', '#FFD066'], 120),
   'pulse-ivory': relief('0.0022 0.0062', 1, 11, 'turbulence', 110, ['#E3D6A0', '#F1E8C2', '#FAF5DD', '#FFFFFF'], 120),
   'obsidian-ivory': relief('0.0014 0.0044', 2, 23, 'fractalNoise', 150, ['#E3D6A0', '#F1E8C2', '#FAF5DD', '#FFFFFF'], 90),
   // 紙(白いカード)・黒いボタン・黄色い面の粒
   paper: grain('#FBF9F0', { scale: 2.2, k: 0.8, mode: 'soft-light', op: 0.55 }),
   'grain-ink': grain('#12110c', { scale: 2, k: 0.8, mode: 'screen', op: 0.13 }),
-  'grain-yellow': grain('#F0C701', { scale: 2, k: 0.8, mode: 'soft-light', op: 0.5 }),
+  'grain-yellow': grain('#F2A900', { scale: 2, k: 0.8, mode: 'soft-light', op: 0.5 }),
 }
 
 ;(async () => {
