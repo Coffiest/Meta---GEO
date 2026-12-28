@@ -208,6 +208,27 @@ export function squeezeViews(r: { openerPos: string; callerPos: string; heroPos:
 const SQUEEZE_BLOCKER = "#e0a13a";
 const SQUEEZE_LOWER = "#8a4a4a";
 
+// ---------- 短いスタックのオールインかフォールドか ----------
+
+/** サーバーが評価と同じ解から作ったレンジ(`packages/db/src/reviewGto.ts` の nashRange)。 */
+export function nashViews(r: { kind: "jam" | "call"; heroPos: string; stackBb: number; hero: string; opponents: { pos: string; range: string }[] }): {
+  mine: RangeView;
+  opponents: RangeView[];
+} {
+  const cells = (s: string, act: "jam" | "call", fold: boolean) =>
+    [...s].map((c) => {
+      const w = Number(c) / 9;
+      const on = act === "jam" ? { label: "オールイン", color: trainerColor("RAI"), w } : { label: "コール", color: trainerColor("C"), w };
+      return [on, ...(fold ? [{ label: "フォールド", color: trainerColor("F"), w: 1 - w }] : [])].filter((x) => x.w > 0);
+    });
+  const other = r.kind === "jam" ? "call" : "jam";
+  return {
+    mine: { pos: scenePos(r.heroPos), stack: r.stackBb, cells: cells(r.hero, r.kind, true) },
+    // 相手がもうオールインしていればその手だけ、これからなら対応の全部。
+    opponents: r.opponents.map((o) => ({ pos: scenePos(o.pos), cells: cells(o.range, other, r.kind === "jam") })),
+  };
+}
+
 // ---------- GEO(実際のプレイの集計) ----------
 
 /** 集計の表。`take` を渡すと、その行動をした手だけを、手の多さ(1コンボあたりの件数)で塗る。 */

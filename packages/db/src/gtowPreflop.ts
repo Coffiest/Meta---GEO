@@ -33,6 +33,9 @@ export const GTOW_TIERS: readonly { stack: number; min: number; max: number }[] 
   { stack: 40, min: 35, max: 45 },
   { stack: 30, min: 27.5, max: 35 },
   { stack: 25, min: 22.5, max: 27.5 },
+  // 25bb は BB の守りしか無い。ほかの場面は隣のスタックで代える(無いと、この幅だけレンジも評価も出ない)。
+  { stack: 30, min: 25, max: 27.5 },
+  { stack: 20, min: 22.5, max: 25 },
   { stack: 20, min: 16, max: 22.5 },
   { stack: 12, min: 10, max: 16 },
 ];

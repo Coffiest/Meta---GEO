@@ -85,6 +85,8 @@ export interface ReviewedDecision {
   gtowStack?: number | null;
   /** スクイーズできる場面のレンジ表(169文字ずつ。サーバーの `squeezeRange`)。 */
   squeezeRange?: { openerPos: string; callerPos: string; heroPos: string; hero: string; opener: string; caller: string | null } | null;
+  /** オールインに直面した場面と、10bb 未満のオープンのレンジ(頻度を 0〜9 の169文字で。サーバーの `nashRange`)。 */
+  nashRange?: { kind: "jam" | "call"; heroPos: string; stackBb: number; hero: string; opponents: { pos: string; range: string }[] };
   evLossBb: number | null;
   classification: Classification | null;
   actionName: string;

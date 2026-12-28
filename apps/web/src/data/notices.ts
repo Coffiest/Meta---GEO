@@ -186,6 +186,25 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 6,
+    from: "2026-12-28",
+    items: [
+      {
+        icon: "layers",
+        title: ["プリフロップの全場面にレンジ", "Ranges for every preflop spot", "모든 프리플랍 상황에 레인지", "翻前所有场景都有范围", "翻前所有場景都有範圍", "Ranges em todo spot pré-flop", "Rangos en todo spot preflop"],
+        body: [
+          "リンプやコールが入った場面、オールインの場面でも、自分と相手のレンジを見られる。",
+          "Limped pots, callers, all-ins: a review now always shows your range and your opponents'.",
+          "림프, 콜, 올인이 나온 상황에서도 나와 상대의 레인지를 볼 수 있어요.",
+          "有人平跟、跟注或全下时，也能看到自己和对手的范围。",
+          "有人平跟、跟注或全下時，也能看到自己和對手的範圍。",
+          "Com limps, calls ou all-ins, a análise sempre mostra o seu range e o dos rivais.",
+          "Con limps, calls o all-ins, el análisis siempre muestra tu rango y el del rival.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */

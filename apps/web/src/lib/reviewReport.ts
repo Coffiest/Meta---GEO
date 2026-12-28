@@ -95,7 +95,7 @@ export function buildReviewReport({
 function commentOf(d: ReviewedDecision, context: KnowledgeContext, notation: string, hero: boolean): Partial<ReportMove> {
   const { line, note } = selectReviewNote(d, { context, facts: factsForDecision(d.street, context), notation });
   const say = hero ? (s: string) => s : toKansai;
-  const { geo, squeezeRange, ...raw } = d;
+  const { geo, squeezeRange, nashRange, ...raw } = d;
   return {
     speaker: hero ? "バリィ" : "ラフくん",
     badge: d.classification,
@@ -110,7 +110,7 @@ function commentOf(d: ReviewedDecision, context: KnowledgeContext, notation: str
         }
       : {}),
     gto: d.gtoActions,
-    raw: { ...raw, squeezeRange: squeezeRange ? true : undefined, geo: geo ? { sampleSize: geo.sampleSize, options: geo.options } : undefined },
+    raw: { ...raw, squeezeRange: squeezeRange ? true : undefined, nashRange: nashRange ? true : undefined, geo: geo ? { sampleSize: geo.sampleSize, options: geo.options } : undefined },
   };
 }
 

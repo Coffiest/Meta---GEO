@@ -16,6 +16,9 @@ describe("GTO Wizard の解(70bb)で頻度の格付け", () => {
     expect(judgeGtow({ ...base, effStackBb: 80 })!.stack).toBe(70);
     expect(judgeGtow({ ...base, effStackBb: 15 })!.stack).toBe(12);
     expect(judgeGtow({ ...base, effStackBb: 9 })).toBeNull();
+    // 25bb は BB の守りしか無いので、ほかの場面は隣のスタックで代える
+    expect(judgeGtow({ ...base, scene: "RFI_BTN", effStackBb: 26 })!.stack).toBe(30);
+    expect(judgeGtow({ ...base, scene: "RFI_BTN", effStackBb: 23 })!.stack).toBe(20);
     expect(judgeGtow({ ...base, effStackBb: 100 })!.stack).toBe(100);
     expect(judgeGtow({ ...base, scene: "vsOpen_BB_vs_SB", effStackBb: 30 })!.stack).toBe(30);
   });

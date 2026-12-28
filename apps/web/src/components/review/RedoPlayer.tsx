@@ -14,7 +14,7 @@ import { PokerTable } from "@/components/PokerTable";
 import { ClassificationBadge } from "@/components/review/ClassificationBadge";
 import { DecisionHeadline, GtoBand } from "@/components/review/DecisionHeadline";
 import { reviewBucketLabel } from "@/components/review/GeoPopulation";
-import { GtowRangeTable, SqueezeRangeTable } from "@/components/review/GtowRangeTable";
+import { preflopRange } from "@/components/review/GtowRangeTable";
 import { Loader } from "@/components/ui/Loader";
 import { Sheet } from "@/components/ui/Modal";
 import { actionLabel, decisionInfo } from "@/lib/actionNotation";
@@ -378,11 +378,13 @@ function JudgeSheet({
   const c = d.classification as Classification | null;
   const info = decisionInfo(d.street, d.effStackBb, d.potBb);
   const labelOf = (bucket: string) => reviewBucketLabel(d.street, bucket);
-  const range = d.gtowScene ? (
-    <GtowRangeTable fill mineName={name} scene={d.gtowScene} stack={d.gtowStack ?? 70} hand={hand} />
-  ) : d.squeezeRange ? (
-    <SqueezeRangeTable fill mineName={name} range={d.squeezeRange} hand={hand} />
-  ) : null;
+  const context = useMemo(
+    () => ({ board: t.board, heroHoleCards: cards, actions, buttonFixedPos: t.buttonFixedPos, seatCount: 6, seatIndexes: t.seats.map((s) => s.seatIndex) }),
+    // 判定のシートを出している間、手順は変わらない(毎回作り直すとレンジを読み直す)。
+    [t, ask.sequenceNumber, d],
+  );
+  const own = preflopRange({ decision: d, context, hand, mineName: name, fill: true });
+  const range = own?.table;
 
   return (
     <Sheet size={range ? "large" : "auto"} z="z-[85]" label="判定" {...(play ? { onClose: play.next } : {})} className={range ? "!bg-ink" : ""}>
@@ -413,9 +415,11 @@ function JudgeSheet({
 
       {range ? (
         <>
-          <div className="mx-4 shrink-0 pb-2">
-            <GtoBand decision={d} />
-          </div>
+          {!own?.ownBand && (
+            <div className="mx-4 shrink-0 pb-2">
+              <GtoBand decision={d} />
+            </div>
+          )}
           <div className="mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">{range}</div>
         </>
       ) : (
@@ -425,7 +429,7 @@ function JudgeSheet({
             decision={d}
             notation={label(actions)}
             info={info}
-            context={{ board: t.board, heroHoleCards: cards, actions, buttonFixedPos: t.buttonFixedPos, seatCount: 6 }}
+            context={context}
             gtoLabelOf={labelOf}
           />
         </div>
