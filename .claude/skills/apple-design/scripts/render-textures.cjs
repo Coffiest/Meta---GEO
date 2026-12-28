@@ -67,7 +67,7 @@ const T = {
 }
 
 ;(async () => {
-  const only = process.argv.slice(2)
+  const only = process.argv.slice(3)
   const b = await chromium.launch()
   for (const [name, t] of Object.entries(T)) {
     if (only.length && !only.includes(name)) continue
