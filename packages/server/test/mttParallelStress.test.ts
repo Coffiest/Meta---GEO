@@ -180,7 +180,8 @@ function runSeed(seed: number): void {
     }
 
     // まれに強制敗退(プレイ中の人間の離脱相当)。busy卓の席は動かさない前提のAPI。
-    if (rand() < 0.0008) {
+    // 直前の精算で優勝が決まっていたら離脱させない(優勝者まで消えて、勝者のいない大会になる)。
+    if (rand() < 0.0008 && !mtt.isTournamentOver()) {
       const all = mtt.getTableIds().flatMap((t) => mtt.getTableOccupancy(t).map((o) => o.playerId));
       const target = all[Math.floor(rand() * all.length)];
       if (target) {
