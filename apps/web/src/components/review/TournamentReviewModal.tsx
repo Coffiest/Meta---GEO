@@ -3,8 +3,7 @@
 import { useKeptState } from "@/lib/keptState";
 import { Sheet, SheetBody } from "@/components/ui/Modal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, PresenceContext, useIsPresent, useReducedMotion } from "framer-motion";
-import { SPRING_MOVE, SPRING_SHEET } from "@/lib/motion";
+import { motion, PresenceContext, useIsPresent } from "framer-motion";
 import {
   fetchTournamentReview,
   type ReviewPreview,
@@ -13,93 +12,21 @@ import {
 } from "@/lib/reviewApi";
 import { useSubscriptionStatus } from "@/lib/subscription";
 import { ReviewPaywall } from "@/components/review/ReviewPaywall";
-import {
-  CLASSIFICATION_META,
-  CLASSIFICATION_ORDER,
-  DISPLAY_CLASSIFICATION_ORDER,
-  displayCount,
-  type Classification,
-} from "@/lib/classification";
-import { ClassificationBadge } from "@/components/review/ClassificationBadge";
-import { evLossColor, evLossText } from "@/lib/classification";
-import { ReviewReplayView, HAIRLINE, SHEET_BG } from "@/components/review/ReviewReplayView";
-import { HandsPreview } from "@/components/review/HandsPreview";
+import { CLASSIFICATION_ORDER } from "@/lib/classification";
+import { ReviewReplayView } from "@/components/review/ReviewReplayView";
+import { ReviewReport } from "@/components/review/ReviewReport";
 import { buildTournamentReplay } from "@/lib/replay";
-import { useCountUp } from "@/lib/useCountUp";
-import { AdSlot } from "@/components/AdSlot";
 
 /**
  * トーナメント棋譜解析。Appleネイティブ(iOS HIG)風のデザイン言語で構成する:
- *  - 総括: グラバー付きのシート(systemGroupedBackground)+ラージタイトル+白のインセット
- *    グループカード。GTOスコアはリングゲージ+カウントアップで演出。
+ *  - 総括: `ReviewReport`。解析を待つ間に全ハンドが流れ、同じ画面のまま GTOスコアなどのまとめに変わる。
  *  - 再生: `ReviewReplayView`(chess.com と同じ配置: 評価カードが上、卓が中央、手の一覧が下)。
  * アニメーションはスプリング+スタッガー(ease-out系)で統一し、reduced-motion時は簡略化する。
  * 画面遷移ではなくモーダルで開く(確定仕様)。呼び出し側で AnimatePresence によりマウント制御。
  */
 
-/** スタッガー入場(親)。 */
-const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } } };
-/** 各セクションのライズイン。 */
-const riseIn = {
-  hidden: { opacity: 0, y: 32, scale: 0.96 },
-  show: { opacity: 1, y: 0, scale: 1, transition: SPRING_MOVE },
-};
-/** 比率バーの伸び(行き過ぎない、Apple 標準の移動スプリング)。 */
-const barSpring = (i: number) => ({ ...SPRING_MOVE, duration: 0.8, delay: 0.35 + i * 0.06 });
-
-/** GTOスコアのリングゲージ(カウントアップ+ゴールドのアーク)。 */
-function ScoreRing({ score }: { score: number | null }) {
-  const reduced = useReducedMotion();
-  const animated = useCountUp(0, score ?? 0, 1100, 250);
-  const shown = score === null ? null : reduced ? score : Math.round(animated);
-  const R = 54;
-  const C = 2 * Math.PI * R;
-  const frac = (score ?? 0) / 100;
-  return (
-    <div className="relative h-[156px] w-[156px] shrink-0">
-      {/* リングの背後の発光(静止)。スコアが高いほど強く光る。 */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-6 rounded-full"
-        style={{ background: `radial-gradient(closest-side, rgb(var(--accent) / ${0.12 + frac * 0.3}), transparent 75%)` }}
-      />
-      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
-        <circle cx="60" cy="60" r={R} fill="none" stroke="rgb(var(--n-4))" strokeWidth="11" />
-        {score !== null && (
-          <motion.circle
-            cx="60"
-            cy="60"
-            r={R}
-            fill="none"
-            stroke="url(#gto-ring-grad)"
-            strokeWidth="11"
-            strokeLinecap="round"
-            strokeDasharray={C}
-            initial={{ strokeDashoffset: C }}
-            animate={{ strokeDashoffset: C * (1 - frac) }}
-            transition={reduced ? { duration: 0 } : { ...SPRING_MOVE, duration: 1.3, delay: 0.3 }}
-          />
-        )}
-        <defs>
-          <linearGradient id="gto-ring-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#5FD3DC" />
-            <stop offset="100%" stopColor="#00939E" />
-          </linearGradient>
-        </defs>
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[48px] font-black leading-none tracking-[-0.05em] text-fg tabular-nums">
-          {shown === null ? "—" : shown}
-        </span>
-        <span className="mt-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-fg-3">GTOスコア</span>
-      </div>
-    </div>
-  );
-}
-
 import { ReportErrorButton } from "../ReportErrorButton";
 import { Icon } from "../Icon";
-import { Loader } from "../ui/Loader";
 
 export function TournamentReviewModal({
   tournamentId,
@@ -242,30 +169,6 @@ export function TournamentReviewModal({
     setView("replay");
   }, [replay, initialHandId, openHandId, resumeAt, data]);
 
-  // 総括: 分類カウント / 総ロスEV。
-  const summary = useMemo(() => {
-    const counts: Record<Classification, number> = {
-      artistic: 0,
-      best: 0,
-      great: 0,
-      excellent: 0,
-      good: 0,
-      book: 0,
-      inaccuracy: 0,
-      mistake: 0,
-      blunder: 0,
-    };
-    let totalEvLoss = 0;
-    for (const h of data?.hands ?? []) {
-      for (const d of h.decisions) {
-        if (!d.classification) continue;
-        counts[d.classification] += 1;
-        totalEvLoss += d.evCostBb ?? 0;
-      }
-    }
-    return { counts, totalEvLoss };
-  }, [data]);
-
   const steps = replay?.steps ?? [];
 
   // 残りのハンドが届いて一覧が長くなっても、見ている手はそのまま。描く前に、同じ手の新しい番号へ直す。
@@ -324,11 +227,20 @@ export function TournamentReviewModal({
   }
 
   // ================= 局後検討: 総括ビュー(iOSシート) =================
-  const shownClasses = DISPLAY_CLASSIFICATION_ORDER.map((c) => ({ c, n: displayCount(summary.counts, c) })).filter(
-    (x) => x.n > 0
+  // 「解析中」と「まとめ」は同じ部品のまま描く(付け替えると、流れからまとめへつながらない)。
+  const report = (
+    <ReviewReport
+      key="report"
+      preview={preview}
+      data={loading || partial ? null : data}
+      canStart={steps.length > 0}
+      onStart={() => {
+        // ヒストリーのハンド行から開いたなら、そのハンドの頭から(解析対象外で無ければ)。
+        setStepIndex((initialHandId ? replay?.handStartIndices[initialHandId] : undefined) ?? 0);
+        setView("replay");
+      }}
+    />
   );
-  const maxClassCount = Math.max(1, ...shownClasses.map((x) => x.n));
-
   return (
     <Sheet size="large" onClose={onClose} label="棋譜解析" z="z-[70]">
       <SheetBody className="px-4 pb-[calc(env(safe-area-inset-bottom)+20px)]">
@@ -368,13 +280,8 @@ export function TournamentReviewModal({
           </motion.button>
         </div>
 
-        {(loading || partial) && preview && preview.hands.length > 0 ? (
-          <HandsPreview preview={preview} />
-        ) : loading || partial ? (
-          <div className="flex items-center justify-center gap-2.5 rounded-[20px] bg-surface p-10 text-[14px] font-medium text-fg-2 shadow-e1">
-            <Loader size="sm" />
-            全ハンドを解析中…
-          </div>
+        {loading || partial ? (
+          report
         ) : error ? (
           <div className="rounded-[20px] bg-crimson-500/10 px-4 py-3.5">
             <p className="text-[14px] font-medium text-crimson-300">{error}</p>
@@ -393,101 +300,7 @@ export function TournamentReviewModal({
             }}
           />
         ) : data ? (
-          <motion.div variants={stagger} initial="hidden" animate="show">
-            {/* ヒーローカード: リングゲージ + メトリクス */}
-            <motion.div
-              variants={riseIn}
-              className="mb-3 glass-panel card-stone relative overflow-hidden rounded-[28px] p-5 shadow-e3"
-            >
-              <div className="flex items-center gap-5">
-                <ScoreRing score={data.gtoAccuracy} />
-                <div className="min-w-0 flex-1">
-                  <div className="pb-3" style={{ borderBottom: `0.5px solid ${HAIRLINE}` }}>
-                    <p className="text-[11px] font-semibold text-fg-2">EVロス</p>
-                    <p className="text-[30px] font-black leading-tight tracking-[-0.04em] tabular-nums" style={{ color: evLossColor(summary.totalEvLoss) }}>
-                      {evLossText(summary.totalEvLoss)}
-                      <span className="ml-0.5 text-[13px] font-semibold">BB</span>
-                    </p>
-                  </div>
-                  <div className="pt-3">
-                    <p className="text-[11px] font-semibold text-fg-2">解析済み</p>
-                    <p className="text-[17px] font-bold leading-tight text-fg tabular-nums">
-                      {data.classifiedDecisions}
-                      <span className="text-fg-3">/{data.totalDecisions}</span>
-                      <span className="ml-1.5 text-[12px] font-semibold text-fg-3">全{data.hands.length}ハンド</span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-              {data.solving && (
-                <p className="mt-3 flex items-center gap-1.5 text-[12px] font-medium text-fg-2">
-                  <Loader size="sm" />
-                  ソルバー解析中… 結果は自動で反映されます
-                </p>
-              )}
-            </motion.div>
-
-            {/* 広告枠。GTOスコアを見終えて下の内訳へ進む境目に置く(スコアの数字と内訳の間に挟んで
-                読み筋を断ち切らない位置)。広告ユニット未作成・有料プラン加入者には出ない。 */}
-            <motion.div variants={riseIn} className="mb-3">
-              <AdSlot placement="reviewScore" />
-            </motion.div>
-
-            {/* 分類リスト(iOSインセットグループ+比率バー)。発生した評価のみ表示。 */}
-            <motion.div variants={riseIn} className="mb-3 overflow-hidden rounded-[24px] glass-panel shadow-e1">
-              {shownClasses.length > 0 ? (
-                shownClasses.map(({ c, n }, i) => (
-                  <div
-                    key={c}
-                    className="flex items-center gap-3 px-4 py-3"
-                    style={i > 0 ? { borderTop: `0.5px solid ${HAIRLINE}` } : undefined}
-                  >
-                    <ClassificationBadge classification={c} size={22} />
-                    <span className="w-[74px] shrink-0 text-[13px] font-semibold" style={{ color: CLASSIFICATION_META[c].color }}>
-                      {CLASSIFICATION_META[c].label}
-                    </span>
-                    <div className="h-[8px] flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-                      <motion.div
-                        className="h-full rounded-full"
-                        style={{ background: CLASSIFICATION_META[c].color, originX: 0 }}
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: n / maxClassCount }}
-                        transition={barSpring(i)}
-                      />
-                    </div>
-                    <span className="w-7 shrink-0 text-right text-[15px] font-bold text-fg tabular-nums">{n}</span>
-                  </div>
-                ))
-              ) : (
-                <p className="px-4 py-5 text-center text-[13px] font-medium text-fg-3">解析対象のスポットがありませんでした。</p>
-              )}
-            </motion.div>
-
-            {/* 棋譜解析を開始(iOS Filled Button)。スクロールせずに押せるよう画面下に固定。 */}
-            <motion.div
-              variants={riseIn}
-              className="sticky bottom-0 z-10 -mx-1 px-1 pt-3"
-              style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
-            >
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                onClick={() => {
-                  // ヒストリーのハンド行から開いたなら、そのハンドの頭から(解析対象外で無ければ)。
-                  const start = initialHandId ? replay?.handStartIndices[initialHandId] : undefined;
-                  setStepIndex(start ?? 0);
-                  setView("replay");
-                }}
-                disabled={steps.length === 0}
-                className="glass-btn flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] bg-accent text-[17px] font-semibold text-on-accent shadow-glow disabled:opacity-40"
-              >
-                <Icon name="play" className="h-4 w-4" />
-                棋譜解析を開始
-              </motion.button>
-              {steps.length === 0 && (
-                <p className="py-5 text-center text-[13px] font-medium text-fg-3">再生できるハンドがありません。</p>
-              )}
-            </motion.div>
-          </motion.div>
+          report
         ) : null}
       </SheetBody>
     </Sheet>

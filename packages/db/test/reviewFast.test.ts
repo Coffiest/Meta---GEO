@@ -3,7 +3,7 @@ import { Tournament, STARTING_STACK } from "@meta-geo/engine";
 import { prisma } from "../src/client.js";
 import { recordHand } from "../src/recordHand.js";
 import { readTournamentBadges } from "../src/reviewBadges.js";
-import { analyzeTournamentForHero, getReviewGeo } from "../src/review.js";
+import { analyzeTournamentForHero, getReviewGeo, type ReviewPreviewHand } from "../src/review.js";
 
 /** 棋譜解析を速く開くための省き方(1ハンドだけ・相手は位置だけ)が、全部解析したときと食い違わないこと。 */
 describe("棋譜解析の先出し(実DB)", () => {
@@ -86,6 +86,23 @@ describe("棋譜解析の先出し(実DB)", () => {
     const one = await analyzeTournamentForHero(tournamentId, users[0]!, { opponents: "locked", skipGeo: true, onlyHandId: target.handId });
     expect(one.hands).toEqual([target]);
     expect(await readTournamentBadges(users[0]!, [tournamentId])).toEqual(before);
+  });
+
+  it("待っている間に送る数を全部足すと、総括の数と同じ。札は自分のものとボードだけ", async () => {
+    const counts: Record<string, number> = {};
+    let hands: ReviewPreviewHand[] = [];
+    const review = await analyzeTournamentForHero(tournamentId, users[0]!, {
+      skipGeo: true,
+      onHands: (h) => (hands = h),
+      onHandDone: (_, __, grades) => grades.forEach((g) => (counts[g] = (counts[g] ?? 0) + 1)),
+    });
+    expect(counts).toEqual(Object.fromEntries(Object.entries(review.classificationCounts).filter(([, n]) => n > 0)));
+    expect(review.classifiedDecisions).toBeGreaterThan(0);
+    for (const h of hands) {
+      expect(Object.keys(h).sort()).toEqual(["board", "cards", "handNumber", "stack"]);
+      expect(h.cards).toHaveLength(2);
+      expect(h.stack).toBeGreaterThan(0);
+    }
   });
 
   it("参加していないハンド・別のトーナメントのハンドの集計は返さない", async () => {

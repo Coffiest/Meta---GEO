@@ -196,7 +196,7 @@ export async function handleReviewApiRequest(req: IncomingMessage, res: ServerRe
                 });
                 line({ hands });
               },
-              onHandDone: (index, badge) => line({ done: index, badge }),
+              onHandDone: (index, badge, grades) => line({ done: index, badge, grades }),
             }
           : {}),
         opponents: platinum ? "full" : "locked",

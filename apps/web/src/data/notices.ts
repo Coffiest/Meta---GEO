@@ -300,6 +300,25 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 12,
+    from: "2026-12-29",
+    items: [
+      {
+        icon: "bar-chart",
+        title: ["棋譜解析の待ち時間が変わった", "A new way into hand review", "핸드 분석 대기 화면 개선", "牌谱分析等待画面更新", "牌譜分析等待畫面更新", "Nova abertura da análise", "Nueva entrada al análisis"],
+        body: [
+          "全ハンドが流れるあいだにスタックの線が引かれ、そのまま GTOスコアと正確度のまとめに変わる。",
+          "Your hands run by as your stack graph draws itself, then turn straight into your GTO score and accuracy.",
+          "모든 핸드가 빠르게 지나가며 스택 그래프가 그려지고, 그대로 GTO 점수와 정확도 요약으로 이어져요.",
+          "所有手牌快速掠过，同时绘制筹码曲线，随后直接变为 GTO 分数与准确度总结。",
+          "所有手牌快速掠過，同時繪製籌碼曲線，隨後直接變為 GTO 分數與準確度總結。",
+          "Suas mãos passam rápido enquanto o gráfico do stack é desenhado e viram o resumo com pontuação GTO e precisão.",
+          "Tus manos pasan rápido mientras se dibuja la gráfica del stack y se convierten en el resumen con puntuación GTO y precisión.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */
