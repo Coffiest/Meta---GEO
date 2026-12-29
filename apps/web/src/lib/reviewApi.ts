@@ -408,8 +408,11 @@ export async function fetchReviewBadges(tournamentIds: string[], accessToken: st
 
 /** 解析を待っている間に見せるもの。badges は終わったハンドだけ(バッジの付かないハンドは null)。 */
 export interface ReviewPreview {
-  hands: { handNumber: number; cards: string[]; board: string[] }[];
+  /** stack は、ハンドを始めたときの自分のスタック(BB)。 */
+  hands: { handNumber: number; cards: string[]; board: string[]; stack?: number }[];
   badges: Record<number, Classification | null>;
+  /** ここまでに解析が終わった手の、バッジごとの数。最後は総括の数と同じになる。 */
+  counts: Partial<Record<Classification, number>>;
 }
 
 /** 1行に1つの JSON で届く応答を読む(札 → 終わったハンドのバッジ → 結果)。結果の行まで届かなければ null。 */
@@ -417,7 +420,7 @@ export async function readReviewStream(body: ReadableStream<Uint8Array>, onPrevi
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let rest = "";
-  let preview: ReviewPreview = { hands: [], badges: {} };
+  let preview: ReviewPreview = { hands: [], badges: {}, counts: {} };
   let review: TournamentReview | null = null;
   for (;;) {
     const { done, value } = await reader.read();
@@ -426,9 +429,13 @@ export async function readReviewStream(body: ReadableStream<Uint8Array>, onPrevi
     const lines = rest.includes("\n") ? rest.split("\n") : [rest];
     rest = lines.pop()!;
     for (const line of lines) {
-      const m = JSON.parse(line) as { hands?: ReviewPreview["hands"]; done?: number; badge?: Classification | null; review?: TournamentReview };
-      if (m.hands) preview = { hands: m.hands, badges: {} };
-      else if (m.done !== undefined) preview = { hands: preview.hands, badges: { ...preview.badges, [m.done]: m.badge ?? null } };
+      const m = JSON.parse(line) as { hands?: ReviewPreview["hands"]; done?: number; badge?: Classification | null; grades?: Classification[]; review?: TournamentReview };
+      if (m.hands) preview = { hands: m.hands, badges: {}, counts: {} };
+      else if (m.done !== undefined) {
+        const counts = { ...preview.counts };
+        for (const g of m.grades ?? []) counts[g] = (counts[g] ?? 0) + 1;
+        preview = { hands: preview.hands, badges: { ...preview.badges, [m.done]: m.badge ?? null }, counts };
+      }
       else if (m.review) review = m.review;
     }
     if (lines.length > 0 && !review) onPreview(preview);

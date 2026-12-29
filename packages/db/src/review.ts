@@ -814,6 +814,8 @@ export interface ReviewPreviewHand {
   handNumber: number;
   cards: string[];
   board: string[];
+  /** ハンドを始めたときの自分のスタック(BB)。スタックの推移のグラフに使う。 */
+  stack: number;
 }
 
 /**
@@ -833,8 +835,8 @@ export async function analyzeTournamentForHero(
     skipGeo?: boolean;
     /** 解析を始める前に、全ハンドの札を渡す(待っている間に見せる)。 */
     onHands?: (hands: ReviewPreviewHand[]) => void;
-    /** 1ハンドの解析が終わるたびに、上の一覧での番号と、そのハンドのバッジを渡す。 */
-    onHandDone?: (index: number, badge: Classification | null) => void;
+    /** 1ハンドの解析が終わるたびに、上の一覧での番号・そのハンドのバッジ・総括に数える手のバッジを渡す。 */
+    onHandDone?: (index: number, badge: Classification | null, grades: Classification[]) => void;
     /** 「振り返る価値が無いハンド」でも必ず含めるハンド(履歴でそのハンドを押したとき)。 */
     includeHandId?: string | undefined;
     /** バッジだけが要るとき。GEO の集計を引かない(バッジには影響しない)。 */
@@ -848,11 +850,10 @@ export async function analyzeTournamentForHero(
   });
 
   opts.onHands?.(
-    hands.map((h) => ({
-      handNumber: h.handNumber,
-      cards: h.seats.find((s) => s.userId === heroUserId)?.holeCards ?? [],
-      board: h.board,
-    })),
+    hands.map((h) => {
+      const hero = h.seats.find((s) => s.userId === heroUserId);
+      return { handNumber: h.handNumber, cards: hero?.holeCards ?? [], board: h.board, stack: roundBb((hero?.startingStack ?? 0) / h.levelBigBlind) };
+    }),
   );
 
   const book = await getLeaksBefore(tournamentId, hands.flatMap((h) => h.seats.map((s) => s.userId)));
@@ -884,9 +885,10 @@ export async function analyzeTournamentForHero(
         handEv[h.id] = roundBb((handEv[h.id] ?? 0) + cost);
       }
     }
-    opts.onHandDone?.(index, badge);
     if (!skip) averaged.push(...grades);
-    if (opts.badgesOnly || (skip && h.id !== opts.includeHandId && h.id !== opts.onlyHandId)) continue;
+    const omitted = skip && h.id !== opts.includeHandId && h.id !== opts.onlyHandId;
+    opts.onHandDone?.(index, badge, omitted ? [] : grades.filter((g) => g !== null));
+    if (opts.badgesOnly || omitted) continue;
     anySolving = anySolving || stillSolving;
     // GEO母集団解(n≥5000)を引いて decision.geo に格納する(heroのみ。バッジは変えない)。
     if (!opts.skipGeo) await enrichHeroDecisionsWithGeo(h.id, extractHand.seats.length, analyzed.decisions);

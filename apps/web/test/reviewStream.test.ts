@@ -4,8 +4,8 @@ import { readReviewStream, type ReviewPreview } from "@/lib/reviewApi";
 const bytes = new TextEncoder().encode(
   [
     { hands: [{ handNumber: 1, cards: ["As", "Kd"], board: [] }, { handNumber: 2, cards: ["2c", "2d"], board: [] }] },
-    { done: 0, badge: "best" },
-    { done: 1, badge: null },
+    { done: 0, badge: "best", grades: ["best", "best", "good"] },
+    { done: 1, badge: null, grades: ["best"] },
     { review: { tournamentId: "日本語も切れない" } },
   ]
     .map((v) => `${JSON.stringify(v)}\n`)
@@ -27,6 +27,7 @@ describe("解析を待つ間の応答", () => {
     if (size < 100) {
       expect(seen[0]!.hands).toHaveLength(2);
       expect(seen.at(-1)!.badges).toEqual({ 0: "best", 1: null });
+      expect(seen.at(-1)!.counts).toEqual({ best: 3, good: 1 });
     }
   });
 
