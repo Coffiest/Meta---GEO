@@ -51,6 +51,7 @@ import {
 } from "./push.js";
 import { putTransfer, takeTransfer } from "./authTransfer.js";
 import { announceUnfriend } from "./friendsApi.js";
+import { MAX_SELECTED, sendHandExport } from "./handExport.js";
 import { clampLimit, readJsonBodyLimited } from "./httpBody.js";
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -380,6 +381,30 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
       // 絞り込み・並べ替えをしているときだけ、新しい1000件から選ぶ。
       const limit = favoritesOnly || url.searchParams.get("all") === "1" ? 1000 : 100;
       sendJson(res, 200, user ? await getUserHandHistory(user.id, limit, favoritesOnly, tournamentId) : []);
+      return true;
+    }
+
+    // ハンド履歴の書き出し(PokerStars 形式)。 { handIds: [...] } は選んだものだけ、{ all: true } は全部。
+    if (url.pathname === "/api/lobby/history/export" && req.method === "POST") {
+      const verified = await verifyAccessToken(extractBearerToken(req));
+      if (!verified) {
+        sendJson(res, 401, { error: "unauthorized" });
+        return true;
+      }
+      const user = await prisma.user.findUnique({ where: { authId: verified.authId }, select: { id: true } });
+      if (!user) {
+        sendJson(res, 404, { error: "user not found" });
+        return true;
+      }
+      const body = await readJsonBody(req);
+      const picked = body["handIds"];
+      // 読めない・空の本文を「全部」と取り違えない。
+      const all = body["all"] === true;
+      if (!all && !(Array.isArray(picked) && picked.length > 0 && picked.length <= MAX_SELECTED && picked.every((x) => typeof x === "string"))) {
+        sendJson(res, 400, { error: "handIds or all is required" });
+        return true;
+      }
+      await sendHandExport(res, user.id, all ? undefined : (picked as string[]), { "access-control-allow-origin": process.env["WEB_ORIGIN"] ?? "*" });
       return true;
     }
 
