@@ -32,7 +32,7 @@ export function decideStrongBotAction(params: {
   legacy: BotDecisionInput;
   random?: () => number;
   persona?: BotPersona | null;
-  /** 誰も見ていない卓(人間がいない卓)の早送り用。採点を省いて土台の手をそのまま打つ(サーバーの計算を減らす)。 */
+  /** 誰も見ていない卓(人間がいない卓)の早送り用。採点を省き、期待値の見積もりだけで選ぶ(サーバーの計算を減らす)。 */
   quick?: boolean;
 }): BotDecision {
   const rand = params.random ?? Math.random;
@@ -52,8 +52,8 @@ export function decideStrongBotAction(params: {
     const samples = ctx.street === "preflop" ? null : sampleRange(ctx, rand);
     const base = solved?.action ?? (ctx.street === "preflop" ? decidePreflop(ctx, rand, persona.dial) : decidePostflop(ctx, rand, samples ?? [])) ?? legacy();
     decision = { action: sanitize(base, ctx), doubt: solved?.doubt ?? 0.5 };
-    if (params.quick) return decision;
-    const grade = graderOf(soFar, ctx, leaksOf(ctx.opponents.map((o) => o.playerId)));
+    // 誰も見ていない卓では採点だけを省き、期待値の見積もりで選ぶ(土台の手をそのまま打つより強い)。
+    const grade = params.quick ? () => null : graderOf(soFar, ctx, leaksOf(ctx.opponents.map((o) => o.playerId)));
     const best = pickBestGraded(ctx, decision.action, grade, persona.dial, samples?.length ? (a) => valueOf(ctx!, a, samples) : undefined);
     decision = { action: sanitize(best.action, ctx), doubt: solved?.doubt ?? best.doubt };
   } catch (err) {

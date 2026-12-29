@@ -206,7 +206,7 @@ export function decidePreflop(ctx: BotContext, rand: () => number, dial: number)
     return foldOrCheck(ctx);
   }
 
-  return null;
+  return decideVsReraise(ctx, h, shape);
 }
 
 /** オールインに直面。25bb 以下は Nash のコールレンジ、深いオールインは勝率とポットオッズ。 */
@@ -236,10 +236,10 @@ function decideVsAllIn(
   const jamStack = Math.min(25, Math.max(8, riskBb));
   const base = jamRange(jammerPos, jamStack) ?? percentileRange(0, 0.2);
   const wide = jamRange("BTN", jamStack) ?? percentileRange(0, 0.35);
-  let villain = firstAggression ? unionRange(base, wide.map((v) => v * 0.6)) : percentileRange(0, 0.12);
-  if (!firstAggression && riskBb > 25) villain = unionRange(villain, percentileRange(0, 0.07));
+  // 3ベット・4ベットのオールインは、深いほど・回数が多いほど強い手だけになる。
+  const villain = firstAggression ? unionRange(base, wide.map((v) => v * 0.6)) : percentileRange(0, shape.raises.length >= 3 ? (riskBb > 25 ? 0.035 : 0.06) : riskBb > 25 ? 0.08 : 0.12);
   const eq = eqVsRange(h, villain);
-  const margin = multiway ? 0.06 : 0;
+  const margin = multiway || (!firstAggression && ctx.opponents.length > 1) ? 0.06 : 0;
   return eq >= potOdds + margin ? { kind: "call" } : { kind: "fold" };
 }
 
@@ -264,4 +264,31 @@ function decideSqueeze(
     return raiseTo(ctx, (open.toAmount ?? ctx.currentBetToMatch) * (3.5 + callers));
   }
   return { kind: "fold" };
+}
+
+/** レイズの回数ごとの、最後にレイズした人のレンジの広さ(強い方からの割合)。 */
+const RERAISE_RANGE = [0.3, 0.3, 0.1, 0.04, 0.025];
+
+/**
+ * 解にも表にも無い、レイズに直面した場面(3ベットを後ろで受けた・コールした後に 3ベットされた・リンプした後にレイズされた・4ベット以降)。
+ * 最後にレイズした人のレンジに対する勝率を、人数と位置の分だけ割り引き、必要な勝率と比べる。
+ * 以前はここだけ古い判断に任せていて、T5o や K5s で大きな 3ベットにコールしていた(オーナー指摘「下手な席がいる」)。
+ */
+function decideVsReraise(ctx: BotContext, h: number, shape: PreflopShape): PlayerAction | null {
+  const last = shape.raises.at(-1);
+  if (!last || ctx.toCall <= 0) return ctx.toCall <= 0 ? { kind: "check" } : null;
+  const n = shape.raises.length;
+  const eq = eqVsRange(h, percentileRange(0, RERAISE_RANGE[Math.min(n, RERAISE_RANGE.length - 1)]!));
+  const call = Math.min(ctx.toCall, ctx.hero.stack);
+  const potOdds = call / (ctx.pot + call);
+  // 残りの大半を入れる場面では、コールしてフロップで降りる手は無い。オールインかフォールド。
+  const committed = call >= ctx.hero.stack * 0.3;
+  if (eq >= (n === 1 ? 0.6 : 0.55)) {
+    if (committed || n >= 3 || ctx.effStackBb <= 40) return allIn(ctx);
+    return raiseTo(ctx, ctx.currentBetToMatch * 2.4);
+  }
+  if (committed) return eq >= potOdds + 0.05 ? allIn(ctx) : { kind: "fold" };
+  const others = ctx.opponents.length - 1;
+  const ip = ctx.heroPos !== "SB" && ctx.heroPos !== "BB";
+  return eq * (ip ? 0.9 : 0.8) - others * 0.05 >= potOdds ? { kind: "call" } : { kind: "fold" };
 }

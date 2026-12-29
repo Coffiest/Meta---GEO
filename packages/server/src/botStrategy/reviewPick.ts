@@ -56,7 +56,7 @@ export function graderOf(base: ExtractHand, ctx: BotContext, leaks: ReadonlyMap<
 }
 
 /** 打てる手の一覧(額は画面のボタンにあるものだけ)。プリフロップの額は土台の判断に任せるので、レイズは1つ。 */
-function candidates(ctx: BotContext, base: PlayerAction): PlayerAction[] {
+function candidates(ctx: BotContext, base: PlayerAction, grade: Grader): PlayerAction[] {
   const out: PlayerAction[] = ctx.toCall > 0 ? [{ kind: "fold" }, { kind: "call" }] : [{ kind: "check" }];
   if (!ctx.canRaise || ctx.toCall >= ctx.hero.stack || !ctx.opponents.some((o) => o.status === "active")) return out;
   // フロップで、プリフロップのレイザーより先には打たない(ドンクしない)。採点が付かないだけのチェックを、打つ手に取り替えない。
@@ -65,13 +65,16 @@ function candidates(ctx: BotContext, base: PlayerAction): PlayerAction[] {
     ctx.street === "flop" && ctx.toCall === 0 && raiser !== undefined && raiser !== ctx.seatIndex &&
     ctx.opponents.some((o) => o.seatIndex === raiser && o.status === "active") &&
     !ctx.actions.some((a) => a.street === "flop" && a.seatIndex === raiser);
-  if (donk) return out;
+  // 例外は、チェックそのものが緩手以下と採点される場面(低くつながったボードなど)だけ。
+  if (donk && scoreOf(grade({ kind: "check" })) <= CLASSIFICATION_ORDER.book) return out;
   const kind = ctx.currentBetToMatch > 0 ? "raise" : "bet";
   let sizes = buttonSizes(ctx);
   if (ctx.street === "preflop") {
-    const want = base.toAmount ?? (ctx.toCall <= ctx.bb ? ctx.bb * 2.3 : ctx.currentBetToMatch * 3);
+    const want = base.toAmount ?? (ctx.currentBetToMatch <= ctx.bb ? ctx.bb * 2.3 : ctx.currentBetToMatch * 3);
     sizes = sizes.sort((a, b) => Math.abs(a - want) - Math.abs(b - want)).slice(0, 1);
   }
+  // ポットの2割に届かないベットは打たない(上手い人はまず使わない額で、下手に見える)。
+  if (ctx.street !== "preflop" && kind === "bet") sizes = sizes.filter((to) => to - ctx.hero.streetContribution >= ctx.pot * MIN_BET);
   out.push(...sizes.map((toAmount) => ({ kind, toAmount }) as PlayerAction));
   // ポットの2.5倍を超えるオールインは、採点が「サイズは何でもよい」とする手でも選ばない(降りられるだけの手になる)。
   if (ctx.street === "preflop" ? ctx.effStackBb <= 25 : ctx.hero.stack <= ctx.pot * 2.5) out.push({ kind: "allIn" });
@@ -81,6 +84,11 @@ function candidates(ctx: BotContext, base: PlayerAction): PlayerAction[] {
 const same = (a: PlayerAction, b: PlayerAction) => a.kind === b.kind && (a.toAmount ?? 0) === (b.toAmount ?? 0);
 /** 期待値の差がこれ以内(ポットの割合)なら「どれでもよい」とみなし、乱数の値で決める。 */
 const CLOSE = 0.03;
+/** ベットの下限(ポットの割合)。 */
+const MIN_BET = 0.195;
+const AGGRESSIVE: ReadonlySet<string> = new Set(["bet", "raise", "allIn"]);
+/** バッジの差より期待値を取る、見積もりの差(ポットの割合)。 */
+const MUCH_BETTER = 0.15;
 
 /**
  * 打てる手を全部採点し、いちばん良いバッジの手の中から選ぶ。
@@ -97,9 +105,12 @@ export function pickBestGraded(
 ): { action: PlayerAction; doubt: number } {
   const baseScore = scoreOf(grade(base));
   if (!value && baseScore === 0) return { action: base, doubt: 0.4 };
-  const graded = [base, ...candidates(ctx, base).filter((c) => !same(c, base))].map((a, i) => ({ a, s: i === 0 ? baseScore : scoreOf(grade(a)) }));
+  const graded = [base, ...candidates(ctx, base, grade).filter((c) => !same(c, base))].map((a, i) => ({ a, s: i === 0 ? baseScore : scoreOf(grade(a)) }));
   const best = Math.min(...graded.map((g) => g.s));
-  const top = graded.filter((g) => g.s === best).map((g) => ({ a: g.a, v: value?.(g.a) ?? 0 }));
+  const valued = graded.map((g) => ({ ...g, v: value?.(g.a) ?? 0 }));
+  const topValue = Math.max(...valued.filter((g) => g.s === best).map((g) => g.v));
+  // 最善のバッジの手が、悪くない別の手より見積もりで大きく損なら(勝率の無い手での多人数へのブラフなど)、打たない方も候補に入れる。
+  const top = valued.filter((g) => g.s === best || (!AGGRESSIVE.has(g.a.kind) && g.s <= CLASSIFICATION_ORDER.book && g.v >= topValue + MUCH_BETTER));
   if (!value && baseScore === best) return { action: base, doubt: Math.min(1, top.length / 4) };
   const max = Math.max(...top.map((t) => t.v));
   const close = top.filter((t) => t.v >= max - CLOSE);

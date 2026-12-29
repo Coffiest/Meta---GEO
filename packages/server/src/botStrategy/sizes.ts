@@ -13,7 +13,7 @@ const STREETS_LEFT: Record<string, number> = { flop: 3, turn: 2, river: 1 };
 export function buttonSizes(ctx: BotContext): number[] {
   const mine = ctx.hero.streetContribution;
   let raw: number[];
-  if (ctx.street === "preflop" && ctx.toCall <= ctx.bb) raw = OPEN_BB.map((x) => ctx.bb * x);
+  if (ctx.street === "preflop" && ctx.currentBetToMatch <= ctx.bb) raw = OPEN_BB.map((x) => ctx.bb * x);
   else if (ctx.toCall > 0) raw = RAISE_X.map((x) => ctx.currentBetToMatch * x);
   else {
     raw = POT_PCT.map((x) => Math.round(ctx.pot * x) + mine);
