@@ -158,7 +158,8 @@ function computePresets(params: {
   ];
 
   // プリフロップでまだ誰もレイズしていない(オープンレイズ想定の)スポットは、bbの倍数プリセット。
-  if (street === "preflop" && toCall <= bigBlind) {
+  // 「コール額が 1bb 以下」で見ると、2bb のオープンを受けた BB まで入ってしまうので、ベット額そのもので見る。
+  if (street === "preflop" && toCall + streetContribution <= bigBlind) {
     const amounts = [...new Set([2, 2.3, 2.5, 3, 4, 5].map((mult) => clamp(Math.round(bigBlind * mult))))];
     return withAllIn(amounts.map((amt) => ({ label: formatAmount(amt, bigBlind, displayMode), toAmount: amt })));
   }

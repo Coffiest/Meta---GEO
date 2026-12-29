@@ -181,6 +181,52 @@ describe("自動の席: プリフロップ(GTO の表)", () => {
   });
 });
 
+describe("自動の席: 解にも表にも無いプリフロップ(3ベットを後ろで受けた場面など)", () => {
+  /** UTG が 2bb、CO が 7bb に 3ベット。手番は BTN。 */
+  const facing3bet = (rand: () => number, hole: string[]) => {
+    const hand = newHand(60, deckWith(rand, { 0: hole }));
+    hand.applyAction(3, { kind: "raise", toAmount: 200 });
+    foldTo(hand, [4]);
+    hand.applyAction(5, { kind: "raise", toAmount: 700 });
+    return hand;
+  };
+
+  it("弱い手・中くらいの手は降り、強い手は降りない", () => {
+    const rand = mulberry32(21);
+    for (const hole of [["Tc", "5d"], ["Kh", "5h"], ["Qc", "7c"], ["Kd", "4s"], ["9h", "8c"]]) {
+      for (let i = 0; i < 5; i++) expect(decide(facing3bet(rand, hole), 0, rand).kind, hole.join("")).toBe("fold");
+    }
+    for (const hole of [["Ac", "Ad"], ["Kh", "Kd"], ["Qh", "Qd"], ["As", "Ks"]]) {
+      expect(decide(facing3bet(rand, hole), 0, rand).kind, hole.join("")).not.toBe("fold");
+    }
+  });
+
+  it("4ベットの深いオールインに、小さいペアでコールしない", () => {
+    const rand = mulberry32(22);
+    const again = newHand(60, deckWith(rand, { 1: ["6c", "6d"] }));
+    foldTo(again, [3, 4]);
+    again.applyAction(5, { kind: "raise", toAmount: 230 });
+    again.applyAction(0, { kind: "raise", toAmount: 700 });
+    again.applyAction(1, { kind: "call" });
+    foldTo(again, [2]);
+    again.applyAction(5, { kind: "allIn" });
+    foldTo(again, [0]);
+    expect(decide(again, 1, rand).kind).toBe("fold");
+  });
+
+  it("2bb のオープンへの BB の 3ベットは、3倍以上にする", () => {
+    const rand = mulberry32(23);
+    for (let i = 0; i < 20; i++) {
+      const hand = newHand(60, deckWith(rand, { 2: ["Ah", "Kh"] }));
+      foldTo(hand, [3, 4, 5]);
+      hand.applyAction(0, { kind: "raise", toAmount: 200 });
+      foldTo(hand, [1]);
+      const a = decide(hand, 2, rand);
+      if (a.kind === "raise") expect(a.toAmount).toBeGreaterThanOrEqual(600);
+    }
+  });
+});
+
 describe("自動の席: ポストフロップ", () => {
   /** BTN オープン → BB コール → フロップ。 */
   function srpToFlop(rand: () => number, fixed: Record<number, string[]> = {}, flop?: string[]): HandEngine {
