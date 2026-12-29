@@ -7,8 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from "next/link";
 import { BLIND_STRUCTURE } from "@meta-geo/engine/src/blindStructure.js";
 import { NoticeSheet } from "@/components/NoticeSheet";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { FADE, SPRING_SNAPPY } from "@/lib/motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { SPRING_SNAPPY } from "@/lib/motion";
 import { usePokerSocket, type GameKey, type LevelInfo, type TournamentInfo, type SeatPlayerInfo, type SocketDiag, type TournamentOverInfo } from "@/lib/socket";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import type { FavoriteResult } from "@/lib/drills";
@@ -29,6 +29,7 @@ import { TournamentResultScreen, fetchResultSnapshot, type ResultStatsSnapshot }
 import { GameHandHistorySheet } from "@/components/GameHandHistorySheet";
 import { GameChatSheet } from "@/components/GameChatSheet";
 import { CountBadge } from "@/components/friends/FriendsButton";
+import { RetireDialog, SettingsPopover, TournamentClock } from "@/components/TableHeader";
 import { PlayerDetailModal } from "@/components/PlayerDetailModal";
 import { CoachTour, TOUR_DONE_EVENT, hasTourBeenSeen } from "@/components/CoachTour";
 import { ReportErrorButton } from "@/components/ReportErrorButton";
@@ -39,7 +40,7 @@ import { fetchBlockedUserIds } from "@/lib/playerModeration";
 import type { AmountDisplayMode } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { tierLabel } from "@/lib/sngTiers";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { Loader } from "@/components/ui/Loader";
 import { TermPrompt } from "@/components/Header";
 import { liveHands, useRunoutEquity } from "@/lib/runoutEquity";
@@ -156,14 +157,6 @@ function StallDiagDetails({ diag, connected }: { diag: SocketDiag; connected: bo
 }
 
 /** 残り時間をmm:ssに整形する(endsAtが無ければ "--:--")。 */
-function formatCountdown(endsAt: number | null, now: number): string {
-  if (!endsAt) return "--:--";
-  const remaining = Math.max(0, endsAt - now);
-  const m = Math.floor(remaining / 60000);
-  const s = Math.floor((remaining % 60000) / 1000);
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
 /**
  * 毎秒更新のカウントダウン表示。
  *
@@ -171,123 +164,6 @@ function formatCountdown(endsAt: number | null, now: number): string {
  * ツリー全体が1秒ごとに再描画され、スマートフォンが発熱する原因になる。
  * 秒針を持つのはこの葉コンポーネントだけに閉じ込め、再描画をテキスト1つに限定する。
  */
-function CountdownText({ endsAt, className }: { endsAt: number | null; className?: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!endsAt) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [endsAt]);
-  return <span className={className}>{formatCountdown(endsAt, now)}</span>;
-}
-
-function SettingsPopover({
-  onShowStructure,
-  onShowHistory,
-  onShowChatLog,
-  unread = 0,
-  onClose,
-}: {
-  onShowStructure: () => void;
-  onShowHistory: () => void;
-  /** 卓のチャットとフレンドの DM。プレイを見ている間は渡さない。 */
-  onShowChatLog?: () => void;
-  /** まだ読んでいない DM の数。 */
-  unread?: number;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const reduce = useReducedMotion();
-  const rows: { icon: IconName; label: string; badge?: number; run: () => void }[] = [
-    { icon: "history", label: t("settings.handHistory"), run: onShowHistory },
-    { icon: "layers", label: t("settings.blindStructure"), run: onShowStructure },
-    ...(onShowChatLog ? [{ icon: "chat" as const, label: t("seat.chat"), badge: unread, run: onShowChatLog }] : []),
-  ];
-  return (
-    <>
-      <div className="fixed inset-0 z-40" onClick={onClose} />
-      {/* 押したボタン(右上)から広がる iOS のメニュー。 */}
-      <motion.div
-        role="menu"
-        initial={{ opacity: 0, scale: reduce ? 1 : 0.4 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: reduce ? 1 : 0.4 }}
-        transition={reduce ? FADE : SPRING_SNAPPY}
-        className="glass-sheet absolute right-3 top-[calc(env(safe-area-inset-top)+44px)] z-50 w-60 origin-top-right rounded-[26px] p-2"
-      >
-        {rows.map((r) => (
-          <button
-            key={r.label}
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              onClose();
-              r.run();
-            }}
-            className="flex h-12 w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-fg active:bg-white/[0.12]"
-          >
-            <Icon name={r.icon} className="h-5 w-5 shrink-0 text-fg-2" />
-            {r.label}
-            {Boolean(r.badge) && <CountBadge n={r.badge!} className="ml-auto" />}
-          </button>
-        ))}
-      </motion.div>
-    </>
-  );
-}
-
-/**
- * チップを破棄してゲームから離脱するボタン。設定メニューの中の1項目だと破壊的操作が
- * 他の閲覧系メニューと同列になり誤タップしやすいため、設定ボタンの隣に独立した丸アイコン
- * ボタンとして切り出した(設定ボタンと同じ寸法・意匠)。タップで即、画面中央にスクリム付きの
- * 確認モーダルを表示する(このアプリの他の確認モーダル=PasscodeModalと同じ構成: 全画面スクリム
- * +中央カード)。
- *
- * 以前はホバーで横に伸びてラベルが現れる演出(出典: uiverse.io by AKAspidey01)だったが、
- * タッチ操作では機能しない ―― タップ後もフォーカスが残って伸びたまま固定され、ラベルの
- * 「チップを破棄して離脱」が幅いっぱいで見切れる不具合になっていた。ホバー前提の演出を
- * タッチ主体の画面へ持ち込んだのが原因のため、展開演出そのものをやめて常時アイコンのみ+
- * 通常の確認モーダルへ変更した。
- */
-function LeaveTableButton({ onLeave }: { onLeave: () => void }) {
-  const { t } = useI18n();
-  const [confirming, setConfirming] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        aria-label={t("settings.leave")}
-        className="glass-btn pressable shrink-0 h-9 w-9 rounded-full glass-panel flex items-center justify-center text-crimson-300"
-      >
-        <Icon name="chevron-left" className="h-4 w-4" />
-      </button>
-      <AnimatePresence>
-        {confirming && (
-          <AlertDialog
-            key="leave"
-            onClose={() => setConfirming(false)}
-            label={t("settings.leave")}
-            message={t("settings.leaveConfirm")}
-            actions={[
-              { label: t("settings.leaveCancel"), onClick: () => setConfirming(false) },
-              {
-                label: t("settings.leaveDo"),
-                tone: "danger",
-                onClick: () => {
-                  // 先に確認を閉じる。閉じずに離脱すると、確認が結果画面の前に残り続ける(オーナー指摘)。
-                  setConfirming(false);
-                  onLeave();
-                },
-              },
-            ]}
-          />
-        )}
-      </AnimatePresence>
-    </>
-  );
-}
-
 /**
  * 自席の席ピルの左外に積む、小さな補助トグル(タイムバンク・離席)。
  *
@@ -457,6 +333,7 @@ function GameScreen({
     return { players, yourSeatIndex: mine >= 0 ? mine : null, startingStack: speed.bb * 200 };
   }, [privateLobby, privateRoom]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [retireOpen, setRetireOpen] = useState(false);
   const [structureOpen, setStructureOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [chatLogOpen, setChatLogOpen] = useState(false);
@@ -716,61 +593,34 @@ function GameScreen({
     [showCards],
   );
 
+  const retire = () => {
+    // フレンド対戦の待合では、チップを放棄するのではなくルームから出るだけ。
+    // フレンド対戦はルームから出る(対局中ならチップを放棄して抜けるのと同じ。サーバーが処理する)。
+    if (isPrivate) {
+      void privateActions.leave().then(onExit);
+      return;
+    }
+    // その場で敗退とみなす: 着順=現在の残り人数(自分を含む)、賞金なし。
+    setLeftResult({
+      winnerPlayerId: null,
+      yourFinishPosition: tournamentInfo?.remaining ?? null,
+      yourPayout: 0,
+    });
+    leaveGame();
+  };
+
   return (
     <div className="table-bg relative isolate flex h-[100dvh] flex-col overflow-hidden">
       {/* 卓の画面の背景(等高線。globals.css の .table-bg)。 */}
-      {/* トーナメントクロック。以前は縦4段(Lv / 26pxのカウントダウン / 残り人数 / BLIND・ANTE・AVE)で
-          122px を占めていた。実機の実測ではヘッダーとアクションバーだけで画面の63%を使っており、
-          そのぶん卓が小さく描かれていた。同じ情報量を1行に畳んで 46px に収める。
-          カウントダウンは引き続きこの行で一番大きく、色もアクセントのままなので、
-          「次のレベルまで」が主役であることは変わらない。 */}
       <header className="relative flex items-center justify-between gap-2 px-3 pt-[calc(env(safe-area-inset-top)+4px)] pb-1.5 shrink-0">
-        <button
-          onClick={() => setStructureOpen(true)}
-          className="table-glass pressable flex h-9 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-full px-2.5 text-left text-fg"
-        >
-          <span className="shrink-0 text-[8px] font-black uppercase tracking-[0.18em] text-n-9 tabular-nums">
-            LV{level?.level ?? "-"}
-          </span>
-          <CountdownText
-            endsAt={levelEndsAt}
-            className="shrink-0 text-[15px] font-black tabular-nums leading-none tracking-[-0.01em] text-fg"
-          />
-          {tournamentInfo && tournamentInfo.total > 0 && (
-            <span className="flex shrink-0 items-center gap-0.5 border-l border-line pl-2 leading-none">
-              <Icon name="user" className="h-3 w-3 text-n-9" />
-              <span className="text-[11px] font-black tabular-nums text-fg">
-                {tournamentInfo.remaining}
-                <span className="text-fg-2">/</span>
-                {tournamentInfo.total}
-              </span>
-            </span>
-          )}
-          <span className="shrink-0 border-l border-line pl-2 text-[10px] font-black tabular-nums leading-none text-fg">
-            {level ? `${level.smallBlind.toLocaleString()}/${level.bigBlind.toLocaleString()}` : "—"}
-            {level && level.bbAnte > 0 && <span className="text-n-9">{` A${level.bbAnte.toLocaleString()}`}</span>}
-          </span>
-          {tournamentInfo && bigBlind > 0 && tournamentInfo.averageStack > 0 && (
-            <span className="shrink-0 border-l border-line pl-2 text-[10px] font-black tabular-nums leading-none text-fg">
-              {Math.round(tournamentInfo.averageStack / bigBlind).toLocaleString()}
-              <span className="text-[8px] text-n-9">BB</span>
-            </span>
-          )}
-          {regClosesAt && (
-            <span className="flex shrink-0 items-center gap-1 border-l border-line pl-2 leading-none">
-              <span className="text-[8px] font-black uppercase tracking-[0.14em] text-n-9">Reg</span>
-              <CountdownText endsAt={regClosesAt} className="text-[10px] font-black tabular-nums text-crimson-300" />
-            </span>
-          )}
-          {gameKey === "mtt" && (
-            <span className="shrink-0 rounded bg-n-4 px-1 py-[1px] text-[7px] font-black tracking-widest text-white">MTT</span>
-          )}
-          {tournamentInfo?.isFinalTable && (
-            <span className="shrink-0 rounded bg-fg px-1 py-[1px] text-[7px] font-black tracking-widest text-ink">
-              FINAL
-            </span>
-          )}
-        </button>
+        <TournamentClock
+          level={level}
+          levelEndsAt={levelEndsAt}
+          regClosesAt={regClosesAt}
+          info={tournamentInfo}
+          bigBlind={bigBlind}
+          onPress={() => setStructureOpen(true)}
+        />
 
         <div className="flex shrink-0 items-center gap-1.5">
           {/* 自分のプレイを見ているフレンドがいる間だけ出す。押すと名前が分かる。 */}
@@ -785,29 +635,12 @@ function GameScreen({
               {watchers.length}
             </button>
           )}
-          {!watchTarget && <LeaveTableButton
-            onLeave={() => {
-              // フレンド対戦の待合では、チップを放棄するのではなくルームから出るだけ。
-              // フレンド対戦はルームから出る(対局中ならチップを放棄して抜けるのと同じ。サーバーが処理する)。
-              if (isPrivate) {
-                void privateActions.leave().then(onExit);
-                return;
-              }
-              // その場で敗退とみなす: 着順=現在の残り人数(自分を含む)、賞金なし。
-              setLeftResult({
-                winnerPlayerId: null,
-                yourFinishPosition: tournamentInfo?.remaining ?? null,
-                yourPayout: 0,
-              });
-              leaveGame();
-            }}
-          />}
           <button
             onClick={() => setSettingsOpen((v) => !v)}
             className="glass-btn relative shrink-0 h-9 w-9 rounded-full glass-panel flex items-center justify-center text-n-10 pressable transition-transform"
             aria-label={t("settings.title")}
           >
-            <Icon name="settings" className="h-4 w-4" />
+            <Icon name="dots" className="h-6 w-6" />
             {unreadDm > 0 && <CountBadge n={unreadDm} className="pointer-events-none absolute -right-1 -top-1" />}
           </button>
         </div>
@@ -818,9 +651,13 @@ function GameScreen({
             onShowHistory={() => setHistoryOpen(true)}
             onShowChatLog={watchTarget ? undefined : () => setChatLogOpen(true)}
             unread={unreadDm}
+            onRetire={watchTarget ? undefined : () => setRetireOpen(true)}
             onClose={() => setSettingsOpen(false)}
           />
         )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {retireOpen && <RetireDialog key="retire" onClose={() => setRetireOpen(false)} onLeave={retire} />}
         </AnimatePresence>
       </header>
       {/* ブラインドが上がったら、新しい額の最初のハンドでヘッダーの下にカプセルを出す(オーナー指示)。 */}

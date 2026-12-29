@@ -39,6 +39,8 @@ import {
   Coins,
   Copy,
   Database,
+  DotsThree,
+  SignOut,
   DotsThreeVertical,
   Envelope,
   Eye,
@@ -93,6 +95,8 @@ const REGISTRY = {
   star: Star,
   menu: List,
   more: DotsThreeVertical,
+  dots: DotsThree,
+  retire: SignOut,
   history: ClockCounterClockwise,
 
   // --- 方向 ---
