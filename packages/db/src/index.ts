@@ -7,6 +7,7 @@ export * from "./eliteTier.js";
 export * from "./bankroll.js";
 export * from "./playerTendencies.js";
 export * from "./playerProfileCache.js";
+export * from "./publicProfile.js";
 export * from "./geoAccess.js";
 export * from "./geoTree.js";
 export * from "./rrRating.js";

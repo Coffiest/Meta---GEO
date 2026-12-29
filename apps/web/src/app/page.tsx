@@ -397,7 +397,7 @@ function GameScreen({
   );
 
   // 席の下に出す参加率・レイズ率(オーナー指示 v1.24.0)。相手が誰でも同じ窓口から同じ形で取る
-  // (自動の席はサーバーが擬似スタッツを返す)。一度取った人は取り直さない。
+  // (誰でも実際のハンドから数えた数字)。一度取った人は取り直さない。
   const [hudByUser, setHudByUser] = useState<Record<string, SeatHud>>({});
   const hudFetched = useRef(new Set<string>());
   useEffect(() => {

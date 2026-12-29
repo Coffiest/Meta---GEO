@@ -12,7 +12,6 @@ import {
   PLAYER_NOTE_COLOR_HEX,
   PLAYER_NOTE_COLOR_LABEL,
   fetchPlayerProfile,
-  syntheticPlayerProfile,
   type PublicPlayerProfile,
 } from "@/lib/playerNotes";
 import {
@@ -68,14 +67,16 @@ export function PlayerDetailModal({
       if (alive) setProfile(p);
     };
     // 相手が誰であっても同じ経路で取得する(取得方法の違いから相手の種別が分かってはいけない)。
-    // サーバーが返せなかった場合だけ、userIdシードの決定論的な擬似スタッツで埋める。
-    const fallback = () => lastSeen.get(target.userId) ?? syntheticPlayerProfile(target.userId, target.displayName, target.avatarKey);
+    // 読めなかったときは、前に読めた数字か「--」。仮の数字では埋めない。
+    const previous = lastSeen.get(target.userId);
+    if (previous) show(previous);
     fetchPlayerProfile(accessToken, target.userId).then(
       (p) => {
-        if (p) lastSeen.set(target.userId, p);
-        show(p ?? fallback());
+        if (!p) return;
+        lastSeen.set(target.userId, p);
+        show(p);
       },
-      () => show(fallback()),
+      () => {},
     );
     // ブロックの状態は数字を待たせない。
     fetchBlockedUserIds(accessToken).then(
@@ -85,7 +86,7 @@ export function PlayerDetailModal({
     return () => {
       alive = false;
     };
-  }, [signedIn, target.userId, target.displayName, target.avatarKey, hasProfile]);
+  }, [signedIn, target.userId, hasProfile]);
 
   async function handleToggleBlock() {
     if (!accessToken || blockBusy) return;
