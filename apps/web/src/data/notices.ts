@@ -281,6 +281,25 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 11,
+    from: "2026-12-29",
+    items: [
+      {
+        icon: "share",
+        title: ["ハンド履歴を書き出せる", "Export your hand history", "핸드 기록 내보내기", "可导出手牌记录", "可匯出手牌紀錄", "Exporte seu histórico de mãos", "Exporta tu historial de manos"],
+        body: [
+          "履歴のハンドから、全部か選んだものだけを、PokerStars 形式のテキストで保存できる。",
+          "From your hand history, save every hand or just the ones you pick as PokerStars-format text.",
+          "핸드 기록에서 전체 또는 선택한 핸드를 PokerStars 형식 텍스트로 저장할 수 있어요.",
+          "可从手牌记录中将全部或选定的手牌保存为 PokerStars 格式文本。",
+          "可從手牌紀錄中將全部或選定的手牌儲存為 PokerStars 格式文字檔。",
+          "No histórico, salve todas as mãos ou só as escolhidas em texto no formato PokerStars.",
+          "Desde el historial, guarda todas las manos o solo las elegidas como texto en formato PokerStars.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */

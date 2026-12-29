@@ -5,6 +5,7 @@ export * from "./researchQuery.js";
 export * from "./storage.js";
 export * from "./eliteTier.js";
 export * from "./bankroll.js";
+export * from "./handExport.js";
 export * from "./playerTendencies.js";
 export * from "./playerProfileCache.js";
 export * from "./publicProfile.js";

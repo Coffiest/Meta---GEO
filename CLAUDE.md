@@ -213,6 +213,13 @@ Ten Four Poker(トーナメント版)— TenFourPoker(tenfour-poker.com)を参�
 - **マーキングの色は、全画面でその人のアイコンの輪と名前・卓の名札に出す(オーナー指示 2026-12-23)。** 色は `apps/web/src/lib/markings.ts` の1か所(`useMarking`)。人を表示するときは `Avatar` に `userId` を渡し、名前は `PlayerName` で描く。
 - **マーキングとメモに保存ボタンは無い。入れた瞬間に保存する**(`apps/web/src/lib/usePlayerNote.ts`)。前のメモを読めなかったときは編集させない(空で上書きして消すため)。
 
+## ハンド履歴の書き出し(PokerStars 形式。オーナー指示 2026-12-29)
+
+- 履歴の「書き出す」から、全部・絞り込んだ一覧・選んだもの(最大1000件)を `.txt` で保存する。文章にするのは `packages/engine/src/handHistoryText.ts` の1か所(DB に触らない)、読み取りは `packages/db/src/handExport.ts`、送るのは `packages/server/src/handExport.ts`(100件ずつ読んですぐ送る。同じ人は同時に1つ)、画面は `HandExportSheet.tsx`。
+- **相手の手札は、ショーダウンで見えたものだけ入れる**(`revealedSeatsFromRecord`)。プランに関係なく、伏せた手札は出さない。書き出せるのは本人が座っていたハンドだけ。席の種別が分かるものを入れない。
+- 記録の 10 は「10h」、PokerStars は「Th」。金額に `$` を付けない(お金ではない)。
+- 書式を変えたら `packages/engine/test/handHistoryText.test.ts` を通す(書き出した文章だけから全員のチップを数え直し、記録と合うかを見る)。
+
 ## フレンド対戦(プライベートテーブル。オーナー確定 2026-10-16)
 
 - ホームの「Friend Match」(無彩色の面 `.hero-btn-plain`)→ 下から出るシートで「ルームを作成」/「ルームに入室」(6桁の数字のコード)。サーバーは `packages/server/src/privateRoom.ts`(ルーム)と `TableSession` の private モード(卓)、画面は `components/friend/`。
