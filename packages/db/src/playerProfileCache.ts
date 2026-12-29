@@ -17,7 +17,8 @@ export interface ProfileNumbers {
   tendencies: PlayerTendencies;
 }
 
-const STALE_MS = 6 * 60 * 60 * 1000;
+/** 人間は大会を終えるたびに作り直すので、これは主に自動の席の分。1日1回にして、読み出す量を抑える。 */
+const STALE_MS = 24 * 60 * 60 * 1000;
 const running = new Map<string, Promise<ProfileNumbers>>();
 
 /** 数え直して保存する。同じ人の計算は1つにまとめる。 */
@@ -50,9 +51,9 @@ export async function getProfileNumbers(userId: string): Promise<ProfileNumbers>
 }
 
 /** まだ作り置きの無い人の分を、1人ずつ間を空けて作る(DB に負荷を集中させない)。作った人数を返す。 */
-export async function backfillPlayerProfiles(pauseMs = 500): Promise<number> {
+export async function backfillPlayerProfiles(pauseMs = 1500): Promise<number> {
   const users = await prisma.user.findMany({
-    where: { isBot: false, deletedAt: null, profileCache: null, tournamentEntries: { some: { tournament: RANKED_TOURNAMENT } } },
+    where: { deletedAt: null, profileCache: null, tournamentEntries: { some: { tournament: RANKED_TOURNAMENT } } },
     select: { id: true },
   });
   let made = 0;

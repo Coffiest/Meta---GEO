@@ -7,7 +7,6 @@ import {
   getLeaderboards,
   getOrCreateUserByAuthId,
   getPlayerStats,
-  getProfileNumbers,
   getPlayerNote,
   getPlayerMarkings,
   getPlayerNotesForTargets,
@@ -19,7 +18,6 @@ import {
   redeemCouponCode,
   getHandProfitGraph,
   getRRRating,
-  getRankedPlayerCount,
   getTournamentHistory,
   getUserHandHistory,
   prisma,
@@ -34,6 +32,7 @@ import {
   getEliteStats,
   randomAnimalKey,
   isUserBanned,
+  getPublicProfile,
 } from "@meta-geo/db";
 import { eliteFrameOf, qualifiesForTier } from "@meta-geo/engine";
 import { deleteAuthUser, verifyAccessToken, type VerifiedUser } from "./auth.js";
@@ -52,7 +51,6 @@ import {
 } from "./push.js";
 import { putTransfer, takeTransfer } from "./authTransfer.js";
 import { announceUnfriend } from "./friendsApi.js";
-import { syntheticPlayerProfile } from "./syntheticProfile.js";
 import { clampLimit, readJsonBodyLimited } from "./httpBody.js";
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -471,35 +469,12 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
       // オンライン/最終ログインは、誰に対しても同じ規則で決める。
       const lastPlayed = target.tournamentEntries[0]?.tournament;
       const presence = playerPresence(target.id, [target.lastLoginAt, lastPlayed?.finishedAt ?? lastPlayed?.createdAt]);
-      // 自動プレイヤーは擬似スタッツで通常プレイヤーと同じ形で応答する。
-      // ここで404を返すと、応答の違いそのものが「相手が自動プレイヤーである」ことの手掛かりになる。
-      if (target.isBot) {
-        // totalRankedPlayers は実プレイヤーが見るグローバル値と一致させる。
-        // ここをID毎の値にすると、プロフィールを2人分見比べるだけで判別できてしまう。
-        const rankedPlayers = await getRankedPlayerCount();
-        const synthetic = syntheticPlayerProfile(target.id, target.displayName, target.avatarKey);
-        synthetic.stats.totalRankedPlayers = rankedPlayers;
-        synthetic.rrRating.totalRankedPlayers = rankedPlayers;
-        // レートは自動の席も実際の値(同じ計算で動いている)。
-        synthetic.rating = Math.round(target.rating);
-        sendJson(res, 200, { ...synthetic, ...presence });
-        return true;
-      }
-      const numbers = getProfileNumbers(target.id);
-      const [stats, rr, frames, { tendencies }] = await Promise.all([
-        numbers.then((n) => getPlayerStats(target.id, n.preflop)),
-        getRRRating(target.id),
-        getEliteFrames([target.id]),
-        numbers,
-      ]);
+      // 誰に対しても同じ計算・同じ形で返す(応答の違いを、相手の種別の手掛かりにしない)。
       sendJson(res, 200, {
         id: target.id,
         displayName: target.displayName,
         avatarKey: target.avatarKey,
-        frame: frames.get(target.id) ?? null,
-        // 相手読み用の項目(vpipRate / foldToBetRate)は応答に出さない(擬似スタッツと同じ形に保つ)。
-        stats: { ...stats, ...omitModelOnly(tendencies) },
-        rrRating: rr,
+        ...(await getPublicProfile(target.id, !target.isBot)),
         rating: Math.round(target.rating),
         ...presence,
       });
@@ -792,10 +767,4 @@ export async function handleLobbyApiRequest(req: IncomingMessage, res: ServerRes
     sendJson(res, 500, { error: "internal error" });
     return true;
   }
-}
-
-/** プロフィール応答に出さない、自動の席の相手読みだけに使う項目を落とす。 */
-function omitModelOnly<T extends { vpipRate: number; foldToBetRate: number }>(t: T): Omit<T, "vpipRate" | "foldToBetRate"> {
-  const { vpipRate: _v, foldToBetRate: _f, ...rest } = t;
-  return rest;
 }
