@@ -262,6 +262,25 @@ export const NOTICES: Notice[] = [
       },
     ],
   },
+  {
+    id: 10,
+    from: "2026-12-29",
+    items: [
+      {
+        icon: "dots",
+        title: ["対局中のメニューがひとつに", "One menu while you play", "대국 중 메뉴를 하나로", "对局菜单合而为一", "對局選單合而為一", "Um só menu durante o jogo", "Un solo menú al jugar"],
+        body: [
+          "右上の「…」から、設定とリタイアの両方を開ける。左上にはブラインドと平均スタックがまとまって出る。",
+          "Open settings or retire from the … button at the top right. Blinds and the average stack are now together at the top left.",
+          "오른쪽 위 … 버튼에서 설정과 기권을 모두 열 수 있어요. 왼쪽 위에는 블라인드와 평균 스택이 함께 표시돼요.",
+          "点击右上角的 … 即可打开设置或退赛。左上角会一起显示盲注和平均筹码。",
+          "點擊右上角的 … 即可開啟設定或退賽。左上角會一起顯示盲注和平均籌碼。",
+          "Abra os ajustes ou desista pelo botão … no canto superior direito. Blinds e stack médio ficam juntos no canto superior esquerdo.",
+          "Abre los ajustes o retírate desde el botón … arriba a la derecha. Las ciegas y el stack medio están juntos arriba a la izquierda.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** 公開から1か月たったら出さない。 */
