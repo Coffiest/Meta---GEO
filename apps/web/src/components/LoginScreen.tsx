@@ -534,7 +534,7 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
             { href: "/tournament", label: "トーナメントの基本" },
             { href: "/pricing", label: "料金プラン" },
             { href: "/privacy", label: "プライバシー" },
-            { href: "/legal/tokushoho", label: "特商法表記" },
+            { href: "/legal/tokushoho", label: "特定商取引法に基づく表記" },
           ].map((l) => (
             <Link key={l.href} href={l.href} className="text-[12px] font-semibold text-fg-2 underline-offset-2 hover:text-fg hover:underline">
               {l.label}
