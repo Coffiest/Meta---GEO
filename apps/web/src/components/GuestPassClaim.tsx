@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import { AlertDialog } from "@/components/ui/Modal";
 import { useAuth } from "@/lib/useAuth";
+import { forgetGuestPass, pendingGuestPasses, rememberGuestPass } from "@/lib/guestPass";
 import { claimGuestPass, type GuestClaimResult } from "@/lib/subscription";
 
-const KEY = "pokerart.guestPass.v1";
 const CONTACT = "特定商取引法に基づく表記のメールアドレスか電話番号へご連絡ください。";
 
 const MESSAGE: Record<Exclude<GuestClaimResult, "unpaid">, { title: string; message: string }> = {
@@ -18,20 +18,31 @@ const MESSAGE: Record<Exclude<GuestClaimResult, "unpaid">, { title: string; mess
   invalid: { title: "購入を確認できませんでした", message: `お支払いが済んでいるときは、${CONTACT}` },
 };
 
-const read = () => {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-};
-const write = (id: string | null) => {
-  try {
-    if (id) localStorage.setItem(KEY, id);
-    else localStorage.removeItem(KEY);
-  } catch {
-    /* 保存できない端末では、この画面のまま登録・ログインした場合だけ受け取れる */
-  }
+/** 端末の保存。使えない端末では、開いている間だけ覚える。 */
+const memory = new Map<string, string>();
+const store = {
+  getItem: (k: string) => {
+    try {
+      return localStorage.getItem(k) ?? memory.get(k) ?? null;
+    } catch {
+      return memory.get(k) ?? null;
+    }
+  },
+  setItem: (k: string, v: string) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      memory.set(k, v);
+    }
+  },
+  removeItem: (k: string) => {
+    memory.delete(k);
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      /* 保存できない端末 */
+    }
+  },
 };
 
 /**
@@ -42,7 +53,6 @@ export function GuestPassClaim() {
   const { accessToken, loading } = useAuth();
   const router = useRouter();
   const [dialog, setDialog] = useState<"login" | Exclude<GuestClaimResult, "unpaid"> | null>(null);
-  const session = useRef<string | null>(null);
   const busy = useRef(false);
 
   useEffect(() => {
@@ -50,33 +60,33 @@ export function GuestPassClaim() {
     const url = new URL(window.location.href);
     const fromUrl = url.searchParams.get("guest_session");
     if (fromUrl) {
-      session.current = fromUrl;
-      write(fromUrl);
+      rememberGuestPass(store, fromUrl);
       url.searchParams.delete("guest_session");
       window.history.replaceState(window.history.state, "", url.toString());
     }
-    const id = session.current ?? read();
-    if (!id) return;
+    const ids = pendingGuestPasses(store);
+    if (ids.length === 0) return;
     if (!accessToken) {
       if (fromUrl) setDialog("login");
       return;
     }
     busy.current = true;
     void (async () => {
-      // Stripe 側の確定がわずかに遅れることがあるので、数回だけ試す。だめなら控えを残し、次に開いたときにまた試す。
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const result = await claimGuestPass(accessToken, id).catch(() => null);
-        if (result && result !== "unpaid") {
-          if (result !== "subscribed") {
-            session.current = null;
-            write(null);
+      let shown: Exclude<GuestClaimResult, "unpaid"> | null = null;
+      for (const id of ids) {
+        // Stripe 側の確定がわずかに遅れることがあるので、数回だけ試す。だめなら控えを残し、次に開いたときにまた試す。
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const result = await claimGuestPass(accessToken, id).catch(() => null);
+          if (result && result !== "unpaid") {
+            if (result !== "subscribed") forgetGuestPass(store, id);
+            // 1つでも受け取れたら、それを知らせる。加入中で受け取れない知らせは、買った直後だけ出す。
+            if (shown !== "ok" && (result !== "subscribed" || fromUrl)) shown = result;
+            break;
           }
-          // 加入中で受け取れない知らせは、買った直後だけ出す(開くたびに出さない)。
-          if (result !== "subscribed" || fromUrl) setDialog(result);
-          break;
+          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
         }
-        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
       }
+      if (shown) setDialog(shown);
       busy.current = false;
     })();
   }, [accessToken, loading]);
