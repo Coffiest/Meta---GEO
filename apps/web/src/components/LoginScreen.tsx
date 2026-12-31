@@ -530,6 +530,8 @@ export function LoginScreen({ auth }: { auth: AuthState }) {
             { href: "/guide", label: "遊び方" },
             { href: "/strategy", label: "GEO戦略" },
             { href: "/glossary", label: "用語集" },
+            { href: "/odds", label: "ポットオッズ" },
+            { href: "/tournament", label: "トーナメントの基本" },
             { href: "/pricing", label: "料金プラン" },
             { href: "/privacy", label: "プライバシー" },
             { href: "/legal/tokushoho", label: "特商法表記" },
