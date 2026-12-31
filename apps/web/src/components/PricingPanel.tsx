@@ -367,6 +367,19 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
             <p className="mt-1.5 text-center text-[11px] leading-relaxed text-fg-2">{offer.note}</p>
           </>
         )}
+        {/* 帯の中に出す。帯の外だと、押しても画面の外に出て気づけない。 */}
+        {error && (
+          <div className="mt-2 text-center" role="alert">
+            <p className="text-[12px] font-bold text-crimson-300">{error}</p>
+            {accessToken ? (
+              <ReportErrorButton scope="pricing" message={error} className="mt-1.5 justify-center" />
+            ) : (
+              <Link href="/" className="pressable inline-block px-3 py-2 text-[14px] font-bold text-accent">
+                ログイン・新規登録へ
+              </Link>
+            )}
+          </div>
+        )}
         </div>
 
         {canChange && (
@@ -381,12 +394,6 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
           >
             支払い方法・請求の履歴を見る
           </button>
-        )}
-        {error && (
-          <div className="mt-2 text-center">
-            <p className="text-[11px] font-bold text-crimson-300">{error}</p>
-            <ReportErrorButton scope="pricing" message={error} className="mt-1.5 justify-center" />
-          </div>
         )}
 
         {/* 課金せずに使う手段。招待で貰ったクーポンをここでも確認・コピー・適用できる。 */}
