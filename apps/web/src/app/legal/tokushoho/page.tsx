@@ -10,7 +10,7 @@ import Link from "next/link";
 const ROWS: { label: string; value: string }[] = [
   { label: "販売業者", value: "萩原直幸(屋号:Runner Runner)" },
   { label: "運営統括責任者", value: "萩原 直幸" },
-  { label: "所在地", value: "〒807-0825 福岡県北九州市八幡西区折尾4-15-5" },
+  { label: "所在地", value: "〒816-0934 福岡県大野城市曙町3-8-15-202 サンリヤン大野城曙町" },
   { label: "電話番号", value: "090-8356-6400(受付時間: 平日10時〜18時)" },
   { label: "メールアドレス", value: "hagiwara.naoyuki327@mail.kyutech.jp" },
   { label: "商品の内容", value: "ポーカーの対戦・学習Webアプリ「Poker ART」の有料プラン(デジタルサービス)。対戦は無料で、有料プランでは棋譜解析や戦略データベースなどの学習機能が使えます。お金を賭けるゲームではなく、チップの購入・換金はできません。" },
