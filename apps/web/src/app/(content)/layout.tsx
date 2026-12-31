@@ -18,6 +18,8 @@ const FOOTER_LINKS = [
   { href: "/guide", label: "遊び方・ルール" },
   { href: "/strategy", label: "GEO/GTO戦略" },
   { href: "/glossary", label: "用語集" },
+  { href: "/odds", label: "ポットオッズとアウツ" },
+  { href: "/tournament", label: "トーナメントの基本" },
   { href: "/pricing", label: "料金プラン" },
   { href: "/privacy", label: "プライバシーポリシー" },
   { href: "/legal/tokushoho", label: "特定商取引法に基づく表記" },

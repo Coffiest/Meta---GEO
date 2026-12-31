@@ -12,6 +12,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/guide`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/strategy`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/glossary`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/odds`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/tournament`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/geo`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${base}/watch`, lastModified: now, changeFrequency: "always", priority: 0.6 },
     { url: `${base}/pricing`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
