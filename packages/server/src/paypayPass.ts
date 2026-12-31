@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { grantPlanPass, parsePlan, PLAN_LABEL_JA, PLAN_PRICE_JPY, type PlanId } from "@meta-geo/db";
+import { grantPlanPass, parsePlan, PLAN_LABEL_JA, PLAN_PRICE_JPY, prisma, type PlanId } from "@meta-geo/db";
 
 /**
  * PayPay で買う、1か月分の買い切り(自動更新なし。オーナー指示 2026-12-26)。
@@ -57,6 +57,75 @@ export async function createPassCheckout(
     },
     PAYPAY_API,
   );
+}
+
+const GUEST_KIND = "guestPlanPass";
+
+/**
+ * ログインしていない人の、1か月分の買い切り(オーナー指示 2026-12-31。PayPay の審査は「ログイン不要で決済画面に
+ * 進めること」を求める)。支払いの後に登録・ログインすると、`claimGuestPass` でその人に付く。
+ * 自動更新は付けない(登録しないままの人に、請求だけが続くのを防ぐ)。
+ */
+export async function createGuestCheckout(
+  stripe: Stripe,
+  p: { plan: PlanId; paypay: boolean; successUrl: string; cancelUrl: string },
+): Promise<Stripe.Checkout.Session> {
+  return stripe.checkout.sessions.create(
+    {
+      mode: "payment",
+      locale: "ja",
+      // @ts-expect-error いまの SDK の型には paypay がまだ無い(API は受け付ける)。
+      payment_method_types: p.paypay ? ["card", "paypay"] : ["card"],
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "jpy",
+            unit_amount: PLAN_PRICE_JPY[p.plan],
+            product_data: { name: `Poker ART ${PLAN_LABEL_JA[p.plan]}(1か月分)` },
+          },
+        },
+      ],
+      custom_text: {
+        submit: { message: "1か月分の買い切りです。自動では更新されません。お支払いのあと、登録またはログインすると使えます。" },
+      },
+      metadata: { kind: GUEST_KIND, plan: p.plan },
+      payment_intent_data: { metadata: { kind: GUEST_KIND, plan: p.plan } },
+      success_url: p.successUrl,
+      cancel_url: p.cancelUrl,
+    },
+    PAYPAY_API,
+  );
+}
+
+export type ClaimResult = "ok" | "unpaid" | "invalid" | "refunded" | "claimed";
+
+/** ログインせずに買った1か月分を、ログインした人に付ける。1つの決済は1人にしか付かない。 */
+export async function claimGuestPass(stripe: Stripe, userId: string, sessionId: string): Promise<ClaimResult> {
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ["payment_intent.latest_charge"] });
+  } catch (err) {
+    // 無い決済だけを「無効」にする。通信の失敗などは投げ直し、画面が後でもう一度試せるようにする。
+    if ((err as { type?: string }).type === "StripeInvalidRequestError") return "invalid";
+    throw err;
+  }
+  const plan = parsePlan(session.metadata?.["plan"]);
+  if (session.mode !== "payment" || session.metadata?.["kind"] !== GUEST_KIND || !plan) return "invalid";
+  if (session.payment_status !== "paid") return session.status === "expired" ? "invalid" : "unpaid";
+  const intent = typeof session.payment_intent === "object" ? session.payment_intent : null;
+  const charge = intent && typeof intent.latest_charge === "object" ? intent.latest_charge : null;
+  // 返金の後も決済の状態は「支払い済み」のままなので、請求のほうで確かめる。
+  if (charge?.refunded) return "refunded";
+  await grantPlanPass({
+    userId,
+    plan,
+    amountJpy: session.amount_total ?? PLAN_PRICE_JPY[plan],
+    stripeSessionId: session.id,
+    stripePaymentIntentId: intent?.id ?? (typeof session.payment_intent === "string" ? session.payment_intent : null),
+  });
+  const pass = await prisma.planPass.findUnique({ where: { stripeSessionId: session.id }, select: { userId: true } });
+  return pass?.userId === userId ? "ok" : "claimed";
 }
 
 /** 支払いの済んだ買い切りの決済なら、1か月分を付けて true。何度呼んでも1回分にしかならない。 */

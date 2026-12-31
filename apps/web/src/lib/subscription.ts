@@ -168,6 +168,33 @@ export async function startPayPay(accessToken: string, plan: PlanId): Promise<vo
   window.location.href = ((await res.json()) as { url: string }).url;
 }
 
+/** ログインせずに1か月分を買う(自動更新なし)。Stripe の決済画面へ遷移する。 */
+export async function startGuestCheckout(plan: PlanId): Promise<void> {
+  const res = await fetch(`${SERVER_URL}/api/subscriptions/guest-checkout`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ plan }),
+  });
+  if (res.status === 503) throw new SubscriptionUnavailableError();
+  if (!res.ok) throw new Error("チェックアウトの開始に失敗しました");
+  window.location.href = ((await res.json()) as { url: string }).url;
+}
+
+export type GuestClaimResult = "ok" | "unpaid" | "invalid" | "refunded" | "claimed" | "subscribed";
+
+/** ログインせずに買った1か月分を、いまのアカウントで受け取る。 */
+export async function claimGuestPass(accessToken: string, sessionId: string): Promise<GuestClaimResult> {
+  const res = await fetch(`${SERVER_URL}/api/subscriptions/guest-claim`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+  });
+  if (!res.ok) throw new Error("購入の反映に失敗しました");
+  const { result } = (await res.json()) as { result: GuestClaimResult };
+  if (result === "ok") window.dispatchEvent(new Event(SUBSCRIPTION_CHANGED_EVENT));
+  return result;
+}
+
 /** StripeホステッドのCustomer Portal(解約・支払い方法変更)へ遷移する。 */
 export async function openBillingPortal(accessToken: string): Promise<void> {
   const res = await fetch(`${SERVER_URL}/api/subscriptions/portal`, {

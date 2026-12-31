@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type Stripe from "stripe";
 import { getPassState, getSubscriptionStatusForUser, prisma } from "@meta-geo/db";
-import { createPassCheckout, isPayPayAvailable, rememberPassCheckout, resolvePendingPass, settlePassSession } from "../src/paypayPass.js";
+import { claimGuestPass, createGuestCheckout, createPassCheckout, isPayPayAvailable, rememberPassCheckout, resolvePendingPass, settlePassSession } from "../src/paypayPass.js";
 
 /** PayPay の1か月分(実DB + 偽の Stripe)。 */
 const RUN = Date.now();
@@ -63,5 +63,37 @@ describe("PayPay の決済", () => {
     expect(await isPayPayAvailable(stripe(() => ({ data: [{ active: true, paypay: { available: false } }] })), 0)).toBe(false);
     expect(await isPayPayAvailable(stripe(() => ({ data: [{ active: true, paypay: { available: true } }] })), 11 * 60_000)).toBe(true);
     expect(await isPayPayAvailable(stripe(() => { throw new Error("x"); }), 30 * 60_000)).toBe(false);
+  });
+  it("ログインなしの決済は、PayPay が使えるときだけ PayPay を足し、持ち主を持たない", async () => {
+    let got: Stripe.Checkout.SessionCreateParams | null = null;
+    const stripe = { checkout: { sessions: { create: async (p: Stripe.Checkout.SessionCreateParams) => ((got = p), { id: "cs_1", url: "u" }) } } } as unknown as Stripe;
+    await createGuestCheckout(stripe, { plan: "gold", paypay: false, successUrl: "s", cancelUrl: "c" });
+    expect(got!).toMatchObject({ mode: "payment", payment_method_types: ["card"], metadata: { kind: "guestPlanPass", plan: "gold" }, line_items: [{ price_data: { unit_amount: 1380 } }] });
+    expect(got!.metadata).not.toHaveProperty("userId");
+    await createGuestCheckout(stripe, { plan: "gold", paypay: true, successUrl: "s", cancelUrl: "c" });
+    expect(got!.payment_method_types).toEqual(["card", "paypay"]);
+  });
+  it("ログインせずに買った1か月分は、支払い済み・未返金のときに、最初に受け取った1人だけに付く", async () => {
+    const [a, b] = [await user("g1"), await user("g2")];
+    const guest = (over: object = {}) =>
+      ({ checkout: { sessions: { retrieve: async () => session("guest", { metadata: { kind: "guestPlanPass", plan: "gold" }, payment_intent: { id: `pi_${RUN}_guest`, latest_charge: { refunded: false } }, ...over }) } } }) as unknown as Stripe;
+    expect(await claimGuestPass(guest({ payment_status: "unpaid", status: "open" }), a, "cs_g")).toBe("unpaid");
+    expect(await claimGuestPass(guest({ payment_intent: { id: "pi_r", latest_charge: { refunded: true } } }), a, "cs_g")).toBe("refunded");
+    // ログインして買った決済の番号では受け取れない。
+    expect(await claimGuestPass(guest({ metadata: { kind: "planPass", userId: b, plan: "gold" } }), a, "cs_g")).toBe("invalid");
+    expect(await getPassState(a)).toBeNull();
+    // 持ち主のいない決済は、Webhook だけでは誰にも付かない。
+    expect(await settlePassSession(session("guest", { metadata: { kind: "guestPlanPass", plan: "gold" } }))).toBe(false);
+    expect(await claimGuestPass(guest(), a, "cs_g")).toBe("ok");
+    expect(await claimGuestPass(guest(), a, "cs_g")).toBe("ok");
+    expect(await claimGuestPass(guest(), b, "cs_g")).toBe("claimed");
+    expect((await getPassState(a))?.plan).toBe("gold");
+    expect(await getPassState(b)).toBeNull();
+    expect(await prisma.planPass.count({ where: { userId: a } })).toBe(1);
+  });
+  it("通信の失敗は「無効」にしない(後でもう一度受け取れるようにする)", async () => {
+    const fail = (type: string) => ({ checkout: { sessions: { retrieve: async () => { throw Object.assign(new Error("x"), { type }); } } } }) as unknown as Stripe;
+    expect(await claimGuestPass(fail("StripeInvalidRequestError"), "u", "cs_x")).toBe("invalid");
+    await expect(claimGuestPass(fail("StripeConnectionError"), "u", "cs_x")).rejects.toThrow();
   });
 });
