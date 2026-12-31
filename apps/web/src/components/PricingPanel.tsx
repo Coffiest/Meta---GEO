@@ -27,11 +27,10 @@ import { CouponWallet } from "@/components/CouponWallet";
 
 /**
  * 機能の一覧(chess.com のプラン選択画面にならう。オーナー指示)。選んだプランで使えるものにチェック、使えないものは薄く。
- * soon = まだ提供していない(準備中と表示する)。
+ * まだ提供していない機能は載せない(売り物の説明として不正確になる。オーナー指示 2026-12-31)。
  */
-const FEATURES: { text: string; icon: IconName; plans: PlanId[]; soon?: boolean }[] = [
+const FEATURES: { text: string; icon: IconName; plans: PlanId[] }[] = [
   { text: "棋譜解析が無制限(解説付き)", icon: "search", plans: ["silver", "gold", "platinum"] },
-  { text: "広告なし", icon: "close", plans: ["silver", "gold", "platinum"], soon: true },
   { text: "GEO DATABASE プリフロップ", icon: "db", plans: ["gold", "platinum"] },
   { text: "GEO DATABASE ポストフロップ以降", icon: "layers", plans: ["gold", "platinum"] },
   { text: "GEO をインマネ回数の条件なしで", icon: "lock", plans: ["platinum"] },
@@ -241,7 +240,6 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
                 <Icon name={f.icon} className="h-5 w-5 shrink-0 text-fg-2" />
                 <span className="flex-1 text-[14px] font-bold text-fg">
                   {f.text}
-                  {f.soon && <span className="ml-1.5 text-[10px] font-bold text-fg-2">準備中</span>}
                 </span>
                 {has ? (
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.14] text-fg">
