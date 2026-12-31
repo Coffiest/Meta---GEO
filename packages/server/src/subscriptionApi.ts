@@ -41,6 +41,21 @@ export function getStripeClient(): Stripe | null {
   return stripeClient;
 }
 
+let passStripeClient: Stripe | null | undefined;
+
+/**
+ * 1か月分の買い切り(PayPay・ログインなしの購入)だけを受ける Stripe。PayPay の審査は「Stripe に登録したサイト =
+ * PayPay を使うサイト」を求めるため、月額のカード契約とは別のアカウント(Poker ART)で受ける。
+ * `STRIPE_PASS_SECRET_KEY` が未設定なら、月額と同じアカウントで受ける。
+ * 顧客の ID はアカウントごとに別なので、買い切りでは DB の `stripeCustomerId` を使わない。
+ */
+export function getPassStripeClient(): Stripe | null {
+  if (passStripeClient !== undefined) return passStripeClient;
+  const secretKey = process.env["STRIPE_PASS_SECRET_KEY"];
+  passStripeClient = secretKey ? new Stripe(secretKey) : getStripeClient();
+  return passStripeClient;
+}
+
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
@@ -188,7 +203,10 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
         await resolvePendingCheckout(stripeForReconcile, user.id).catch((err) =>
           console.error("[subscriptionApi] pending checkout check failed:", err),
         );
-        await resolvePendingPass(stripeForReconcile, user.id).catch((err) =>
+      }
+      const passStripe = getPassStripeClient();
+      if (passStripe) {
+        await resolvePendingPass(passStripe, user.id).catch((err) =>
           console.error("[subscriptionApi] pending pass check failed:", err),
         );
       }
@@ -208,7 +226,7 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
         getReviewQuotaRemaining(user.id),
         isTrialEligible(user.id),
         getPassState(user.id),
-        stripeForReconcile ? isPayPayAvailable(stripeForReconcile) : false,
+        passStripe ? isPayPayAvailable(passStripe) : false,
         prisma.subscription.findUnique({ where: { userId: user.id }, select: { stripeSubscriptionId: true, status: true } }),
       ]);
       sendJson(res, 200, {
@@ -269,19 +287,26 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
       const customerId = await getStripeCustomerId(user.id);
       let session: Stripe.Checkout.Session;
       try {
-        session = await stripe.checkout.sessions.retrieve(sessionId);
+        // 買い切りは別のアカウントの決済かもしれないので、無ければそちらも見る。
+        const passStripe = getPassStripeClient();
+        session = await stripe.checkout.sessions.retrieve(sessionId).catch((err) => {
+          if (!passStripe || passStripe === stripe) throw err;
+          return passStripe.checkout.sessions.retrieve(sessionId);
+        });
       } catch {
         sendJson(res, 404, { error: "session_not_found" });
         return true;
       }
       const sessionCustomer = typeof session.customer === "string" ? session.customer : session.customer?.id ?? null;
-      // 他人の決済で自分の状態を書き換えられないように、本人の Stripe の顧客の決済だけを受け付ける。
-      if (!customerId || sessionCustomer !== customerId) {
+      // 他人の決済で自分の状態を書き換えられないように、本人の決済だけを受け付ける
+      // (買い切りはこちらが決済に書いた本人の ID、月額の契約は Stripe の顧客で確かめる)。
+      const own = session.mode === "payment" ? session.metadata?.["userId"] === user.id : customerId != null && sessionCustomer === customerId;
+      if (!own) {
         sendJson(res, 403, { error: "forbidden" });
         return true;
       }
       const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id ?? null;
-      if (session.status === "complete" && subscriptionId) {
+      if (session.status === "complete" && customerId && subscriptionId) {
         await finalizeCheckoutSubscription(stripe, customerId, subscriptionId);
       } else {
         await settlePassSession(session);
@@ -294,7 +319,7 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
     // ログインせずに1か月分を買う: { plan }。Stripe の決済画面の URL を返す。
     if (url.pathname === "/api/subscriptions/guest-checkout" && req.method === "POST") {
       const plan = parsePlan((await readJsonBody(req))["plan"]);
-      const stripe = getStripeClient();
+      const stripe = getPassStripeClient();
       if (!stripe) {
         sendJson(res, 503, { error: "subscriptions_unavailable" });
         return true;
@@ -320,7 +345,7 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
     // ログインせずに買った1か月分を受け取る: { sessionId }。
     if (url.pathname === "/api/subscriptions/guest-claim" && req.method === "POST") {
       const sessionId = String((await readJsonBody(req))["sessionId"] ?? "");
-      const stripe = getStripeClient();
+      const stripe = getPassStripeClient();
       if (!stripe) {
         sendJson(res, 503, { error: "subscriptions_unavailable" });
         return true;
@@ -340,7 +365,10 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
         select: { stripeSubscriptionId: true, status: true },
       });
       // カードの契約と重ねない(1か月分が無駄になる)。契約が終わってから受け取れる。
-      const result = hasLiveStripeSubscription(existing) ? "subscribed" : await claimGuestPass(stripe, user.id, sessionId);
+      let result = hasLiveStripeSubscription(existing) ? "subscribed" : await claimGuestPass(stripe, user.id, sessionId);
+      // アカウントを分ける前に買った分は、月額のほうのアカウントにある。
+      const mainStripe = getStripeClient();
+      if (result === "invalid" && mainStripe && mainStripe !== stripe) result = await claimGuestPass(mainStripe, user.id, sessionId);
       sendJson(res, 200, { result });
       return true;
     }
@@ -372,13 +400,14 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
       }
       // PayPay: 1か月分の買い切り。クーポンと無料体験は使えない。
       if (body["method"] === "paypay") {
-        if (!(await isPayPayAvailable(stripe))) {
+        const passStripe = getPassStripeClient();
+        if (!passStripe || !(await isPayPayAvailable(passStripe))) {
           sendJson(res, 503, { error: "subscriptions_unavailable" });
           return true;
         }
-        const session = await createPassCheckout(stripe, {
+        const session = await createPassCheckout(passStripe, {
           userId: user.id,
-          customerId: await ensureStripeCustomer(stripe, user.id, verified.email),
+          email: verified.email ?? null,
           plan,
           successUrl: reviewLandingUrl(tournamentId, "success"),
           cancelUrl: reviewLandingUrl(tournamentId, "cancelled"),
@@ -637,6 +666,21 @@ export const RELEVANT_EVENT_TYPES: ReadonlySet<string> = new Set([
   "charge.dispute.created",
 ]);
 
+/** 全額返金された買い切りを取り消す。 */
+async function applyPassRefund(charge: Stripe.Charge): Promise<void> {
+  const paymentIntentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+  if (charge.refunded && paymentIntentId) await refundPlanPass(paymentIntentId);
+}
+
+/** 買い切り用のアカウントからの通知の処理。月額の契約・報酬の台帳には触らない(ID がアカウントごとに別なので)。 */
+export async function handlePassEvent(event: Stripe.Event): Promise<void> {
+  if (event.type === "checkout.session.completed") {
+    await settlePassSession(event.data.object as Stripe.Checkout.Session);
+  } else if (event.type === "charge.refunded") {
+    await applyPassRefund(event.data.object as Stripe.Charge);
+  }
+}
+
 /** 請求が属するサブスクの ID(API のバージョンで場所が違うので両方を見る)。 */
 function subscriptionIdOfInvoice(invoice: Stripe.Invoice): string | null {
   const direct = (invoice as unknown as { subscription?: string | { id: string } | null }).subscription;
@@ -690,6 +734,27 @@ async function handleWebhook(req: IncomingMessage, res: ServerResponse): Promise
     return;
   }
 
+  // 買い切り用のアカウントの通知は、同じ URL に別の署名で届く。
+  const passSecret = process.env["STRIPE_PASS_WEBHOOK_SECRET"];
+  if (passSecret) {
+    let passEvent: Stripe.Event | null = null;
+    try {
+      passEvent = stripe.webhooks.constructEvent(rawBody, signature as string, passSecret);
+    } catch {
+      /* 月額のほうの通知。下で確かめる */
+    }
+    if (passEvent) {
+      try {
+        await handlePassEvent(passEvent);
+        sendJson(res, 200, { received: true });
+      } catch (err) {
+        console.error("[subscriptionApi] pass webhook handling failed:", err);
+        sendJson(res, 500, { error: "internal error" });
+      }
+      return;
+    }
+  }
+
   let event: Stripe.Event;
   try {
     event = stripe.webhooks.constructEvent(rawBody, signature as string, webhookSecret);
@@ -727,8 +792,7 @@ async function handleWebhook(req: IncomingMessage, res: ServerResponse): Promise
     } else if (event.type === "charge.refunded") {
       const charge = event.data.object as Stripe.Charge;
       await recordPartnerRefunds(stripe, charge.id);
-      const paymentIntentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
-      if (charge.refunded && paymentIntentId) await refundPlanPass(paymentIntentId);
+      await applyPassRefund(charge);
     } else if (event.type === "charge.dispute.created") {
       await recordPartnerDispute(event.data.object as Stripe.Dispute);
     } else {
