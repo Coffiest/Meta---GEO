@@ -265,6 +265,13 @@ Ten Four Poker(トーナメント版)— TenFourPoker(tenfour-poker.com)を参�
 - 覚える表は場面の `chart`(行ごとに色の枠: accent = 基本 / warn = 例外 / danger = 打たない)、計算済みのレンジ表は `range`(`GtowRangeTable`、70BB)。どちらも卓の上に重ねる(卓は付け替えない)。全レッスンの中身は `data/lesson*.ts`。数字・手の例は計算済みの表(`packages/engine/data/gtow/70`)・棋譜解析の知識ベース・バレルの表(`barrelTable.ts`)・パワーナンバーにそろえる。
 - **レッスンの画面は棋譜解析と同じ並び(オーナー指示)**: 上にバリィの解説(高さ 176px 固定の箱+`FitBox`)、真ん中に卓を常に出す、下は 132px 固定(アクションバーか「次へ」)。卓は段階が変わっても同じ1つの `PokerTable` のまま描く(段階ごとの部品に分けると付け替わって読み込み直し、ちらつく)。そのため各段階はフック(`useStaticScene` / `useGuidedHand` / `usePracticeTable`)で卓の値を返す。
 
+## 作業用スキルの使い分け
+
+- **公開前・認証や課金まわりの変更**: `security-audit` で差分レビューをする。リポジトリ全体の監査は100体を超えるエージェントを使うので、`node .claude/skills/security-audit/advise.cjs --repo . --skip-symlinks` の見積もりをオーナーに見せて承認を得てから。見つけた弱点は、直すまで PR・Issue・コミット文に書かない(公開リポジトリのため)。
+- **動きの名前が分からない時**: `animation-vocabulary`。実装は `lib/motion.ts` のプリセットに合わせる。
+- **コードが膨らんだ時**: `/ponytail`。**計画を詰める時**: `/grill-me`。
+- 外部スキルを足す・更新する時は、検査してから入れ、出典と版を `.claude/skills/THIRD_PARTY.md` に書く。同じ働きのスキルは増やさない。
+
 ## 管理者画面(セキュリティ)
 
 - 管理者の操作は**パスコードだけで通す**(オーナー指示。ログインしていなくても入れる。`packages/server/src/adminAuth.ts` の `checkAdminAccess`。IP ごとの回数制限あり)。管理者のアカウント(メールアドレスの SHA-256・env `ADMIN_EMAILS`・env `ADMIN_USER_IDS`)は、GEO の利用条件の免除にだけ使う。
