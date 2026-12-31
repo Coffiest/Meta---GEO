@@ -22,10 +22,12 @@ import {
   refundPlanPass,
   type PlanId,
 } from "@meta-geo/db";
-import { createPassCheckout, isPayPayAvailable, rememberPassCheckout, resolvePendingPass, settlePassSession } from "./paypayPass.js";
+import { claimGuestPass, createGuestCheckout, createPassCheckout, isPayPayAvailable, rememberPassCheckout, resolvePendingPass, settlePassSession } from "./paypayPass.js";
 import { resolvePriceId } from "./stripePlans.js";
 import { attributePartnerSubscription, recordPartnerDispute, recordPartnerInvoicePaid, recordPartnerRefunds } from "./partnerStripe.js";
 import { verifyAccessToken, type VerifiedUser } from "./auth.js";
+import { networkHash } from "./lobbyApi.js";
+import { RateLimiter } from "./rateLimiter.js";
 import { readJsonBodyLimited, readRawBody as readRawBodyLimited } from "./httpBody.js";
 import { applyCancelAtPeriodEnd, cancelForPaymentFailure, reconcileSubscription, syncSubscription } from "./subscriptionReconciler.js";
 
@@ -121,6 +123,9 @@ async function finalizeCheckoutSubscription(stripe: Stripe, customerId: string, 
     console.error("[subscriptionApi] partner attribution failed:", err),
   );
 }
+
+/** ログインなしの決済画面づくりは、同じ回線から10分に10回まで(だれでも呼べるので、大量に作らせない)。 */
+const guestCheckoutLimit = new RateLimiter(10, 10 * 60_000);
 
 /** 同じ人に Stripe へ何度も問い合わせないための間隔(加入しかけのまま止まっている人の確認)。 */
 const PENDING_CHECK_INTERVAL_MS = 30_000;
@@ -283,6 +288,60 @@ export async function handleSubscriptionApiRequest(req: IncomingMessage, res: Se
       }
       const subscription = await getSubscriptionStatusForUser(user.id);
       sendJson(res, 200, { active: subscription.active, plan: subscription.plan, status: subscription.status });
+      return true;
+    }
+
+    // ログインせずに1か月分を買う: { plan }。Stripe の決済画面の URL を返す。
+    if (url.pathname === "/api/subscriptions/guest-checkout" && req.method === "POST") {
+      const plan = parsePlan((await readJsonBody(req))["plan"]);
+      const stripe = getStripeClient();
+      if (!stripe) {
+        sendJson(res, 503, { error: "subscriptions_unavailable" });
+        return true;
+      }
+      if (!plan) {
+        sendJson(res, 400, { error: "invalid_plan" });
+        return true;
+      }
+      if (!guestCheckoutLimit.allow(networkHash(req) ?? "unknown")) {
+        sendJson(res, 429, { error: "too_many_requests" });
+        return true;
+      }
+      const session = await createGuestCheckout(stripe, {
+        plan,
+        paypay: await isPayPayAvailable(stripe),
+        successUrl: `${webOrigin()}/pricing?guest_session={CHECKOUT_SESSION_ID}`,
+        cancelUrl: `${webOrigin()}/pricing`,
+      });
+      sendJson(res, 200, { url: session.url });
+      return true;
+    }
+
+    // ログインせずに買った1か月分を受け取る: { sessionId }。
+    if (url.pathname === "/api/subscriptions/guest-claim" && req.method === "POST") {
+      const sessionId = String((await readJsonBody(req))["sessionId"] ?? "");
+      const stripe = getStripeClient();
+      if (!stripe) {
+        sendJson(res, 503, { error: "subscriptions_unavailable" });
+        return true;
+      }
+      const verified = await verifyAccessToken(extractBearerToken(req));
+      if (!verified) {
+        sendJson(res, 401, { error: "unauthorized" });
+        return true;
+      }
+      if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId)) {
+        sendJson(res, 200, { result: "invalid" });
+        return true;
+      }
+      const user = await resolveDbUser(verified);
+      const existing = await prisma.subscription.findUnique({
+        where: { userId: user.id },
+        select: { stripeSubscriptionId: true, status: true },
+      });
+      // カードの契約と重ねない(1か月分が無駄になる)。契約が終わってから受け取れる。
+      const result = hasLiveStripeSubscription(existing) ? "subscribed" : await claimGuestPass(stripe, user.id, sessionId);
+      sendJson(res, 200, { result });
       return true;
     }
 

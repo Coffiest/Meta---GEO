@@ -1,6 +1,7 @@
 import { CursorBlink } from "@/components/effects/CursorBlink";
 import { PricingSheetProvider } from "@/components/PricingSheet";
 import { CheckoutReturn } from "@/components/CheckoutReturn";
+import { GuestPassClaim } from "@/components/GuestPassClaim";
 import { TrialOfferPopup } from "@/components/TrialOfferPopup";
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
@@ -230,6 +231,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* フレンドがプレイを始めたら、iPhone の通知と同じ見た目で上から出す。 */}
           <FriendPlayingBanner />
           <CheckoutReturn />
+          <GuestPassClaim />
           {/* 端末の言語と国の言語が食い違うときだけ「◯◯語で表示しますか?」と提案する。 */}
           <LocaleSuggestion />
         </LocaleProvider>

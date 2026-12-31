@@ -13,6 +13,7 @@ import {
   openBillingPortal,
   PLAN_LABEL,
   startCheckout,
+  startGuestCheckout,
   startPayPay,
   useCountdown,
   PromoCodeError,
@@ -64,10 +65,10 @@ import { Loader } from "@/components/ui/Loader";
  * `initialPlan` で最初に開くタブ、`onClose` があれば閉じるボタンはページ移動ではなくそれを呼ぶ。
  */
 export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; onClose?: () => void } = {}) {
-  const { accessToken: accessTokenFromAuth } = useAuth();
+  const { accessToken: accessTokenFromAuth, loading: authLoading } = useAuth();
   const accessToken = accessTokenFromAuth ?? undefined;
   const { status, reload } = useSubscriptionStatus(accessToken);
-  const [submitting, setSubmitting] = useState<PlanId | "paypay" | null>(null);
+  const [submitting, setSubmitting] = useState<PlanId | "paypay" | "guest" | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** クーポン(インフルエンサーの紹介コードなど)。入れて加入すると、その割引で決済画面が開く。 */
   const [promoCode, setPromoCode] = useState("");
@@ -125,6 +126,17 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
     } catch (e) {
       setSubmitting(null);
       setError(e instanceof SubscriptionUnavailableError ? "PayPayは現在準備中です。" : "PayPayの決済を始められませんでした。時間をおいて再度お試しください。");
+    }
+  }
+
+  async function handleGuest(plan: PlanId) {
+    setSubmitting("guest");
+    setError(null);
+    try {
+      await startGuestCheckout(plan);
+    } catch (e) {
+      setSubmitting(null);
+      setError(e instanceof SubscriptionUnavailableError ? "決済は現在準備中です。" : "決済画面を開けませんでした。時間をおいて再度お試しください。");
     }
   }
 
@@ -365,6 +377,22 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
             <p className="mt-1.5 text-center text-[11px] leading-relaxed text-fg-2">{offer.note}</p>
           </>
         )}
+        {/* ログインしなくても決済画面へ進める(PayPay の審査の条件)。支払いの後に登録・ログインすると使える。 */}
+        {!accessToken && !authLoading && (
+          <>
+            <button
+              type="button"
+              onClick={() => void handleGuest(selected)}
+              disabled={submitting != null}
+              className="glass-btn pressable mt-2.5 flex h-12 w-full items-center justify-center rounded-full bg-white/[0.12] text-[15px] font-black text-fg disabled:opacity-60"
+            >
+              {submitting === "guest" ? <Loader size="sm" /> : "ログインせずに1か月分を買う"}
+            </button>
+            <p className="mt-1.5 text-center text-[11px] leading-relaxed text-fg-2">
+              自動では更新されません。支払いのあと、登録かログインをすると使えます。
+            </p>
+          </>
+        )}
         {/* 帯の中に出す。帯の外だと、押しても画面の外に出て気づけない。 */}
         {error && (
           <div className="mt-2 text-center" role="alert">
@@ -400,7 +428,7 @@ export function PricingPanel({ initialPlan, onClose }: { initialPlan?: PlanId; o
         </div>
 
         <p className="mt-4 text-[11px] leading-relaxed text-fg-2">
-          決済はStripeを通じて安全に処理されます。カード払いは期限日に自動で更新(課金)され、お支払いができなかった場合は自動的に解約となります。{(status?.paypay || pass) && "PayPayは1か月分の買い切りで、自動では更新されません。"}解約はいつでもこの画面のいちばん下から行えます。
+          決済はStripeを通じて安全に処理されます。月額のカード払いは期限日に自動で更新(課金)され、お支払いができなかった場合は自動的に解約となります。{(status?.paypay || pass) && "PayPayは1か月分の買い切りで、自動では更新されません。"}解約はいつでもこの画面のいちばん下から行えます。
           本アプリはお金を賭けないゲームで、チップの購入・換金や実際の金銭を賭けることは一切できません。
         </p>
         <Link href="/legal/tokushoho" className="mt-2 inline-block text-[11px] text-fg-2 underline decoration-dotted underline-offset-2">

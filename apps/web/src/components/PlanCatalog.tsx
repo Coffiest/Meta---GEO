@@ -15,10 +15,9 @@ const PLANS: { id: PlanId; image: string; alt: string; body: string }[] = [
 ];
 
 const STEPS = [
-  "ログインまたは新規登録(無料)",
-  "料金の画面でプランを選ぶ",
+  "この画面でプランを選ぶ(ログインは不要)",
   "Stripe の決済画面で内容を確認して支払う",
-  "支払いが済むと、すぐに使える",
+  "登録またはログインをすると、すぐに使える(登録は無料)",
 ];
 
 const LINKS = [
