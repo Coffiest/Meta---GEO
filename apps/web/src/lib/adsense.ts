@@ -25,7 +25,7 @@
  * ## 環境変数(Vercel)
  *
  *   NEXT_PUBLIC_ADSENSE_CLIENT_ID            ca-pub-...(未設定なら下のフォールバック)
- *   NEXT_PUBLIC_ADSENSE_SLOT_ID              解説ページの既定スロットID(アプリ内画面には効かない)
+ *   NEXT_PUBLIC_ADSENSE_SLOT_ID              解説ページの既定スロットID(未設定なら下のフォールバック。アプリ内画面には効かない)
  *   NEXT_PUBLIC_ADSENSE_CONTENT_SLOT_ID      解説ページだけ別ユニットにする場合
  *   --- ここから下は明示的に設定したときだけ広告が出る(上の既定値は効かない) ---
  *   NEXT_PUBLIC_ADSENSE_LOBBY_SLOT_ID        ホーム/ロビー最下部
@@ -39,6 +39,9 @@
 
 /** 本番のパブリッシャーID。環境変数が未設定でも審査スニペットが出るようにするための既定値。 */
 const FALLBACK_CLIENT_ID = "ca-pub-1994465186798216";
+
+/** 解説ページの広告ユニット「PokerART_content」(レスポンシブ。2027-01-02 作成)。公開される番号。 */
+const FALLBACK_CONTENT_SLOT = "2596574133";
 
 export const ADSENSE_CLIENT_ID =
   (process.env["NEXT_PUBLIC_ADSENSE_CLIENT_ID"] ?? "").trim() || FALLBACK_CLIENT_ID;
@@ -65,7 +68,7 @@ const PLACEMENT_SLOT: Record<AdPlacement, string | undefined> = {
   content: process.env["NEXT_PUBLIC_ADSENSE_CONTENT_SLOT_ID"],
 };
 
-const DEFAULT_SLOT = process.env["NEXT_PUBLIC_ADSENSE_SLOT_ID"];
+const DEFAULT_SLOT = process.env["NEXT_PUBLIC_ADSENSE_SLOT_ID"] || FALLBACK_CONTENT_SLOT;
 
 /**
  * その置き場所に使うスロットID。未設定(=広告ユニット未作成)なら null で、枠ごと描画しない。
