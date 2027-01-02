@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADSENSE_CLIENT_ID, ADSENSE_PUBLISHER_ID, adsAllowedFor, resolveAdSlot } from "../src/lib/adsense";
+import { ADSENSE_CLIENT_ID, ADSENSE_PUBLISHER_ID, adSlotId, adsAllowedFor, resolveAdSlot } from "../src/lib/adsense";
 
 describe("resolveAdSlot", () => {
   const SLOT = "1234567890";
@@ -25,6 +25,13 @@ describe("resolveAdSlot", () => {
   it("renders nothing when no ad unit exists yet", () => {
     expect(resolveAdSlot({ placement: "content", specific: undefined, fallback: undefined })).toBeNull();
     expect(resolveAdSlot({ placement: "content", specific: "  ", fallback: "  " })).toBeNull();
+  });
+});
+
+describe("adSlotId", () => {
+  it("環境変数が無くても、広告が出るのは解説ページだけ", () => {
+    expect(adSlotId("content")).toBe("2596574133");
+    for (const p of ["lobby", "result", "reviewSummary", "reviewScore"] as const) expect(adSlotId(p)).toBeNull();
   });
 });
 

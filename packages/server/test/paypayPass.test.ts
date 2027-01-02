@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type Stripe from "stripe";
 import { getPassState, getSubscriptionStatusForUser, prisma } from "@meta-geo/db";
 import { claimGuestPass, createGuestCheckout, createPassCheckout, isPayPayAvailable, rememberPassCheckout, resolvePendingPass, settlePassSession } from "../src/paypayPass.js";
+import { handlePassEvent } from "../src/subscriptionApi.js";
 
 /** PayPay の1か月分(実DB + 偽の Stripe)。 */
 const RUN = Date.now();
@@ -20,6 +21,16 @@ const session = (userId: string, over: object = {}) =>
   ({ id: `cs_test_${RUN}_${userId}`, mode: "payment", status: "complete", payment_status: "paid", amount_total: 1380, payment_intent: `pi_${RUN}_${userId}`, metadata: { kind: "planPass", userId, plan: "gold" }, ...over }) as unknown as Stripe.Checkout.Session;
 
 describe("PayPay の決済", () => {
+  it("買い切り用のアカウントの通知で付き、全額返金で取り消す", async () => {
+    const u = await user("hook");
+    const ev = (type: string, object: object) => ({ type, data: { object } }) as unknown as Stripe.Event;
+    await handlePassEvent(ev("checkout.session.completed", session(u)));
+    expect((await getPassState(u))?.plan).toBe("gold");
+    await handlePassEvent(ev("charge.refunded", { refunded: false, payment_intent: `pi_${RUN}_${u}` }));
+    expect(await getPassState(u)).not.toBeNull();
+    await handlePassEvent(ev("charge.refunded", { refunded: true, payment_intent: `pi_${RUN}_${u}` }));
+    expect(await getPassState(u)).toBeNull();
+  });
   it("支払いが済んでいて、買い切りの決済のときだけ付ける", async () => {
     const u = await user("a");
     expect(await settlePassSession(session(u, { payment_status: "unpaid" }))).toBe(false);
@@ -52,7 +63,7 @@ describe("PayPay の決済", () => {
   it("PayPay だけの1回払いで、税込みの額・自動更新なしの断りを付けて決済を作る", async () => {
     let got: [Stripe.Checkout.SessionCreateParams, Stripe.RequestOptions] | null = null;
     const stripe = { checkout: { sessions: { create: async (...a: typeof got & object) => ((got = a), { id: "cs_1", url: "u" }) } } } as unknown as Stripe;
-    await createPassCheckout(stripe, { userId: "u", customerId: "cus", plan: "platinum", successUrl: "s", cancelUrl: "c" });
+    await createPassCheckout(stripe, { userId: "u", email: "a@test.invalid", plan: "platinum", successUrl: "s", cancelUrl: "c" });
     const [p, o] = got!;
     expect(p).toMatchObject({ mode: "payment", payment_method_types: ["paypay"], line_items: [{ quantity: 1, price_data: { currency: "jpy", unit_amount: 1890 } }] });
     expect(p.custom_text).toMatchObject({ submit: { message: expect.stringContaining("自動では更新されません") } });

@@ -30,12 +30,12 @@ export async function isPayPayAvailable(stripe: Stripe, now = Date.now()): Promi
 
 export async function createPassCheckout(
   stripe: Stripe,
-  p: { userId: string; customerId: string; plan: PlanId; successUrl: string; cancelUrl: string },
+  p: { userId: string; email: string | null; plan: PlanId; successUrl: string; cancelUrl: string },
 ): Promise<Stripe.Checkout.Session> {
   return stripe.checkout.sessions.create(
     {
       mode: "payment",
-      customer: p.customerId,
+      ...(p.email ? { customer_email: p.email } : {}),
       locale: "ja",
       // @ts-expect-error いまの SDK の型には paypay がまだ無い(API は受け付ける)。
       payment_method_types: ["paypay"],
